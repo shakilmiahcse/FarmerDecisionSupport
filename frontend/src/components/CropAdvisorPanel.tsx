@@ -1,0 +1,508 @@
+import React, { useState } from 'react';
+import {
+  AlertOctagon,
+  ArrowRight,
+  Award,
+  CalendarCheck,
+  Eye,
+  Play,
+  SlidersHorizontal,
+  Sprout,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from 'lucide-react';
+import {
+  formatBDT,
+  formatWeight,
+  SOIL_LABELS,
+  tText,
+  UNIT_LABELS,
+} from '../i18n/translations';
+import type {
+  AreaUnit,
+  AutoSeasonInfo,
+  CropAdvisorResponse,
+  CropRecommendationItem,
+  FertilizerStrategy,
+  Lang,
+} from '../types/api';
+
+interface FarmInputs {
+  soilType: string;
+  soilN: number;
+  soilP: number;
+  soilK: number;
+  soilPh: number;
+  landArea: number;
+  areaUnit: AreaUnit;
+  laborWage: number;
+  fertStrategy: FertilizerStrategy;
+}
+
+interface Props {
+  data: CropAdvisorResponse | null;
+  autoSeason: AutoSeasonInfo | null;
+  activeCropId?: string | null;
+  loading: boolean;
+  startingCrop: boolean;
+  lang: Lang;
+  inputs: FarmInputs;
+  onChangeInputs: (patch: Partial<FarmInputs>) => void;
+  onSelectSoilType: (soilType: string) => void;
+  onStartGrowing: (cropId: string) => void;
+  onOpenEconomics: (cropId: string) => void;
+}
+
+export const CropAdvisorPanel: React.FC<Props> = ({
+  data,
+  autoSeason,
+  activeCropId,
+  loading,
+  startingCrop,
+  lang,
+  inputs,
+  onChangeInputs,
+  onSelectSoilType,
+  onStartGrowing,
+  onOpenEconomics,
+}) => {
+  const [showFilters, setShowFilters] = useState(false);
+  const [detailCrop, setDetailCrop] = useState<CropRecommendationItem | null>(null);
+
+  return (
+    <div className="space-y-6">
+      {/* Compact Header with Auto-Detected Season (NO manual season picker!) & Collapsible What-If Filters */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-extrabold text-slate-900">
+                {lang === 'bn' ? 'আপনার জমির জন্য সেরা ফসল তালিকা' : 'ML Crop Recommendations for Your Plot'}
+              </h2>
+              {autoSeason && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                  <CalendarCheck className="h-3 w-3" />
+                  {tText(autoSeason.label, lang)}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {lang === 'bn'
+                ? 'যেকোনো ফসলের বিস্তারিত রিপোর্ট দেখতে “বিস্তারিত” এবং চাষ শুরু করে ফলো-আপ পেতে “চাষ শুরু করুন” চাপুন।'
+                : 'Inspect full ML confidence intervals via Details, or click Start Growing to launch stage-by-stage follow-up care.'}
+            </p>
+          </div>
+
+          <button
+            onClick={() => setShowFilters((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            {showFilters
+              ? lang === 'bn'
+                ? 'সিমুলেটর বন্ধ করুন'
+                : 'Hide What-If Controls'
+              : lang === 'bn'
+              ? 'মাটি/লেবার টেস্ট করুন'
+              : 'What-If Soil / Wage'}
+          </button>
+        </div>
+
+        {showFilters && (
+          <div className="pt-4 border-t border-slate-100 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                {lang === 'bn' ? 'মাটির ধরন' : 'Soil Texture'}
+              </label>
+              <select
+                value={inputs.soilType}
+                onChange={(e) => onSelectSoilType(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"
+              >
+                {Object.entries(SOIL_LABELS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {tText(v, lang)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                {lang === 'bn' ? 'জমির পরিমাণ' : 'Plot Area'}
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  type="number"
+                  min={0.5}
+                  step={0.5}
+                  value={inputs.landArea}
+                  onChange={(e) =>
+                    onChangeInputs({ landArea: Math.max(0.5, Number(e.target.value) || 1) })
+                  }
+                  className="w-20 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold"
+                />
+                <select
+                  value={inputs.areaUnit}
+                  onChange={(e) => onChangeInputs({ areaUnit: e.target.value as AreaUnit })}
+                  className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-semibold"
+                >
+                  {(Object.keys(UNIT_LABELS) as AreaUnit[]).map((u) => (
+                    <option key={u} value={u}>
+                      {tText(UNIT_LABELS[u], lang)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                {lang === 'bn' ? `লেবার মজুরি: ৳${inputs.laborWage}` : `Labor Wage: ৳${inputs.laborWage}`}
+              </label>
+              <input
+                type="range"
+                min={400}
+                max={1200}
+                step={25}
+                value={inputs.laborWage}
+                onChange={(e) => onChangeInputs({ laborWage: Number(e.target.value) })}
+                className="w-full accent-emerald-700 mt-2"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                {lang === 'bn' ? 'সার পদ্ধতি' : 'Fertilizer'}
+              </label>
+              <select
+                value={inputs.fertStrategy}
+                onChange={(e) =>
+                  onChangeInputs({ fertStrategy: e.target.value as FertilizerStrategy })
+                }
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"
+              >
+                <option value="hybrid">{lang === 'bn' ? 'সমন্বিত (সেরা)' : 'Hybrid (INM)'}</option>
+                <option value="organic">{lang === 'bn' ? 'প্রাকৃতিক জৈব' : 'Organic'}</option>
+                <option value="chemical">{lang === 'bn' ? 'রাসায়নিক' : 'Chemical'}</option>
+              </select>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {loading && !data && (
+        <div className="rounded-2xl bg-white p-10 text-center text-sm text-slate-500 border border-slate-200">
+          {lang === 'bn' ? 'লোকাল ML মডেল হিসাব করছে...' : 'Running local ML crop advisor...'}
+        </div>
+      )}
+
+      {data && (
+        <>
+          {/* #1 Highlighted Winner — Clean, Spacious */}
+          <div className="rounded-3xl border-2 border-emerald-400 bg-gradient-to-r from-emerald-50 via-white to-green-50/40 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-800 px-3 py-1 text-[11px] font-bold text-white">
+                <Award className="h-3.5 w-3.5" />
+                {lang === 'bn' ? 'সেরা নিরাপদ ফসল (#১)' : '#1 SAFEST PROFITABLE PICK'}
+              </span>
+              <h3 className="text-2xl font-extrabold text-slate-900">
+                {tText(data.top_recommendation.name, lang)}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-xl">
+                {tText(data.top_recommendation.verdict_reason, lang)}
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+              <div className="sm:text-right">
+                <div className="text-xs text-slate-500">
+                  {lang === 'bn' ? 'সম্ভাব্য নিট লাভ' : 'Expected Net Profit'}
+                </div>
+                <div className="text-2xl font-extrabold text-emerald-700">
+                  {formatBDT(data.top_recommendation.expected_net_profit_bdt, lang)}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setDetailCrop(data.top_recommendation)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'বিস্তারিত' : 'Details'}
+                </button>
+                <button
+                  disabled={startingCrop}
+                  onClick={() => onStartGrowing(data.top_recommendation.crop_id)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-900 cursor-pointer disabled:opacity-60"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {activeCropId === data.top_recommendation.crop_id
+                    ? lang === 'bn'
+                      ? 'চলমান আছে'
+                      : 'Active'
+                    : lang === 'bn'
+                    ? 'চাষ শুরু করুন'
+                    : 'Start Growing'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Uncluttered, Scannable Crop Table / Cards */}
+          <div className="rounded-3xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wide">
+              <span>{lang === 'bn' ? 'সকল উপযুক্ত ফসলের র‍্যাংকিং' : 'Ranked Seasonal Crops'}</span>
+              <span>{data.recommendations.length} {lang === 'bn' ? 'টি ফসল' : 'crops'}</span>
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {data.recommendations.map((crop, idx) => {
+                const isActive = activeCropId === crop.crop_id;
+                const isTrap = crop.oversupply_risk === 'CRITICAL' || crop.oversupply_risk === 'HIGH';
+                return (
+                  <div
+                    key={crop.crop_id}
+                    className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50/70 transition"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-slate-100 text-xs font-extrabold text-slate-700 shrink-0 mt-0.5">
+                        #{idx + 1}
+                      </span>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
+                            {tText(crop.name, lang)}
+                          </h4>
+                          {isActive && (
+                            <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white">
+                              {lang === 'bn' ? 'চাষ চলছে' : 'GROWING'}
+                            </span>
+                          )}
+                          {isTrap && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                              <AlertOctagon className="h-3 w-3" />
+                              {lang === 'bn' ? 'বাজার ধস ঝুঁকি' : 'Crash Risk'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span>
+                            {lang === 'bn' ? 'উপযোগিতা' : 'Fit'}: <strong>{crop.suitability_score}%</strong>
+                          </span>
+                          <span>·</span>
+                          <span>
+                            {crop.duration_days} {lang === 'bn' ? 'দিন' : 'days'}
+                          </span>
+                          <span>·</span>
+                          <span>
+                            {lang === 'bn' ? 'হার্ভেস্ট দাম' : 'Harvest'}:{' '}
+                            <strong>৳{crop.forecast_harvest_price_bdt_kg}/kg</strong>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
+                      <div className="sm:text-right">
+                        <div
+                          className={`text-sm sm:text-base font-extrabold ${
+                            crop.expected_net_profit_bdt >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                          }`}
+                        >
+                          {formatBDT(crop.expected_net_profit_bdt, lang)}
+                        </div>
+                        <div className="text-[11px] text-slate-500">ROI {crop.roi_pct}%</div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setDetailCrop(crop)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          {lang === 'bn' ? 'বিস্তারিত' : 'Details'}
+                        </button>
+                        <button
+                          disabled={startingCrop || isActive}
+                          onClick={() => onStartGrowing(crop.crop_id)}
+                          className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                            isActive
+                              ? 'bg-emerald-100 text-emerald-800 cursor-default'
+                              : 'bg-emerald-800 text-white hover:bg-emerald-900'
+                          }`}
+                        >
+                          <Sprout className="h-3.5 w-3.5" />
+                          {isActive
+                            ? lang === 'bn'
+                              ? 'চলমান'
+                              : 'Active'
+                            : lang === 'bn'
+                            ? 'চাষ শুরু'
+                            : 'Start'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Clean Crop Detail Modal (Keeps Main Page Uncluttered!) */}
+      {detailCrop && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white shadow-2xl border border-slate-200">
+            <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  {tText(detailCrop.name, lang)}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {lang === 'bn' ? 'সম্পূর্ণ ML ফলন, বাজার ঝুঁকি ও লাভ বিশ্লেষণ' : 'Full ML Yield, Market Risk & Financial Breakdown'}
+                </p>
+              </div>
+              <button
+                onClick={() => setDetailCrop(null)}
+                className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              {detailCrop.herd_trap_warning && (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 leading-relaxed">
+                  {tText(detailCrop.herd_trap_warning, lang)}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-2xl bg-slate-50 p-3.5">
+                  <div className="text-[11px] text-slate-500">{lang === 'bn' ? 'সম্ভাব্য ফলন' : 'ML Yield'}</div>
+                  <div className="mt-1 text-sm font-extrabold text-slate-900">
+                    {formatWeight(detailCrop.predicted_yield_for_plot_kg, lang)}
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    {Math.round(detailCrop.yield_confidence_low_kg)}–{Math.round(detailCrop.yield_confidence_high_kg)} kg
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5">
+                  <div className="text-[11px] text-slate-500">{lang === 'bn' ? 'মোট খরচ' : 'Total Cost'}</div>
+                  <div className="mt-1 text-sm font-extrabold text-slate-900">
+                    {formatBDT(detailCrop.total_cost_bdt, lang)}
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    {lang === 'bn' ? 'খরচ/কেজি' : 'Break-even'}: ৳{detailCrop.break_even_price_bdt_kg}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-emerald-50 p-3.5">
+                  <div className="text-[11px] text-emerald-800">{lang === 'bn' ? 'সম্ভাব্য লাভ' : 'Net Profit'}</div>
+                  <div className="mt-1 text-sm font-extrabold text-emerald-800">
+                    {formatBDT(detailCrop.expected_net_profit_bdt, lang)}
+                  </div>
+                  <div className="text-[10px] text-emerald-700">ROI {detailCrop.roi_pct}%</div>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5">
+                  <div className="text-[11px] text-slate-500">{lang === 'bn' ? 'দাম ধসে লাভ' : 'Crash Stress'}</div>
+                  <div
+                    className={`mt-1 text-sm font-extrabold ${
+                      detailCrop.crash_scenario_profit_bdt >= 0 ? 'text-slate-900' : 'text-rose-700'
+                    }`}
+                  >
+                    {formatBDT(detailCrop.crash_scenario_profit_bdt, lang)}
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    {lang === 'bn' ? 'দাম পরিবর্তন' : 'Price'}: {detailCrop.price_change_pct}%
+                  </div>
+                </div>
+              </div>
+
+              {/* Spot vs Harvest Price */}
+              <div className="rounded-2xl border border-slate-200 p-4 flex items-center justify-between text-xs">
+                <div>
+                  <div className="text-slate-500">{lang === 'bn' ? 'আজকের বাজারদর → হার্ভেস্ট পূর্বাভাস' : 'Spot Price → Forecast Harvest Price'}</div>
+                  <div className="mt-1 text-base font-extrabold text-slate-900">
+                    ৳{detailCrop.current_spot_price_bdt_kg} → ৳{detailCrop.forecast_harvest_price_bdt_kg}/kg
+                  </div>
+                </div>
+                <div
+                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 font-extrabold ${
+                    detailCrop.price_change_pct < -15
+                      ? 'bg-rose-100 text-rose-800'
+                      : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {detailCrop.price_change_pct < 0 ? (
+                    <TrendingDown className="h-4 w-4" />
+                  ) : (
+                    <TrendingUp className="h-4 w-4" />
+                  )}
+                  {detailCrop.price_change_pct}% · {lang === 'bn' ? 'এলাকায় চাষ' : 'Area'}{' '}
+                  {detailCrop.regional_area_change_pct > 0 ? '+' : ''}
+                  {detailCrop.regional_area_change_pct}%
+                </div>
+              </div>
+
+              {/* Explainable ML Factors */}
+              <div>
+                <div className="text-xs font-bold text-slate-700 mb-2">
+                  {lang === 'bn' ? 'মডেলের সিদ্ধান্তের মূল কারণ (Explainable AI)' : 'Top Agronomic ML Drivers'}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {detailCrop.top_drivers.map((d) => (
+                    <span
+                      key={d.feature}
+                      className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                        d.direction === 'positive'
+                          ? 'bg-emerald-50 text-emerald-800'
+                          : d.direction === 'negative'
+                          ? 'bg-amber-50 text-amber-900'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {tText(d.label, lang)} ({d.impact_score >= 0 ? '+' : ''}
+                      {d.impact_score})
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Modal Actions */}
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  onClick={() => {
+                    const cid = detailCrop.crop_id;
+                    setDetailCrop(null);
+                    onOpenEconomics(cid);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                >
+                  {lang === 'bn' ? 'জৈব বনাম রাসায়নিক খরচ দেখুন' : 'Simulate Organic vs Chemical Cost'}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+
+                <button
+                  disabled={startingCrop}
+                  onClick={() => {
+                    const cid = detailCrop.crop_id;
+                    setDetailCrop(null);
+                    onStartGrowing(cid);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-900 cursor-pointer"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'এই ফসল চাষ শুরু করুন (ফলো-আপ চালু)' : 'Start Growing This Crop'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

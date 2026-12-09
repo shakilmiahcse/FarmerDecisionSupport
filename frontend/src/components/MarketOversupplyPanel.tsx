@@ -1,0 +1,254 @@
+import React from 'react';
+import { AlertTriangle, ArrowRight, ShieldCheck, TrendingDown, TrendingUp } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { tText } from '../i18n/translations';
+import type { Lang, MarketRadarResponse } from '../types/api';
+
+interface Props {
+  data: MarketRadarResponse | null;
+  loading: boolean;
+  lang: Lang;
+  onSimulateAlternative: (cropId: string) => void;
+}
+
+export const MarketOversupplyPanel: React.FC<Props> = ({
+  data,
+  loading,
+  lang,
+  onSimulateAlternative,
+}) => {
+  if (loading && !data) {
+    return (
+      <div className="rounded-2xl bg-white p-10 text-center text-slate-500 border border-slate-200">
+        {lang === 'bn' ? 'বাজারের জোগান ও দাম বিশ্লেষণ চলছে...' : 'Analyzing Cobweb market supply-demand signals...'}
+      </div>
+    );
+  }
+  if (!data) return null;
+
+  const chartData = data.signals.map((s) => ({
+    name: lang === 'bn' ? s.name.bn.split(' ')[0] : s.name.en.split(' ')[0],
+    spot: s.current_spot_price_bdt_kg,
+    harvest: s.forecast_harvest_price_bdt_kg,
+  }));
+
+  return (
+    <div className="space-y-6">
+      {/* Anti-Herd Summary Banner */}
+      <div className="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-emerald-50 p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white">
+              {lang === 'bn' ? 'কবওয়েব মার্কেট ক্র্যাশ প্রোটেকশন (ML)' : 'COBWEB THEOREM · ANTI-HERD MARKET ENGINE'}
+            </span>
+            <h2 className="mt-2 text-lg sm:text-xl font-extrabold text-slate-900">
+              {tText(data.summary_headline, lang)}
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600">
+              {lang === 'bn'
+                ? 'বর্তমান চড়া দাম দেখে সবাই একসাথে একই ফসল চাষ করলে হার্ভেস্টের সময় দাম পড়ে যায়। নিচের চার্টে আজকের দাম বনাম ফসল উঠার সম্ভাব্য দাম দেখুন।'
+                : 'When farmers chase today’s high spot price simultaneously, harvest oversupply collapses farmgate margins. Compare spot vs. ML-predicted harvest prices below.'}
+            </p>
+          </div>
+          <div className="flex gap-3 shrink-0">
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-center">
+              <div className="text-2xl font-extrabold text-rose-700">{data.high_risk_count}</div>
+              <div className="text-[11px] font-semibold text-rose-800">
+                {lang === 'bn' ? 'দাম পতনের ঝুঁকি' : 'Crash Risk'}
+              </div>
+            </div>
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-center">
+              <div className="text-2xl font-extrabold text-emerald-700">{data.opportunity_count}</div>
+              <div className="text-[11px] font-semibold text-emerald-800">
+                {lang === 'bn' ? 'নিরাপদ সুযোগ' : 'Safe Margin'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Spot Price vs Forecast Harvest Price Bar Chart */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+        <h3 className="text-base font-bold text-slate-900 mb-1">
+          {lang === 'bn'
+            ? 'আজকের বাজারদর বনাম ফসল উঠার সম্ভাব্য দর (টাকা/কেজি)'
+            : 'Current Spot Price vs. ML Forecast Harvest Price (BDT/kg)'}
+        </h3>
+        <p className="text-xs text-slate-500 mb-4">
+          {lang === 'bn'
+            ? 'যে ফসলে নীল (আজকের দাম) থেকে লাল/সবুজ (হার্ভেস্ট দাম) অনেক নিচে, সেখানে হুজুগে চাষের ফাঁদ রয়েছে'
+            : 'Large drops from Spot (slate) to Harvest Forecast (emerald) indicate severe Cobweb oversupply risk'}
+        </p>
+
+        <div className="h-72 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 4 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#334155' }} />
+              <YAxis tick={{ fontSize: 11, fill: '#64748b' }} unit="৳" />
+              <Tooltip
+                contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12 }}
+              />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Bar
+                dataKey="spot"
+                name={lang === 'bn' ? 'আজকের বাজারদর (৳/কেজি)' : 'Today Spot Price (৳/kg)'}
+                fill="#94a3b8"
+                radius={[6, 6, 0, 0]}
+                isAnimationActive={false}
+              />
+              <Bar
+                dataKey="harvest"
+                name={lang === 'bn' ? 'হার্ভেস্টে সম্ভাব্য দর (৳/কেজি)' : 'Forecast Harvest Price (৳/kg)'}
+                fill="#16a34a"
+                radius={[6, 6, 0, 0]}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Individual Market Signal Cards */}
+      <div className="grid gap-4 md:grid-cols-2">
+        {data.signals.map((sig) => {
+          const isDanger = sig.action_badge === 'HERD_CRASH_TRAP' || sig.action_badge === 'OVERCROWDED_CAUTION';
+          return (
+            <div
+              key={sig.crop_id}
+              className={`rounded-2xl border p-5 shadow-xs ${
+                sig.action_badge === 'HERD_CRASH_TRAP'
+                  ? 'border-rose-300 bg-rose-50/40'
+                  : sig.action_badge === 'OVERCROWDED_CAUTION'
+                  ? 'border-amber-200 bg-amber-50/30'
+                  : 'border-emerald-200 bg-white'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h4 className="text-base font-extrabold text-slate-900">
+                    {tText(sig.name, lang)}
+                  </h4>
+                  <div className="mt-1 flex items-center gap-2 text-xs text-slate-600">
+                    <span>
+                      {lang === 'bn' ? 'চাষের জমি পরিবর্তন: ' : 'Regional Sowing: '}
+                      <strong className={sig.regional_area_change_pct > 15 ? 'text-rose-700' : 'text-emerald-700'}>
+                        {sig.regional_area_change_pct > 0 ? '+' : ''}
+                        {sig.regional_area_change_pct}%
+                      </strong>
+                    </span>
+                    <span>·</span>
+                    <span>
+                      {lang === 'bn' ? 'কোল্ড স্টোরেজ: ' : 'Storage Fill: '}
+                      <strong>{sig.cold_storage_fill_pct}%</strong>
+                    </span>
+                  </div>
+                </div>
+
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0 ${
+                    sig.action_badge === 'HERD_CRASH_TRAP'
+                      ? 'bg-rose-600 text-white'
+                      : sig.action_badge === 'OVERCROWDED_CAUTION'
+                      ? 'bg-amber-500 text-white'
+                      : sig.action_badge === 'UNDER_PLANTED_OPPORTUNITY'
+                      ? 'bg-emerald-700 text-white'
+                      : 'bg-sky-100 text-sky-800'
+                  }`}
+                >
+                  {isDanger ? <AlertTriangle className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}
+                  {sig.action_badge === 'HERD_CRASH_TRAP'
+                    ? lang === 'bn'
+                      ? 'হুজুগে চাষের ফাঁদ'
+                      : 'HERD CRASH TRAP'
+                    : sig.action_badge === 'OVERCROWDED_CAUTION'
+                    ? lang === 'bn'
+                      ? 'অতিরিক্ত চাষ'
+                      : 'OVERCROWDED'
+                    : sig.action_badge === 'UNDER_PLANTED_OPPORTUNITY'
+                    ? lang === 'bn'
+                      ? 'সেরা সুযোগ'
+                      : 'OPPORTUNITY'
+                    : lang === 'bn'
+                    ? 'স্থিতিশীল'
+                    : 'STABLE'}
+                </span>
+              </div>
+
+              {/* Price & Risk Progress Bar */}
+              <div className="mt-3 flex items-center justify-between rounded-xl bg-white/90 border border-slate-200/80 px-3.5 py-2.5">
+                <div>
+                  <div className="text-[11px] text-slate-500">
+                    {lang === 'bn' ? 'আজকের দাম → হার্ভেস্ট পূর্বাভাস' : 'Spot → Harvest Forecast'}
+                  </div>
+                  <div className="text-sm font-extrabold text-slate-900">
+                    ৳{sig.current_spot_price_bdt_kg} → ৳{sig.forecast_harvest_price_bdt_kg}/kg
+                  </div>
+                </div>
+                <div
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                    sig.expected_price_change_pct <= -15
+                      ? 'bg-rose-100 text-rose-800'
+                      : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {sig.expected_price_change_pct < 0 ? (
+                    <TrendingDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <TrendingUp className="h-3.5 w-3.5" />
+                  )}
+                  {sig.expected_price_change_pct > 0 ? '+' : ''}
+                  {sig.expected_price_change_pct}%
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <div className="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
+                  <span>{lang === 'bn' ? 'অতি-উৎপাদন ঝুঁকি সূচক' : 'Cobweb Oversupply Pressure'}</span>
+                  <span>{sig.cobweb_pressure_index}/100</span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      sig.cobweb_pressure_index >= 70
+                        ? 'bg-rose-600'
+                        : sig.cobweb_pressure_index >= 45
+                        ? 'bg-amber-500'
+                        : 'bg-emerald-600'
+                    }`}
+                    style={{ width: `${Math.min(100, sig.cobweb_pressure_index)}%` }}
+                  />
+                </div>
+              </div>
+
+              <p className="mt-3 text-xs text-slate-700 leading-relaxed">
+                {tText(sig.advisory, lang)}
+              </p>
+
+              {sig.safer_alternative_id && sig.safer_alternative_name && (
+                <button
+                  onClick={() => onSimulateAlternative(sig.safer_alternative_id!)}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
+                >
+                  {lang === 'bn'
+                    ? `নিরাপদ বিকল্প: ${sig.safer_alternative_name.bn} এর লাভ দেখুন`
+                    : `Simulate Safer Alternative: ${sig.safer_alternative_name.en}`}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

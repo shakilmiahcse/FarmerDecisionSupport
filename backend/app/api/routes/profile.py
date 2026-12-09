@@ -1,0 +1,493 @@
+"""Public home overview & authenticated personalized farmer profile, crop follow-up & travel mode routes."""
+
+from __future__ import annotations
+
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from app.config import CROP_CATALOG, REGIONS
+from app.db.database import (
+    add_decision_log,
+    advance_active_crop_days,
+    get_active_crop,
+    get_farm_profile,
+    list_decision_logs,
+    start_active_crop,
+    toggle_active_crop_task,
+    upsert_farm_profile,
+)
+from app.ml.inference import ml_engine
+from app.schemas.auth_profile import (
+    ActiveCropFollowUp,
+    AdvanceCropDaysRequest,
+    AutoSeasonInfo,
+    DecisionLogCreate,
+    DecisionLogItem,
+    FarmProfileData,
+    FarmProfileResponse,
+    PersonalizedDashboardResponse,
+    PersonalizedInsight,
+    PublicOverviewResponse,
+    StartActiveCropRequest,
+    ToggleCareTaskRequest,
+    TravelLocationContext,
+    UserPublic,
+)
+from app.schemas.models import BilingualText, CropAdvisorRequest, EconomicsRequest
+from app.services.advisory_engine import generate_crop_recommendations
+from app.services.auth_service import get_current_user
+from app.services.crop_followup_engine import build_active_crop_followup
+from app.services.economics_engine import simulate_crop_economics
+from app.services.irrigation_engine import build_weather_advisory
+from app.services.location_service import (
+    detect_current_season,
+    haversine_km,
+    nearest_region_id,
+)
+from app.services.market_cobweb import build_market_radar
+from app.services.weather_service import fetch_72h_forecast
+
+router = APIRouter(prefix="/api/v1", tags=["Public Overview & Personalized Farmer DSS"])
+
+
+@router.get("/public/overview", response_model=PublicOverviewResponse)
+async def get_public_overview(
+    region_id: str = Query("bogura"),
+    lat: Optional[float] = Query(None),
+    lon: Optional[float] = Query(None),
+) -> PublicOverviewResponse:
+    """Common public overview shown on the Home Page before login."""
+    if lat is not None and lon is not None:
+        resolved_region_id = nearest_region_id(lat, lon)
+        eff_lat, eff_lon = lat, lon
+    else:
+        reg = REGIONS.get(region_id, REGIONS["bogura"])
+        resolved_region_id = reg.id
+        eff_lat, eff_lon = reg.lat, reg.lon
+
+    region = REGIONS.get(resolved_region_id, REGIONS["bogura"])
+    season_info = detect_current_season(eff_lat, eff_lon)
+    auto_season = AutoSeasonInfo(**season_info)
+
+    live_ok, source, hourly = await fetch_72h_forecast(
+        region_id=region.id, simulate_rain=False, lat=eff_lat, lon=eff_lon
+    )
+    weather = build_weather_advisory(
+        region_id=region.id,
+        crop_id="tomato",
+        land_area=1.0,
+        area_unit="bigha",
+        live_connected=live_ok,
+        data_source=source,
+        hourly=hourly,
+    )
+    market = build_market_radar(region_id=region.id, season=auto_season.season)
+
+    riskiest = market.signals[0] if market.signals else None
+    safest = market.signals[-1] if market.signals else None
+
+    ml_engine.ensure_loaded()
+    yield_r2 = 0.98
+    for m in ml_engine.model_card.get("models", []):
+        if "Yield" in m.get("model_name", ""):
+            yield_r2 = float(m["metrics"].get("r2_score", 0.98))
+
+    return PublicOverviewResponse(
+        featured_region_id=region.id,
+        featured_region_name=BilingualText(en=region.name_en, bn=region.name_bn),
+        auto_season=auto_season,
+        live_temp_c=weather.current_temp_c,
+        live_humidity_pct=weather.current_humidity_pct,
+        live_soil_moisture_pct=weather.current_soil_moisture_pct,
+        live_api_connected=weather.live_api_connected,
+        public_weather_tip=weather.irrigation.headline,
+        high_risk_crop_count=market.high_risk_count,
+        safe_opportunity_count=market.opportunity_count,
+        top_market_warning=BilingualText(
+            en=(
+                f"{riskiest.name.en} sowing surged +{riskiest.regional_area_change_pct:.0f}% — "
+                f"high harvest price-drop risk ({riskiest.expected_price_change_pct:.0f}%)."
+                if riskiest
+                else "Monitor regional sowing trends before planting."
+            ),
+            bn=(
+                f"{riskiest.name.bn} চাষ +{riskiest.regional_area_change_pct:.0f}% বেড়ে যাওয়ায় "
+                f"হার্ভেস্টে দাম পড়ে যাওয়ার ({riskiest.expected_price_change_pct:.0f}%) বড় ঝুঁকি আছে।"
+                if riskiest
+                else "ফসল লাগানোর আগে এলাকার বাজার ঝুঁকি দেখে নিন।"
+            ),
+        ),
+        top_safe_crop_teaser=BilingualText(
+            en=(
+                f"{safest.name.en} shows stable under-planted demand (~৳{safest.forecast_harvest_price_bdt_kg:.0f}/kg forecast)."
+                if safest
+                else "Sign in for your personalized plot recommendation."
+            ),
+            bn=(
+                f"{safest.name.bn} কম চাষ হওয়ায় নিরাপদ ও স্থিতিশীল বাজারদর (~৳{safest.forecast_harvest_price_bdt_kg:.0f}/কেজি) আশা করা যাচ্ছে।"
+                if safest
+                else "আপনার জমির ব্যক্তিগত পরামর্শ পেতে লগইন করুন।"
+            ),
+        ),
+        crops_supported=len(CROP_CATALOG),
+        regions_supported=len(REGIONS),
+        yield_model_r2=yield_r2,
+    )
+
+
+@router.get("/profile/farm", response_model=FarmProfileResponse)
+def get_my_farm_profile(current_user: dict = Depends(get_current_user)) -> FarmProfileResponse:
+    farm = get_farm_profile(current_user["id"])
+    return FarmProfileResponse(**farm)
+
+
+@router.put("/profile/farm", response_model=FarmProfileResponse)
+def update_my_farm_profile(
+    payload: FarmProfileData,
+    current_user: dict = Depends(get_current_user),
+) -> FarmProfileResponse:
+    data = payload.model_dump()
+    # Always auto-detect current season from live agro-calendar API using farm GPS coordinates!
+    season_info = detect_current_season(data["home_lat"], data["home_lon"])
+    data["season"] = season_info["season"]
+    if data["region_id"] not in REGIONS:
+        data["region_id"] = nearest_region_id(data["home_lat"], data["home_lon"])
+
+    updated = upsert_farm_profile(current_user["id"], data)
+
+    # Log farm profile registration/update automatically
+    add_decision_log(
+        user_id=current_user["id"],
+        decision_type="profile",
+        crop_id=data["current_crop_id"],
+        title_en=f"Updated My Farm profile: {data['farm_name']} ({data['location_name']})",
+        title_bn=f"আমার খামার প্রোফাইল আপডেট হয়েছে: {data['farm_name']} ({data['location_name']})",
+        notes=f"{data['land_area']} {data['area_unit']} · Wage ৳{data['labor_wage_bdt']:.0f}/day · Budget ৳{data['budget_bdt']:,.0f}",
+        estimated_impact_bdt=0.0,
+    )
+
+    if data.get("start_tracking_crop") or not get_active_crop(current_user["id"]):
+        crop = CROP_CATALOG.get(data["current_crop_id"], CROP_CATALOG["tomato"])
+        start_active_crop(
+            user_id=current_user["id"],
+            crop_id=crop.id,
+            notes="Initialized from My Farm setup",
+        )
+
+    return FarmProfileResponse(**updated)
+
+
+@router.post("/profile/active-crop/start", response_model=ActiveCropFollowUp)
+async def start_growing_crop(
+    payload: StartActiveCropRequest,
+    current_user: dict = Depends(get_current_user),
+) -> ActiveCropFollowUp:
+    """Commit to growing a recommended crop — starts stage-by-stage follow-up care & logs activity."""
+    if payload.crop_id not in CROP_CATALOG:
+        raise HTTPException(status_code=400, detail="Unsupported crop_id")
+
+    crop = CROP_CATALOG[payload.crop_id]
+    active = start_active_crop(
+        user_id=current_user["id"],
+        crop_id=crop.id,
+        sowing_date=payload.sowing_date,
+        notes=payload.notes or "Started from AgriPulse ML recommendation",
+    )
+
+    add_decision_log(
+        user_id=current_user["id"],
+        decision_type="crop_started",
+        crop_id=crop.id,
+        title_en=f"Started growing {crop.name_en} — Follow-up care tracker activated",
+        title_bn=f"{crop.name_bn} চাষ শুরু করা হয়েছে — ধাপে ধাপে পরিচর্যা ফলো-আপ চালু",
+        notes=payload.notes or f"Duration: {crop.duration_days} days",
+        estimated_impact_bdt=0.0,
+    )
+
+    farm = get_farm_profile(current_user["id"])
+    live_ok, source, hourly = await fetch_72h_forecast(
+        region_id=farm["region_id"],
+        simulate_rain=False,
+        lat=farm["home_lat"],
+        lon=farm["home_lon"],
+    )
+    weather = build_weather_advisory(
+        region_id=farm["region_id"],
+        crop_id=crop.id,
+        land_area=farm["land_area"],
+        area_unit=farm["area_unit"],
+        live_connected=live_ok,
+        data_source=source,
+        hourly=hourly,
+    )
+    return ActiveCropFollowUp(**build_active_crop_followup(active, weather, active["completed_tasks"]))
+
+
+@router.post("/profile/active-crop/task", response_model=ActiveCropFollowUp)
+async def complete_care_task(
+    payload: ToggleCareTaskRequest,
+    current_user: dict = Depends(get_current_user),
+) -> ActiveCropFollowUp:
+    active = toggle_active_crop_task(current_user["id"], payload.task_id, payload.completed)
+    if not active:
+        raise HTTPException(status_code=404, detail="No active crop found")
+
+    if payload.completed:
+        add_decision_log(
+            user_id=current_user["id"],
+            decision_type="care_task",
+            crop_id=active["crop_id"],
+            title_en=payload.title_en or f"Completed care task ({payload.task_id})",
+            title_bn=payload.title_bn or f"ফসলের পরিচর্যা সম্পন্ন হয়েছে ({payload.task_id})",
+            notes="Logged from Active Crop Follow-Up",
+            estimated_impact_bdt=payload.impact_bdt,
+        )
+
+    farm = get_farm_profile(current_user["id"])
+    live_ok, source, hourly = await fetch_72h_forecast(
+        region_id=farm["region_id"],
+        simulate_rain=False,
+        lat=farm["home_lat"],
+        lon=farm["home_lon"],
+    )
+    weather = build_weather_advisory(
+        region_id=farm["region_id"],
+        crop_id=active["crop_id"],
+        land_area=farm["land_area"],
+        area_unit=farm["area_unit"],
+        live_connected=live_ok,
+        data_source=source,
+        hourly=hourly,
+    )
+    return ActiveCropFollowUp(**build_active_crop_followup(active, weather, active["completed_tasks"]))
+
+
+@router.post("/profile/active-crop/advance-days", response_model=ActiveCropFollowUp)
+async def advance_crop_stage_preview(
+    payload: AdvanceCropDaysRequest,
+    current_user: dict = Depends(get_current_user),
+) -> ActiveCropFollowUp:
+    """Preview upcoming stage follow-up suggestions by advancing elapsed days."""
+    active = advance_active_crop_days(current_user["id"], payload.add_days)
+    if not active:
+        raise HTTPException(status_code=404, detail="No active crop found")
+
+    farm = get_farm_profile(current_user["id"])
+    live_ok, source, hourly = await fetch_72h_forecast(
+        region_id=farm["region_id"],
+        simulate_rain=False,
+        lat=farm["home_lat"],
+        lon=farm["home_lon"],
+    )
+    weather = build_weather_advisory(
+        region_id=farm["region_id"],
+        crop_id=active["crop_id"],
+        land_area=farm["land_area"],
+        area_unit=farm["area_unit"],
+        live_connected=live_ok,
+        data_source=source,
+        hourly=hourly,
+    )
+    return ActiveCropFollowUp(**build_active_crop_followup(active, weather, active["completed_tasks"]))
+
+
+@router.get("/profile/decisions", response_model=List[DecisionLogItem])
+def get_my_decision_logs(current_user: dict = Depends(get_current_user)) -> List[DecisionLogItem]:
+    logs = list_decision_logs(current_user["id"])
+    return [DecisionLogItem(**l) for l in logs]
+
+
+@router.post("/profile/decisions", response_model=DecisionLogItem)
+def save_my_decision_log(
+    payload: DecisionLogCreate,
+    current_user: dict = Depends(get_current_user),
+) -> DecisionLogItem:
+    saved = add_decision_log(
+        user_id=current_user["id"],
+        decision_type=payload.decision_type,
+        crop_id=payload.crop_id,
+        title_en=payload.title_en,
+        title_bn=payload.title_bn,
+        notes=payload.notes,
+        estimated_impact_bdt=payload.estimated_impact_bdt,
+    )
+    return DecisionLogItem(**saved)
+
+
+@router.get("/profile/dashboard", response_model=PersonalizedDashboardResponse)
+async def get_personalized_dashboard(
+    simulate_rain: bool = Query(False),
+    override_lat: Optional[float] = Query(None, description="Temporary travel/away GPS latitude"),
+    override_lon: Optional[float] = Query(None, description="Temporary travel/away GPS longitude"),
+    override_location_name: Optional[str] = Query(None),
+    override_soil_type: Optional[str] = Query(None),
+    override_land_area: Optional[float] = Query(None),
+    override_labor_wage: Optional[float] = Query(None),
+    current_user: dict = Depends(get_current_user),
+) -> PersonalizedDashboardResponse:
+    """Compute personalized farm decisions using saved profile OR temporary travel-location inputs."""
+    farm = get_farm_profile(current_user["id"])
+
+    home_lat = float(farm["home_lat"])
+    home_lon = float(farm["home_lon"])
+    is_travel = override_lat is not None and override_lon is not None
+    eff_lat = float(override_lat) if is_travel else home_lat
+    eff_lon = float(override_lon) if is_travel else home_lon
+    dist_km = haversine_km(home_lat, home_lon, eff_lat, eff_lon) if is_travel else 0.0
+    is_travel = is_travel and dist_km >= 2.0
+
+    eff_region_id = nearest_region_id(eff_lat, eff_lon) if is_travel else farm["region_id"]
+    eff_location_name = (
+        override_location_name or f"Away Location ({eff_lat:.2f}, {eff_lon:.2f})"
+        if is_travel
+        else farm["location_name"]
+    )
+    eff_soil = override_soil_type if (is_travel and override_soil_type) else farm["soil_type"]
+    eff_area = float(override_land_area) if (is_travel and override_land_area) else float(farm["land_area"])
+    eff_wage = float(override_labor_wage) if (is_travel and override_labor_wage) else float(farm["labor_wage_bdt"])
+
+    # Auto-detect season dynamically via Agro-Calendar API — never asks user!
+    season_info = detect_current_season(eff_lat, eff_lon)
+    auto_season = AutoSeasonInfo(**season_info)
+
+    active_crop_row = get_active_crop(current_user["id"])
+    eff_crop_id = active_crop_row["crop_id"] if active_crop_row else farm["current_crop_id"]
+
+    live_ok, source, hourly = await fetch_72h_forecast(
+        region_id=eff_region_id,
+        simulate_rain=simulate_rain,
+        lat=eff_lat,
+        lon=eff_lon,
+    )
+    weather = build_weather_advisory(
+        region_id=eff_region_id,
+        crop_id=eff_crop_id,
+        land_area=eff_area,
+        area_unit=farm["area_unit"],
+        live_connected=live_ok,
+        data_source=source,
+        hourly=hourly,
+    )
+
+    advisor = generate_crop_recommendations(
+        CropAdvisorRequest(
+            region_id=eff_region_id,
+            season=auto_season.season,
+            soil_type=eff_soil,
+            soil_n=farm["soil_n"],
+            soil_p=farm["soil_p"],
+            soil_k=farm["soil_k"],
+            soil_ph=farm["soil_ph"],
+            land_area=eff_area,
+            area_unit=farm["area_unit"],
+            labor_wage_bdt=eff_wage,
+            fertilizer_strategy=farm["fertilizer_strategy"],
+        )
+    )
+
+    market = build_market_radar(region_id=eff_region_id, season=auto_season.season)
+
+    economics = simulate_crop_economics(
+        EconomicsRequest(
+            crop_id=eff_crop_id,
+            region_id=eff_region_id,
+            soil_type=eff_soil,
+            soil_n=farm["soil_n"],
+            soil_p=farm["soil_p"],
+            soil_k=farm["soil_k"],
+            soil_ph=farm["soil_ph"],
+            land_area=eff_area,
+            area_unit=farm["area_unit"],
+            labor_wage_bdt=eff_wage,
+            irrigations_saved_by_weather=1,
+        )
+    )
+
+    active_followup = (
+        ActiveCropFollowUp(
+            **build_active_crop_followup(
+                active_crop_row, weather, active_crop_row.get("completed_tasks", [])
+            )
+        )
+        if active_crop_row
+        else None
+    )
+
+    recommended_econ = next((s for s in economics.strategies if s.recommended), economics.strategies[0])
+    budget = float(farm["budget_bdt"])
+    needed_cost = float(recommended_econ.cost_breakdown.total_cost_bdt)
+    within_budget = needed_cost <= budget
+
+    if within_budget:
+        surplus = budget - needed_cost
+        budget_msg = BilingualText(
+            en=f"Within your ৳{budget:,.0f} seasonal budget (est. cost ৳{needed_cost:,.0f}, reserve ৳{surplus:,.0f}).",
+            bn=f"আপনার ৳{budget:,.0f} বাজেটের মধ্যেই আছে (সম্ভাব্য খরচ ৳{needed_cost:,.0f}, হাতে থাকবে ৳{surplus:,.0f})।",
+        )
+    else:
+        shortfall = needed_cost - budget
+        budget_msg = BilingualText(
+            en=f"৳{shortfall:,.0f} over your ৳{budget:,.0f} budget. Switching to {advisor.top_recommendation.name.en} (৳{advisor.top_recommendation.total_cost_bdt:,.0f}) avoids debt.",
+            bn=f"বাজেটের চেয়ে ৳{shortfall:,.0f} বেশি লাগবে। {advisor.top_recommendation.name.bn} (খরচ ৳{advisor.top_recommendation.total_cost_bdt:,.0f}) বেছে নিলে ঋণ এড়ানো যাবে।",
+        )
+
+    if farm["has_cold_storage"]:
+        storage_adv = BilingualText(
+            en="Cold-storage access ready — hold harvest 4–8 weeks if mandi prices dip.",
+            bn="কোল্ড স্টোরেজ সুবিধা আছে — বাজারদর কম থাকলে ৪–৮ সপ্তাহ সংরক্ষণ করে বিক্রি করুন।",
+        )
+    else:
+        storage_adv = BilingualText(
+            en=f"No cold storage — prioritize low-perishability safe picks like {advisor.top_recommendation.name.en}.",
+            bn=f"কোল্ড স্টোরেজ নেই — কম পচনশীল নিরাপদ ফসল যেমন {advisor.top_recommendation.name.bn} অগ্রাধিকার দিন।",
+        )
+
+    top_crop = advisor.top_recommendation
+    insight = PersonalizedInsight(
+        budget_status="WITHIN_BUDGET" if within_budget else "OVER_BUDGET",
+        budget_message=budget_msg,
+        storage_advice=storage_adv,
+        personalized_headline=BilingualText(
+            en=(
+                f"{eff_location_name}: {top_crop.name.en} leads risk-adjusted profit (৳{top_crop.expected_net_profit_bdt:,.0f})"
+                if is_travel
+                else f"{farm['farm_name']}: {top_crop.name.en} is your #1 safest pick (Est. Profit ৳{top_crop.expected_net_profit_bdt:,.0f})"
+            ),
+            bn=(
+                f"{eff_location_name} (ভ্রমণ লোকেশন): সবচেয়ে নিরাপদ ও লাভজনক ফসল {top_crop.name.bn} (লাভ ৳{top_crop.expected_net_profit_bdt:,.0f})"
+                if is_travel
+                else f"{farm['farm_name']}: আপনার জমির জন্য সেরা নিরাপদ ফসল {top_crop.name.bn} (সম্ভাব্য লাভ ৳{top_crop.expected_net_profit_bdt:,.0f})"
+            ),
+        ),
+    )
+
+    logs = list_decision_logs(current_user["id"])
+    total_saved = round(sum(float(l["estimated_impact_bdt"]) for l in logs), 0)
+
+    return PersonalizedDashboardResponse(
+        user=UserPublic(
+            id=current_user["id"],
+            full_name=current_user["full_name"],
+            identifier=current_user["identifier"],
+            preferred_lang=current_user["preferred_lang"],
+            created_at=current_user["created_at"],
+        ),
+        farm_profile=FarmProfileResponse(**farm),
+        auto_season=auto_season,
+        location_context=TravelLocationContext(
+            is_travel_mode=is_travel,
+            active_location_name=eff_location_name,
+            active_lat=eff_lat,
+            active_lon=eff_lon,
+            distance_from_home_km=dist_km,
+            home_location_name=farm["location_name"],
+        ),
+        active_crop_followup=active_followup,
+        insight=insight,
+        weather=weather,
+        crop_advisor=advisor,
+        market_radar=market,
+        economics=economics,
+        decision_logs=[DecisionLogItem(**l) for l in logs],
+        total_estimated_savings_bdt=total_saved,
+    )

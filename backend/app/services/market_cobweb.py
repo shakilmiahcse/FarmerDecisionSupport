@@ -1,0 +1,203 @@
+"""Cobweb Theorem & Herd-Planting Oversupply Risk Engine.
+
+Detects when farmers are rushing into a crop because of high current spot prices,
+predicts harvest-time price collapse using our trained ML model, and suggests safer alternatives.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+
+from app.config import CROP_CATALOG, REGIONS
+from app.ml.inference import ml_engine
+from app.schemas.models import (
+    BilingualText,
+    MarketCropSignal,
+    MarketRadarResponse,
+    RiskLevel,
+    SeasonType,
+)
+
+# Subtle regional supply-intensity adjustments (e.g., Bogura/Rangpur potato belt)
+REGIONAL_AREA_BIAS: Dict[str, Dict[str, float]] = {
+    "bogura": {"potato": 6.0, "chili": 4.0, "mustard": -3.0},
+    "rangpur": {"potato": 8.0, "maize": -4.0},
+    "rajshahi": {"onion": 7.0, "tomato": 5.0, "lentil": -4.0},
+    "jashore": {"tomato": 6.0, "chili": 5.0, "mustard": -4.0},
+    "dinajpur": {"boro_rice": 3.0, "wheat": -4.0, "maize": -3.0},
+}
+
+
+def evaluate_crop_market_risk(
+    crop_id: str,
+    region_id: str = "bogura",
+) -> Tuple[float, float, float, RiskLevel, float, float]:
+    """Return (forecast_harvest_price, price_change_pct_vs_spot, oversupply_risk_score, risk_level, area_change_pct, crash_price)."""
+    crop = CROP_CATALOG[crop_id]
+    regional_bias = REGIONAL_AREA_BIAS.get(region_id, {}).get(crop_id, 0.0)
+    area_change_pct = round(crop.regional_area_change_pct + regional_bias, 1)
+
+    spot_ratio = crop.current_spot_price_bdt_kg / crop.baseline_price_bdt_kg
+    harvest_ratio = ml_engine.predict_harvest_price_ratio(
+        crop_id=crop_id,
+        spot_to_base_ratio=spot_ratio,
+        regional_area_change_pct=area_change_pct,
+        cold_storage_fill_pct=crop.cold_storage_fill_pct,
+        weather_supply_shock=0.0,
+    )
+
+    forecast_price = round(crop.baseline_price_bdt_kg * harvest_ratio, 1)
+    price_change_vs_spot_pct = round(
+        ((forecast_price - crop.current_spot_price_bdt_kg) / crop.current_spot_price_bdt_kg) * 100.0,
+        1,
+    )
+
+    # Cobweb oversupply risk score (0-100)
+    area_component = max(0.0, area_change_pct) * 1.45
+    spot_bubble = max(0.0, (spot_ratio - 1.15) * 45.0)
+    storage_pressure = max(0.0, (crop.cold_storage_fill_pct - 55.0) * 0.55)
+    perish_factor = crop.perishability_index * 16.0 if area_change_pct > 10 else 0.0
+
+    risk_score = float(np.clip(area_component + spot_bubble + storage_pressure + perish_factor, 6.0, 97.0))
+
+    if risk_score >= 72.0:
+        risk_level: RiskLevel = "CRITICAL"
+    elif risk_score >= 52.0:
+        risk_level = "HIGH"
+    elif risk_score >= 28.0:
+        risk_level = "MODERATE"
+    else:
+        risk_level = "LOW"
+
+    # Downside stress-test price (severe harvest glut scenario)
+    crash_discount = 0.28 if risk_level in ("CRITICAL", "HIGH") else 0.16
+    crash_price = round(forecast_price * (1.0 - crash_discount), 1)
+
+    return (
+        forecast_price,
+        price_change_vs_spot_pct,
+        round(risk_score, 1),
+        risk_level,
+        area_change_pct,
+        crash_price,
+    )
+
+
+def build_market_radar(region_id: str, season: SeasonType) -> MarketRadarResponse:
+    """Build full regional Anti-Herd Cobweb Market Radar for a season."""
+    region = REGIONS.get(region_id, REGIONS["bogura"])
+    season_crops = [c for c in CROP_CATALOG.values() if season in c.seasons]
+    if not season_crops:
+        season_crops = list(CROP_CATALOG.values())
+
+    evaluated = []
+    for crop in season_crops:
+        f_price, pct_chg, risk_score, risk_level, area_chg, _ = evaluate_crop_market_risk(
+            crop.id, region.id
+        )
+        evaluated.append((crop, f_price, pct_chg, risk_score, risk_level, area_chg))
+
+    # Pick lowest-risk high-opportunity crop as safer alternative for trapped crops
+    safest_sorted = sorted(evaluated, key=lambda x: x[3])
+    best_safe_crop = safest_sorted[0][0] if safest_sorted else None
+
+    signals: List[MarketCropSignal] = []
+    high_risk_count = 0
+    opportunity_count = 0
+
+    for crop, f_price, pct_chg, risk_score, risk_level, area_chg in sorted(
+        evaluated, key=lambda x: x[3], reverse=True
+    ):
+        safer_id: Optional[str] = None
+        safer_name: Optional[BilingualText] = None
+
+        if risk_level == "CRITICAL":
+            high_risk_count += 1
+            badge = "HERD_CRASH_TRAP"
+            if best_safe_crop and best_safe_crop.id != crop.id:
+                safer_id = best_safe_crop.id
+                safer_name = BilingualText(en=best_safe_crop.name_en, bn=best_safe_crop.name_bn)
+            advisory = BilingualText(
+                en=(
+                    f"Herd-Planting Trap! Today's high spot price (৳{crop.current_spot_price_bdt_kg:.0f}/kg) "
+                    f"drove +{area_chg:.0f}% extra sowing in {region.name_en.split(' ')[0]}. Harvest price may fall to "
+                    f"~৳{f_price:.0f}/kg ({pct_chg:.0f}%). Consider diversifying into {best_safe_crop.name_en if best_safe_crop else 'lower-risk crops'}."
+                ),
+                bn=(
+                    f"হুজুগে চাষের ফাঁদ! এখন বাজারদর বেশি (৳{crop.current_spot_price_bdt_kg:.0f}/কেজি) দেখে এই অঞ্চলে "
+                    f"+{area_chg:.0f}% বেশি জমিতে চাষ হচ্ছে। ফসল উঠার সময় দাম কমে ~৳{f_price:.0f}/কেজি ({pct_chg:.0f}%) "
+                    f"হওয়ার বড় ঝুঁকি আছে। ঝুঁকি কমাতে {best_safe_crop.name_bn if best_safe_crop else 'বিকল্প ফসল'} চাষ বিবেচনা করুন।"
+                ),
+            )
+        elif risk_level == "HIGH":
+            high_risk_count += 1
+            badge = "OVERCROWDED_CAUTION"
+            if best_safe_crop and best_safe_crop.id != crop.id:
+                safer_id = best_safe_crop.id
+                safer_name = BilingualText(en=best_safe_crop.name_en, bn=best_safe_crop.name_bn)
+            advisory = BilingualText(
+                en=(
+                    f"Crowded sowing (+{area_chg:.0f}% area). Expect downward harvest pressure toward ৳{f_price:.0f}/kg. "
+                    f"Plant only if you have cold-storage access or lower-cost hybrid inputs."
+                ),
+                bn=(
+                    f"অতিরিক্ত চাষ (+{area_chg:.0f}% জমি)। হার্ভেস্টের সময় দাম কমে ৳{f_price:.0f}/কেজির আশেপাশে নামতে পারে। "
+                    f"সংরক্ষণ সুবিধা না থাকলে পুরো জমিতে এই ফসল না করাই নিরাপদ।"
+                ),
+            )
+        elif area_chg <= -2.0:
+            opportunity_count += 1
+            badge = "UNDER_PLANTED_OPPORTUNITY"
+            advisory = BilingualText(
+                en=(
+                    f"Under-planted opportunity ({area_chg:.0f}% area shift). Lower regional supply supports "
+                    f"strong harvest prices (~৳{f_price:.0f}/kg) with minimal crash risk."
+                ),
+                bn=(
+                    f"কম চাষ হওয়ায় দারুণ সুযোগ ({area_chg:.0f}% জমি)। বাজারে জোগান কম থাকায় ফসল উঠার সময় ভালো দাম "
+                    f"(~৳{f_price:.0f}/কেজি) পাওয়ার সম্ভাবনা খুব বেশি।"
+                ),
+            )
+        else:
+            opportunity_count += 1
+            badge = "BALANCED_STABLE"
+            advisory = BilingualText(
+                en=f"Balanced regional acreage ({area_chg:+.0f}%). Harvest price expected to remain steady near ৳{f_price:.0f}/kg.",
+                bn=f"জমির পরিমাণ ভারসাম্যপূর্ণ ({area_chg:+.0f}%)। ফসল উঠার সময় ৳{f_price:.0f}/কেজির কাছাকাছি স্থিতিশীল দাম আশা করা যায়।",
+            )
+
+        signals.append(
+            MarketCropSignal(
+                crop_id=crop.id,
+                name=BilingualText(en=crop.name_en, bn=crop.name_bn),
+                category=crop.category,
+                current_spot_price_bdt_kg=crop.current_spot_price_bdt_kg,
+                historical_avg_price_bdt_kg=crop.baseline_price_bdt_kg,
+                forecast_harvest_price_bdt_kg=f_price,
+                expected_price_change_pct=pct_chg,
+                regional_area_change_pct=area_chg,
+                cold_storage_fill_pct=crop.cold_storage_fill_pct,
+                cobweb_pressure_index=risk_score,
+                oversupply_risk=risk_level,
+                action_badge=badge,
+                advisory=advisory,
+                safer_alternative_id=safer_id,
+                safer_alternative_name=safer_name,
+            )
+        )
+
+    return MarketRadarResponse(
+        region_id=region.id,
+        season=season,
+        updated_at=datetime.now(timezone.utc).isoformat(),
+        summary_headline=BilingualText(
+            en=f"{high_risk_count} crops face herd-planting price crash risk this season; {opportunity_count} crops show safe margin stability.",
+            bn=f"এই মৌসুমে {high_risk_count}টি ফসলে হুজুগে চাষের কারণে দাম পড়ে যাওয়ার ঝুঁকি আছে; {opportunity_count}টি ফসল নিরাপদ ও লাভজনক।",
+        ),
+        high_risk_count=high_risk_count,
+        opportunity_count=opportunity_count,
+        signals=signals,
+    )

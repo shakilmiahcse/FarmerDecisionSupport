@@ -1,0 +1,133 @@
+{
+  "system_name": "AgriPulse DSS Local ML Suite",
+  "version": "1.0.0",
+  "trained_at": "2026-12-09T10:45:37.184360+00:00",
+  "crops_supported": [
+    "potato",
+    "boro_rice",
+    "aman_rice",
+    "onion",
+    "mustard",
+    "maize",
+    "wheat",
+    "tomato",
+    "chili",
+    "garlic",
+    "lentil",
+    "jute"
+  ],
+  "models": [
+    {
+      "model_name": "Crop Suitability Classifier",
+      "algorithm": "RandomForestClassifier (160 trees)",
+      "task_type": "Multi-class Classification (12 Crops)",
+      "training_samples": 9600,
+      "metrics": {
+        "top3_accuracy": 0.9042,
+        "top1_accuracy": 0.6776,
+        "macro_f1": 0.6772,
+        "cv5_macro_f1": 0.6713
+      },
+      "top_features": [
+        {
+          "feature": "soil_n",
+          "importance_pct": 19.3
+        },
+        {
+          "feature": "season_idx",
+          "importance_pct": 16.0
+        },
+        {
+          "feature": "seasonal_rain_mm",
+          "importance_pct": 14.7
+        },
+        {
+          "feature": "soil_k",
+          "importance_pct": 13.6
+        },
+        {
+          "feature": "temp_c",
+          "importance_pct": 9.0
+        }
+      ]
+    },
+    {
+      "model_name": "Agronomic Yield Forecaster",
+      "algorithm": "RandomForestRegressor (120 trees + Quantile Intervals)",
+      "task_type": "Nonlinear Yield Regression (kg/ha)",
+      "training_samples": 10800,
+      "metrics": {
+        "r2_score": 0.9826,
+        "mae_kg_ha": 589.8,
+        "mape_pct": 7.44
+      },
+      "top_features": [
+        {
+          "feature": "crop_idx",
+          "importance_pct": 83.7
+        },
+        {
+          "feature": "soil_k",
+          "importance_pct": 11.2
+        },
+        {
+          "feature": "season_idx",
+          "importance_pct": 1.8
+        },
+        {
+          "feature": "soil_ph",
+          "importance_pct": 1.4
+        },
+        {
+          "feature": "fert_idx",
+          "importance_pct": 0.4
+        }
+      ]
+    },
+    {
+      "model_name": "Cobweb Harvest-Price & Oversupply Model",
+      "algorithm": "HistGradientBoostingRegressor (200 boosting rounds)",
+      "task_type": "Market Supply-Demand Price Ratio Regression",
+      "training_samples": 7200,
+      "metrics": {
+        "r2_score": 0.9268,
+        "mae_price_ratio": 0.0398
+      },
+      "top_features": [
+        {
+          "feature": "regional_area_change_pct",
+          "importance_pct": 67.0
+        },
+        {
+          "feature": "price_elasticity",
+          "importance_pct": 16.1
+        },
+        {
+          "feature": "weather_supply_shock",
+          "importance_pct": 8.8
+        },
+        {
+          "feature": "spot_to_base_ratio",
+          "importance_pct": 4.4
+        },
+        {
+          "feature": "cold_storage_fill_pct",
+          "importance_pct": 3.7
+        }
+      ]
+    }
+  ],
+  "external_apis": [
+    {
+      "name": "Open-Meteo High-Resolution Weather & Soil API",
+      "endpoint": "https://api.open-meteo.com/v1/forecast",
+      "telemetry": "72h hourly precipitation, rain probability, FAO ET0 evapotranspiration, soil moisture (0-9cm), wind speed"
+    }
+  ],
+  "economic_frameworks": [
+    "Liebig's Law of the Minimum (Limiting-Nutrient Agronomic Yield Curves)",
+    "Cobweb Theorem Supply-Demand Lag & Herd-Planting Crash Modeling",
+    "FAO-56 Evapotranspiration Water Balance for Pre-Rain Irrigation Hold",
+    "Integrated Nutrient Management (INM) ROI & Break-Even Stress Testing"
+  ]
+}
