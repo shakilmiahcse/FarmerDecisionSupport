@@ -595,9 +595,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex bg-[#F7F6F2] text-zinc-900">
-      {/* Left Precision-Ag Sidebar (Matte Charcoal-Forest — Quiet Enterprise Grade) */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-[#12241C] text-stone-100 shrink-0 border-r border-white/10">
-        <div className="p-5 border-b border-white/10">
+      {/* Left Precision-Ag Sidebar (Sticky Full-Viewport Height — Bottom Profile/Logout Always Fixed) */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:sticky lg:top-0 lg:h-screen bg-[#12241C] text-stone-100 shrink-0 border-r border-white/10 overflow-hidden">
+        <div className="p-5 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E9F0EC] text-[#12241C]">
               <Sprout className="h-4 w-4" />
@@ -650,8 +650,8 @@ export default function App() {
           )}
         </div>
 
-        {/* Navigation Links */}
-        <nav className="flex-1 p-3 space-y-0.5">
+        {/* Navigation Links (Internally Scrollable if Needed) */}
+        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = page === item.id;
@@ -672,8 +672,8 @@ export default function App() {
           })}
         </nav>
 
-        {/* Sidebar Footer: User & Sign Out */}
-        <div className="p-4 border-t border-white/10 space-y-2.5">
+        {/* Sidebar Footer: Always Pinned to Bottom of Viewport */}
+        <div className="shrink-0 p-4 border-t border-white/10 bg-[#12241C] space-y-2.5">
           <div className="rounded-xl bg-white/5 px-3 py-2 text-xs">
             <div className="font-bold text-white truncate">{user.full_name}</div>
             <div className="text-[11px] text-emerald-300/90 font-semibold">
