@@ -55,6 +55,20 @@ const FarmFieldIllustration: React.FC<{ lang: Lang }> = ({ lang }) => (
       </defs>
 
       <rect width="520" height="240" fill="url(#sky)" />
+      <g className="farm-alpana" fill="none" stroke="#FFFDF4" strokeWidth="1.4" opacity=".72">
+        <circle cx="425" cy="48" r="37" strokeDasharray="1 5" />
+        <circle cx="425" cy="48" r="31" strokeDasharray="1 7" />
+        <g transform="translate(425 48)">
+          <path d="M0-39C5-31 5-27 0-22C-5-27-5-31 0-39Z" />
+          <path d="M0-39C5-31 5-27 0-22C-5-27-5-31 0-39Z" transform="rotate(45)" />
+          <path d="M0-39C5-31 5-27 0-22C-5-27-5-31 0-39Z" transform="rotate(90)" />
+          <path d="M0-39C5-31 5-27 0-22C-5-27-5-31 0-39Z" transform="rotate(135)" />
+          <path d="M0-39C5-31 5-27 0-22C-5-27-5-31 0-39Z" transform="rotate(180)" />
+          <path d="M0-39C5-31 5-27 0-22C-5-27-5-31 0-39Z" transform="rotate(225)" />
+          <path d="M0-39C5-31 5-27 0-22C-5-27-5-31 0-39Z" transform="rotate(270)" />
+          <path d="M0-39C5-31 5-27 0-22C-5-27-5-31 0-39Z" transform="rotate(315)" />
+        </g>
+      </g>
       <circle className="farm-sun" cx="425" cy="48" r="25" fill="#F2C66D" />
       <g className="farm-sun-rays" stroke="#E8B84D" strokeWidth="2" strokeLinecap="round">
         <path d="M425 12v-7M425 91v-7M389 48h-8M469 48h-8M400 23l-6-6M450 73l6 6M450 23l6-6M400 73l-6 6" />
@@ -72,8 +86,32 @@ const FarmFieldIllustration: React.FC<{ lang: Lang }> = ({ lang }) => (
       <path d="M0 169C112 143 181 168 258 180C340 193 421 157 520 145V240H0Z" fill="url(#field)" />
       <path d="M0 208C119 184 213 215 310 219C391 222 453 198 520 188V240H0Z" fill="#C1C982" opacity=".92" />
 
+      <g className="farm-water-glimmer" fill="none" stroke="#F3F4D8" strokeWidth="1.5" strokeLinecap="round" opacity=".5">
+        <path d="M-30 226h75m18 0h46m30 0h68m23 0h64m25 0h82m18 0h61" />
+        <path d="M-12 234h42m24 0h66m22 0h50m29 0h70m19 0h62m22 0h49" />
+      </g>
+
       <g className="farm-crops" stroke="#E6EDAD" strokeWidth="3" strokeLinecap="round">
         <path d="M35 212l-5-26M35 201l-13-9M35 202l10-12M82 220l-4-31M82 205l-13-10M82 206l11-13M134 218l-3-27M134 205l-12-8M134 205l9-11M178 224l-5-29M178 211l-12-9M178 210l10-12M466 202l-3-27M466 190l-11-8M466 190l9-10M425 213l-4-29M425 199l-12-9M425 200l10-11" />
+      </g>
+
+      <g className="farm-rice-stalk farm-rice-left" fill="#D9B65E" stroke="#9D843D" strokeWidth="1.5" strokeLinecap="round">
+        <path d="M46 239c-3-19 0-34 12-50" fill="none" stroke="#6F8B4A" strokeWidth="2.5" />
+        <path d="M57 196l-7-8m10 3 2-10m1 11 8-7m-17 16-9-5m13 1 4-9" />
+        <ellipse cx="50" cy="188" rx="2.4" ry="4" transform="rotate(-35 50 188)" />
+        <ellipse cx="62" cy="180" rx="2.4" ry="4" transform="rotate(8 62 180)" />
+        <ellipse cx="69" cy="184" rx="2.4" ry="4" transform="rotate(45 69 184)" />
+        <ellipse cx="45" cy="204" rx="2.4" ry="4" transform="rotate(-58 45 204)" />
+        <ellipse cx="60" cy="192" rx="2.4" ry="4" transform="rotate(20 60 192)" />
+      </g>
+      <g className="farm-rice-stalk farm-rice-right" fill="#D9B65E" stroke="#9D843D" strokeWidth="1.5" strokeLinecap="round">
+        <path d="M489 239c3-20 1-35-11-51" fill="none" stroke="#6F8B4A" strokeWidth="2.5" />
+        <path d="M479 195l7-8m-10 3-2-10m-1 11-8-7m17 16 9-5m-13 1-4-9" />
+        <ellipse cx="486" cy="187" rx="2.4" ry="4" transform="rotate(35 486 187)" />
+        <ellipse cx="474" cy="179" rx="2.4" ry="4" transform="rotate(-8 474 179)" />
+        <ellipse cx="467" cy="183" rx="2.4" ry="4" transform="rotate(-45 467 183)" />
+        <ellipse cx="491" cy="203" rx="2.4" ry="4" transform="rotate(58 491 203)" />
+        <ellipse cx="476" cy="191" rx="2.4" ry="4" transform="rotate(-20 476 191)" />
       </g>
 
       <g className="farm-farmer">
@@ -97,6 +135,12 @@ const FarmFieldIllustration: React.FC<{ lang: Lang }> = ({ lang }) => (
       <g className="farm-bird" fill="none" stroke="#59645A" strokeWidth="2" strokeLinecap="round">
         <path d="M161 69c8-9 16-9 23 0M184 69c7-8 14-8 21 0" />
       </g>
+      <g className="farm-firefly farm-firefly-one" fill="#F4CF70">
+        <circle cx="226" cy="130" r="2" /><circle cx="226" cy="130" r="5" opacity=".22" />
+      </g>
+      <g className="farm-firefly farm-firefly-two" fill="#F4CF70">
+        <circle cx="385" cy="158" r="1.7" /><circle cx="385" cy="158" r="4.5" opacity=".2" />
+      </g>
     </svg>
 
     <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/85 px-3 py-1.5 text-[11px] font-bold text-[#315C35] shadow-sm backdrop-blur-sm">
@@ -104,6 +148,49 @@ const FarmFieldIllustration: React.FC<{ lang: Lang }> = ({ lang }) => (
       {lang === 'bn' ? 'স্থানীয় কৃষির প্রেক্ষিত' : 'Local field perspective'}
     </div>
   </div>
+);
+
+const IrrigationVector: React.FC = () => (
+  <svg viewBox="0 0 180 140" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs>
+      <linearGradient id="irrigation-field" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#DCE9C8" />
+        <stop offset="100%" stopColor="#A8C18B" />
+      </linearGradient>
+    </defs>
+    <circle className="irrigation-sun" cx="139" cy="27" r="13" fill="#E8C36E" />
+    <g className="irrigation-cloud" fill="#FFFFFF" stroke="#D9E5D8" strokeWidth="1.5">
+      <path d="M30 43c-8 0-13-5-13-11s5-11 12-11c3-8 10-12 18-10 7 1 11 6 13 12 7-1 13 4 13 10s-5 10-12 10H30Z" />
+    </g>
+    <g className="irrigation-rain" fill="none" stroke="#6D9FB1" strokeWidth="2.5" strokeLinecap="round">
+      <path d="m31 51-3 7m18-7-3 7m18-7-3 7" />
+    </g>
+    <path d="M8 82c35-13 67-10 94 0s47 8 70-2v55H8Z" fill="url(#irrigation-field)" />
+    <g className="irrigation-field-lines" fill="none" stroke="#78975F" strokeWidth="2" strokeLinecap="round">
+      <path d="M17 101c26-10 52-9 77 0m-68 16c28-9 52-8 75 1m5-18c21 7 41 8 61 2m-53 20c19 6 36 7 53 2" />
+    </g>
+    <path className="irrigation-water-line" d="M13 131c30-5 49-4 74 1m19-1c20-4 38-4 58 0" fill="none" stroke="#79AEB2" strokeWidth="2" strokeLinecap="round" />
+    <g className="irrigation-sprout" fill="none" stroke="#4F7744" strokeWidth="2.5" strokeLinecap="round">
+      <path d="M137 109V82m0 12c-10-2-15-8-14-15 9 0 15 5 14 15Zm1-3c9-2 14-8 13-15-9 0-14 5-13 15Z" />
+      <path d="M155 120V98m0 10c-7-1-11-6-10-11 6 0 10 4 10 11Zm1-2c7-1 10-6 10-11-7 0-10 4-10 11Z" />
+    </g>
+    <circle className="irrigation-signal" cx="151" cy="75" r="4" fill="#6F9255" />
+  </svg>
+);
+
+const MarketVector: React.FC = () => (
+  <svg viewBox="0 0 180 140" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <path d="M12 20h156v104H12z" fill="#F8F7F1" stroke="#E4E2D8" strokeWidth="1.5" />
+    <path d="M26 42h127M26 67h127M26 92h127" stroke="#E8E6DE" strokeWidth="1" strokeDasharray="3 5" />
+    <path className="market-chart-line" d="M27 48c22-3 28 8 47 7s28-19 45-16 20 18 35 23" fill="none" stroke="#C88956" strokeWidth="3" strokeLinecap="round" />
+    <circle className="market-chart-point" cx="154" cy="62" r="4.5" fill="#C88956" />
+    <path d="M22 112c24-13 47-8 71 0 24 8 43 7 66-1v13H22Z" fill="#DCE8CE" />
+    <g className="market-stalk" fill="none" stroke="#577B49" strokeWidth="2.5" strokeLinecap="round">
+      <path d="M71 113c2-20 1-34-8-47m8 25c-12-5-16-12-14-20 9 2 14 8 14 20Zm1-7c11-6 14-13 11-21-9 3-13 9-11 21Z" />
+      <path d="M102 113c-1-18 2-31 11-43m-10 25c-11-6-14-13-11-20 8 3 12 9 11 20Zm1-7c10-5 14-12 12-19-9 2-13 8-12 19Z" />
+    </g>
+    <path d="M28 117h124" stroke="#9BB085" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
 );
 
 export const PublicHomePage: React.FC<Props> = ({
@@ -120,12 +207,12 @@ export const PublicHomePage: React.FC<Props> = ({
   const [showLocPicker, setShowLocPicker] = useState(false);
 
   return (
-    <div className="space-y-20 py-10 sm:py-14">
+    <div className="space-y-14 py-8 sm:space-y-20 sm:py-14">
       {/* Asymmetric Editorial Split Hero — Authentic Precision-Ag Brand Presence */}
       <section className="hero-enter grid gap-10 lg:grid-cols-12 lg:items-start">
         {/* Left Column: Grounded Value Proposition */}
         <div className="lg:col-span-7 space-y-6 pt-1">
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1B4332]">
+          <div className="hero-eyebrow-enter flex flex-wrap items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1B4332]">
             <span>{lang === 'bn' ? 'প্রিসিশন অ্যাগ্রোনমি ও মার্কেট ইন্টেলিজেন্স' : 'PRECISION AGRONOMY · MARKET RISK DSS'}</span>
             {overview && (
               <>
@@ -138,22 +225,22 @@ export const PublicHomePage: React.FC<Props> = ({
             )}
           </div>
 
-          <h1 className="font-editorial text-4xl sm:text-5xl font-semibold tracking-tight text-zinc-900 leading-[1.14]">
+          <h1 className="hero-headline-enter font-editorial text-4xl sm:text-5xl font-semibold tracking-tight text-zinc-900 leading-[1.14]">
             {lang === 'bn'
-              ? 'মাটি, আবহাওয়া ও বাজারের বাস্তব ডাটায় চাষের সিদ্ধান্ত — অনুমানে নয়।'
-              : 'Field-level agronomy and harvest-price intelligence built to stop preventable farm losses.'}
+              ? <>মাটি, আবহাওয়া ও বাজারের <span className="hero-title-accent">বাস্তব ডাটায় চাষের সিদ্ধান্ত</span> — অনুমানে নয়।</>
+              : <>Field-level agronomy and harvest-price <span className="hero-title-accent">intelligence</span> built to stop preventable farm losses.</>}
           </h1>
 
-          <p className="max-w-xl text-[15px] sm:text-base text-zinc-600 leading-relaxed">
+          <p className="hero-copy-enter max-w-xl text-[15px] sm:text-base text-zinc-600 leading-relaxed">
             {lang === 'bn'
               ? 'বৃষ্টি আসার আগে অপ্রয়োজনীয় সেচ এড়ানো, হুজুগে চাষের কারণে ফসল উঠার সময় দাম পড়ে যাওয়ার ঝুঁকি বোঝা এবং এলাকার লেবার মজুরি ও সার খরচ হিসাব করে প্রতিটি জমির জন্য আলাদা ফলো-আপ পরামর্শ।'
               : 'Farmers rarely lose money from lack of effort—they lose it to mistimed irrigation, crowded seasonal planting, and unmodeled labor and input costs. AgriPulse DSS turns local soil profiles, live Open-Meteo telemetry, and Cobweb price models into clear plot decisions.'}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="hero-actions flex flex-wrap items-center gap-3 pt-1">
             <button
               onClick={onOpenRegister}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#1B4332] px-5 py-3 text-sm font-semibold text-white hover:bg-[#143326] transition cursor-pointer"
+              className="hero-primary-action inline-flex items-center gap-2 rounded-lg bg-[#1B4332] px-5 py-3 text-sm font-semibold text-white hover:bg-[#143326] transition cursor-pointer"
             >
               {lang === 'bn' ? 'আপনার খামার সেটআপ করুন' : 'Set Up Your Farm Profile'}
               <ArrowRight className="h-4 w-4" />
@@ -176,13 +263,13 @@ export const PublicHomePage: React.FC<Props> = ({
             </button>
           </div>
 
-          <div className="pt-4 border-t border-stone-200/90 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-500">
+          <div className="hero-proof-enter pt-4 border-t border-stone-200/90 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-500">
             <span>{lang === 'bn' ? 'অটো-ডিটেক্টেড মৌসুম' : 'Auto-Detected Season'}</span>
             <span>{lang === 'bn' ? '৮০%+ বৃষ্টিতে সেচ বিরতি' : '>80% Rain Hold Rule'}</span>
             <span>{lang === 'bn' ? 'রোপণ থেকে হার্ভেস্ট ফলো-আপ' : 'Lifecycle Care Tracking'}</span>
           </div>
 
-          <div className="hero-live-strip relative overflow-hidden rounded-xl border border-[#D9E3D4] bg-[#FBFCF8]">
+          <div className="hero-live-strip hero-live-enter relative overflow-hidden rounded-xl border border-[#D9E3D4] bg-[#FBFCF8]">
             <div className="live-signal-grid absolute inset-0 opacity-40" aria-hidden="true" />
             <div className="relative grid gap-4 px-5 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
               <div className="flex min-w-0 items-start gap-3">
@@ -223,8 +310,8 @@ export const PublicHomePage: React.FC<Props> = ({
         </div>
 
         {/* Right Column: Authentic Field Dispatch Ledger Card */}
-        <div className="lg:col-span-5">
-          <div className="rounded-xl border border-stone-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="hero-visual-shell lg:col-span-5">
+          <div className="hero-visual-card rounded-xl border border-stone-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
             <FarmFieldIllustration lang={lang} />
             {/* Dispatch Header */}
             <div className="border-b border-stone-200 bg-[#FAF9F6] px-5 py-3.5 flex items-center justify-between gap-2">
@@ -342,7 +429,7 @@ export const PublicHomePage: React.FC<Props> = ({
       </section>
 
       {/* Executive trust strip */}
-      <section className="premium-trust-strip grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-200 md:grid-cols-4" aria-label="Platform capabilities">
+      <section className="home-reveal home-reveal-1 premium-trust-strip grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-200 md:grid-cols-4" aria-label="Platform capabilities">
         {[
           {
             icon: Gauge,
@@ -382,44 +469,54 @@ export const PublicHomePage: React.FC<Props> = ({
       </section>
 
       {/* Two Concrete Domain Problems We Solve — Grounded Field Math */}
-      <section className="grid gap-8 md:grid-cols-2 pt-4">
-        <div className="border-t-2 border-zinc-900 pt-5 space-y-3">
-          <div className="flex items-center justify-between text-xs font-semibold text-zinc-500">
-            <span className="font-mono-num">01 / HYDROLOGY & IRRIGATION</span>
-            <CloudRain className="h-4 w-4 text-zinc-700" />
+      <section className="home-reveal home-reveal-2 grid gap-5 pt-4 lg:grid-cols-2 lg:gap-8">
+        <article className="home-story-card home-feature-panel">
+          <div className="home-feature-copy space-y-3">
+            <div className="flex items-center justify-between gap-3 text-xs font-semibold text-zinc-500">
+              <span className="font-mono-num">01 / HYDROLOGY & IRRIGATION</span>
+              <CloudRain className="home-story-icon h-4 w-4 text-zinc-700" />
+            </div>
+            <h2 className="font-editorial text-2xl font-semibold text-zinc-900">
+              {lang === 'bn'
+                ? 'বৃষ্টির সম্ভাবনা ৮০%-এর বেশি হলেই কেবল সেচ বিরতি'
+                : 'Disciplined >80% pre-rain hold — never gambling with crop stress'}
+            </h2>
+            <p className="text-sm text-zinc-600 leading-relaxed">
+              {lang === 'bn'
+                ? 'অনিশ্চিত ৫০–৭০% বৃষ্টির পূর্বাভাসে সেচ বন্ধ রাখলে ফসল শুকিয়ে ক্ষতি হতে পারে। আমাদের সিস্টেম ৭২ ঘণ্টার Open-Meteo পূর্বাভাস ও মাটির রস বিশ্লেষণ করে কেবল ৮০%-এর বেশি নিশ্চিত বৃষ্টি থাকলে সেচ বন্ধের পরামর্শ দেয়—এতে জ্বালানি, লেবার ও সার অপচয় দুটোই কমে।'
+                : 'Holding water on an uncertain 55% forecast risks wilting. Our FAO-56 water balance strictly restricts irrigation holds to >80% rainfall confidence, protecting both fuel/labor budgets and root-zone moisture.'}
+            </p>
           </div>
-          <h2 className="font-editorial text-2xl font-semibold text-zinc-900">
-            {lang === 'bn'
-              ? 'বৃষ্টির সম্ভাবনা ৮০%-এর বেশি হলেই কেবল সেচ বিরতি'
-              : 'Disciplined >80% pre-rain hold — never gambling with crop stress'}
-          </h2>
-          <p className="text-sm text-zinc-600 leading-relaxed">
-            {lang === 'bn'
-              ? 'অনিশ্চিত ৫০–৭০% বৃষ্টির পূর্বাভাসে সেচ বন্ধ রাখলে ফসল শুকিয়ে ক্ষতি হতে পারে। আমাদের সিস্টেম ৭২ ঘণ্টার Open-Meteo পূর্বাভাস ও মাটির রস বিশ্লেষণ করে কেবল ৮০%-এর বেশি নিশ্চিত বৃষ্টি থাকলে সেচ বন্ধের পরামর্শ দেয়—এতে জ্বালানি, লেবার ও সার অপচয় দুটোই কমে।'
-              : 'Holding water on an uncertain 55% forecast risks wilting. Our FAO-56 water balance strictly restricts irrigation holds to >80% rainfall confidence, protecting both fuel/labor budgets and root-zone moisture.'}
-          </p>
-        </div>
+          <div className="home-feature-illustration irrigation-illustration">
+            <IrrigationVector />
+          </div>
+        </article>
 
-        <div className="border-t-2 border-[#1B4332] pt-5 space-y-3">
-          <div className="flex items-center justify-between text-xs font-semibold text-zinc-500">
-            <span className="font-mono-num">02 / AGRICULTURAL ECONOMICS</span>
-            <TrendingDown className="h-4 w-4 text-[#1B4332]" />
+        <article className="home-story-card home-feature-panel home-feature-panel-market">
+          <div className="home-feature-copy space-y-3">
+            <div className="flex items-center justify-between gap-3 text-xs font-semibold text-zinc-500">
+              <span className="font-mono-num">02 / AGRICULTURAL ECONOMICS</span>
+              <TrendingDown className="home-story-icon h-4 w-4 text-[#1B4332]" />
+            </div>
+            <h2 className="font-editorial text-2xl font-semibold text-zinc-900">
+              {lang === 'bn'
+                ? 'আজকের চড়া দামের ফাঁদ এড়িয়ে হার্ভেস্টের প্রকৃত লাভ হিসাব'
+                : 'Avoiding the Cobweb trap before a single seed enters the ground'}
+            </h2>
+            <p className="text-sm text-zinc-600 leading-relaxed">
+              {lang === 'bn'
+                ? 'বাজারে কোনো ফসলের দাম বেশি থাকলে এলাকার বেশিরভাগ কৃষক একই ফসল লাগান, ফলে ফসল উঠার সময় দাম ধসে যায়। আমাদের Cobweb ML মডেল আঞ্চলিক আবাদ বৃদ্ধি, কোল্ড স্টোরেজ ও চাহিদা স্থিতিস্থাপকতা বিশ্লেষণ করে নিরাপদ বিকল্প ও ধাপে ধাপে পরিচর্যা ফলো-আপ দেয়।'
+                : 'When spot prices spike, regional sowing surges +30–40% and collapses farmgate returns at harvest. Our local HistGBDT Cobweb model forecasts harvest prices, compares organic vs. chemical ROI against local labor wages, and tracks the active crop through harvest.'}
+            </p>
           </div>
-          <h2 className="font-editorial text-2xl font-semibold text-zinc-900">
-            {lang === 'bn'
-              ? 'আজকের চড়া দামের ফাঁদ এড়িয়ে হার্ভেস্টের প্রকৃত লাভ হিসাব'
-              : 'Avoiding the Cobweb trap before a single seed enters the ground'}
-          </h2>
-          <p className="text-sm text-zinc-600 leading-relaxed">
-            {lang === 'bn'
-              ? 'বাজারে কোনো ফসলের দাম বেশি থাকলে এলাকার বেশিরভাগ কৃষক একই ফসল লাগান, ফলে ফসল উঠার সময় দাম ধসে যায়। আমাদের Cobweb ML মডেল আঞ্চলিক আবাদ বৃদ্ধি, কোল্ড স্টোরেজ ও চাহিদা স্থিতিস্থাপকতা বিশ্লেষণ করে নিরাপদ বিকল্প ও ধাপে ধাপে পরিচর্যা ফলো-আপ দেয়।'
-              : 'When spot prices spike, regional sowing surges +30–40% and collapses farmgate returns at harvest. Our local HistGBDT Cobweb model forecasts harvest prices, compares organic vs. chemical ROI against local labor wages, and tracks the active crop through harvest.'}
-          </p>
-        </div>
+          <div className="home-feature-illustration market-illustration">
+            <MarketVector />
+          </div>
+        </article>
       </section>
 
       {/* Decision workflow */}
-      <section className="space-y-5">
+      <section className="home-reveal home-reveal-3 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1B4332]">
@@ -480,7 +577,7 @@ export const PublicHomePage: React.FC<Props> = ({
       </section>
 
       {/* Quiet Enterprise Engineering Benchmarks Bar (Recruiter-Focused) */}
-      <section className="rounded-xl border border-stone-200 bg-white">
+      <section className="home-reveal home-reveal-4 rounded-xl border border-stone-200 bg-white">
         <div className="px-6 py-4 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
@@ -500,19 +597,19 @@ export const PublicHomePage: React.FC<Props> = ({
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-stone-200">
-          <div className="p-5">
+          <div className="benchmark-metric p-5">
             <div className="text-[11px] text-zinc-500">Yield Regressor (RF)</div>
             <div className="mt-1 font-mono-num text-2xl font-semibold text-zinc-900">
               R² {overview?.yield_model_r2 ?? 0.9826}
             </div>
             <div className="mt-0.5 text-[11px] text-zinc-500">15–85% quantile intervals</div>
           </div>
-          <div className="p-5">
+          <div className="benchmark-metric p-5">
             <div className="text-[11px] text-zinc-500">Cobweb Price Model</div>
             <div className="mt-1 font-mono-num text-2xl font-semibold text-zinc-900">R² 0.9268</div>
             <div className="mt-0.5 text-[11px] text-zinc-500">HistGradientBoosting</div>
           </div>
-          <div className="p-5">
+          <div className="benchmark-metric p-5">
             <div className="text-[11px] text-zinc-500">Suitability Classifier</div>
             <div className="mt-1 font-mono-num text-2xl font-semibold text-zinc-900">
               {overview?.crop_model_top3_accuracy
@@ -523,7 +620,7 @@ export const PublicHomePage: React.FC<Props> = ({
               Top-3 · {overview?.crops_supported ?? 100}+ crops
             </div>
           </div>
-          <div className="p-5">
+          <div className="benchmark-metric p-5">
             <div className="text-[11px] text-zinc-500">Global Demo Access</div>
             <div className="mt-1 font-mono-num text-2xl font-semibold text-[#1B4332]">
               {overview?.regions_supported ?? 10} Zones
@@ -539,7 +636,7 @@ export const PublicHomePage: React.FC<Props> = ({
         </div>
       </section>
 
-      <section className="relative overflow-hidden rounded-2xl bg-[#173F2C] px-6 py-8 text-white sm:px-10 sm:py-10">
+      <section className="home-reveal home-reveal-5 relative overflow-hidden rounded-2xl bg-[#173F2C] px-6 py-8 text-white sm:px-10 sm:py-10">
         <div className="cta-pattern pointer-events-none absolute inset-0 opacity-20" aria-hidden="true" />
         <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-2xl">

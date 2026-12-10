@@ -27,6 +27,8 @@ import { api, getStoredToken, setStoredToken } from './services/api';
 import { formatBDT, tText } from './i18n/translations';
 import { CurrencyProvider } from './i18n/CurrencyContext';
 import { PublicHomePage } from './components/PublicHomePage';
+import { PublicFooter } from './components/PublicFooter';
+import { PublicMobileNav } from './components/PublicMobileNav';
 import { AuthPage } from './components/AuthPage';
 import { FarmOnboardingModal } from './components/FarmOnboardingModal';
 import { TravelLocationModal } from './components/TravelLocationModal';
@@ -488,17 +490,17 @@ export default function App() {
     return (
       <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-zinc-900">
         <header className="sticky top-0 z-30 border-b border-stone-200/90 bg-[#F7F6F2]/95 backdrop-blur">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1B4332] text-white">
                 <Sprout className="h-4 w-4" />
               </div>
               <span className="text-base font-bold tracking-tight text-zinc-900">
-                AgriPulse <span className="font-normal text-zinc-500">DSS</span>
+                AgriPulse <span className="hidden font-normal text-zinc-500 min-[420px]:inline">DSS</span>
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1 sm:gap-2.5">
               <button
                 onClick={() => setModelCardOpen(true)}
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-900 hover:bg-stone-200/60 transition cursor-pointer"
@@ -508,32 +510,36 @@ export default function App() {
 
               <button
                 onClick={() => setLang((l) => (l === 'bn' ? 'en' : 'bn'))}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:border-zinc-500 transition cursor-pointer"
+                aria-label={lang === 'bn' ? 'Switch language to English' : 'বাংলায় ভাষা পরিবর্তন'}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-zinc-700 hover:border-zinc-500 transition cursor-pointer sm:px-3 sm:text-xs"
               >
                 <Globe className="h-3.5 w-3.5 text-[#1B4332]" />
-                {lang === 'bn' ? 'English' : 'বাংলা'}
+                <span className="sm:hidden">{lang === 'bn' ? 'EN' : 'BN'}</span>
+                <span className="hidden sm:inline">{lang === 'bn' ? 'English' : 'বাংলা'}</span>
               </button>
 
               <button
                 onClick={() => setAuthView('login')}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-stone-200/60 transition cursor-pointer"
+                aria-label={lang === 'bn' ? 'লগইন' : 'Sign in'}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-zinc-800 hover:bg-stone-200/60 transition cursor-pointer sm:px-3 sm:text-xs"
               >
                 <LogIn className="h-3.5 w-3.5" />
-                {lang === 'bn' ? 'লগইন' : 'Sign In'}
+                <span className="hidden min-[380px]:inline">{lang === 'bn' ? 'লগইন' : 'Sign In'}</span>
               </button>
 
               <button
                 onClick={() => setAuthView('register')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4332] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#143326] transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4332] px-2.5 py-2 text-[11px] font-semibold text-white hover:bg-[#143326] transition cursor-pointer sm:px-3.5 sm:text-xs"
               >
                 <UserPlus className="h-3.5 w-3.5" />
-                {lang === 'bn' ? 'শুরু করুন' : 'Get Started'}
+                <span className="min-[420px]:hidden">{lang === 'bn' ? 'শুরু' : 'Start'}</span>
+                <span className="hidden min-[420px]:inline">{lang === 'bn' ? 'শুরু করুন' : 'Get Started'}</span>
               </button>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
+        <main id="public-home" className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6">
           {authChecking ? (
             <div className="py-24 text-center text-sm text-slate-400">
               {lang === 'bn' ? 'লোড হচ্ছে...' : 'Loading AgriPulse DSS...'}
@@ -553,21 +559,18 @@ export default function App() {
           )}
         </main>
 
-        <footer className="border-t border-slate-200/70 bg-white">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <span>
-              <strong>AgriPulse DSS</strong> · Precision Farm Intelligence & Loss Prevention
-            </span>
-            <a
-              href="http://127.0.0.1:8000/docs"
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-emerald-800 hover:underline"
-            >
-              OpenAPI Swagger Docs
-            </a>
-          </div>
-        </footer>
+        <PublicFooter
+          lang={lang}
+          onOpenLogin={() => setAuthView('login')}
+          onOpenRegister={() => setAuthView('register')}
+          onOpenModelCard={() => setModelCardOpen(true)}
+        />
+        <PublicMobileNav
+          lang={lang}
+          onOpenLogin={() => setAuthView('login')}
+          onOpenRegister={() => setAuthView('register')}
+          onOpenModelCard={() => setModelCardOpen(true)}
+        />
 
         <ModelCardDrawer
           open={modelCardOpen}
