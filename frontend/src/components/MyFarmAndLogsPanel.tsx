@@ -1,7 +1,8 @@
-import React from 'react';
-import { CheckCircle2, MapPin, Settings2, ShieldCheck, Wallet } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, MapPin, Search, Settings2, ShieldCheck, Wallet } from 'lucide-react';
 import { formatBDT, SOIL_LABELS, tText, UNIT_LABELS } from '../i18n/translations';
 import { useCurrency } from '../i18n/CurrencyContext';
+import { PaginationControls } from './PaginationControls';
 import type { DecisionLogItem, FarmProfileResponse, Lang, UserPublic } from '../types/api';
 
 interface Props {
@@ -22,6 +23,36 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
   onEditProfile,
 }) => {
   const currency = useCurrency();
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const decisionTypes = useMemo(
+    () => [...new Set(logs.map((log) => log.decision_type))].sort(),
+    [logs],
+  );
+  const filteredLogs = useMemo(() => {
+    const search = query.trim().toLocaleLowerCase();
+    return [...logs]
+      .filter((log) => {
+        const matchesSearch =
+          !search ||
+          `${log.title_en} ${log.title_bn} ${log.decision_type} ${log.notes} ${log.crop_id ?? ''}`
+            .toLocaleLowerCase()
+            .includes(search);
+        return matchesSearch && (typeFilter === 'all' || log.decision_type === typeFilter);
+      })
+      .sort((a, b) => {
+        const dateOrder = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        return dateOrder || b.id - a.id;
+      });
+  }, [logs, query, typeFilter]);
+  const visibleLogs = filteredLogs.slice((page - 1) * pageSize, page * pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [pageSize, query, typeFilter]);
+
   return (
     <div className="space-y-6">
       {/* Saved Farm Profile Card */}
@@ -99,8 +130,8 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
       </div>
 
       {/* Complete Activity & Decision Log */}
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="data-panel-enter rounded-3xl border border-slate-200 bg-white shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-6 pb-4">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-emerald-700" />
             <h3 className="text-base font-extrabold text-slate-900">
@@ -108,13 +139,35 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
             </h3>
           </div>
           <span className="text-xs font-semibold text-slate-500">
-            {logs.length} {lang === 'bn' ? 'টি রেকর্ড' : 'records'}
+            {filteredLogs.length} / {logs.length} {lang === 'bn' ? 'টি রেকর্ড' : 'records'}
           </span>
         </div>
 
-        <div className="divide-y divide-slate-100">
-          {logs.map((log) => (
-            <div key={log.id} className="py-3 flex flex-wrap items-start justify-between gap-2">
+        <div className="grid gap-2 border-y border-slate-100 bg-slate-50/60 p-4 sm:grid-cols-2">
+          <label className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={lang === 'bn' ? 'সিদ্ধান্ত বা নোট খুঁজুন...' : 'Search decisions or notes...'}
+              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+            />
+          </label>
+          <select
+            value={typeFilter}
+            onChange={(event) => setTypeFilter(event.target.value)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+            aria-label={lang === 'bn' ? 'সিদ্ধান্তের ধরন' : 'Decision type'}
+          >
+            <option value="all">{lang === 'bn' ? 'সব ধরনের সিদ্ধান্ত' : 'All decision types'}</option>
+            {decisionTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+          </select>
+        </div>
+
+        <div className="divide-y divide-slate-100 px-6">
+          {visibleLogs.map((log) => (
+            <div key={log.id} className="data-item-enter py-3 flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
@@ -138,7 +191,20 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
               </div>
             </div>
           ))}
+          {visibleLogs.length === 0 && (
+            <div className="py-10 text-center text-sm text-slate-500">
+              {lang === 'bn' ? 'কোনো অ্যাক্টিভিটি পাওয়া যায়নি।' : 'No activity matches this search or filter.'}
+            </div>
+          )}
         </div>
+        <PaginationControls
+          lang={lang}
+          page={page}
+          pageSize={pageSize}
+          totalItems={filteredLogs.length}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </div>
   );

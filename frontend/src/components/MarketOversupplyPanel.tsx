@@ -1,5 +1,5 @@
-import React from 'react';
-import { AlertTriangle, ArrowRight, ShieldCheck, TrendingDown, TrendingUp } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, ArrowRight, Search, ShieldCheck, TrendingDown, TrendingUp } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -13,6 +13,7 @@ import {
 import { tText } from '../i18n/translations';
 import { formatBDT } from '../i18n/translations';
 import { useCurrency } from '../i18n/CurrencyContext';
+import { PaginationControls } from './PaginationControls';
 import type { Lang, MarketRadarResponse } from '../types/api';
 
 interface Props {
@@ -29,6 +30,48 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
   onSimulateAlternative,
 }) => {
   const currency = useCurrency();
+  const [query, setQuery] = useState('');
+  const [signalFilter, setSignalFilter] = useState<'all' | 'risk' | 'opportunity' | 'stable'>('all');
+  const [sortMode, setSortMode] = useState<'pressure' | 'price-drop' | 'sowing'>('pressure');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const filteredSignals = useMemo(() => {
+    const search = query.trim().toLocaleLowerCase();
+    return [...(data?.signals ?? [])]
+      .filter((signal) => {
+        const matchesSearch =
+          !search ||
+          `${signal.name.en} ${signal.name.bn} ${signal.crop_id} ${signal.category}`
+            .toLocaleLowerCase()
+            .includes(search);
+        const isRisk = signal.oversupply_risk === 'HIGH' || signal.oversupply_risk === 'CRITICAL';
+        const isOpportunity = signal.action_badge === 'UNDER_PLANTED_OPPORTUNITY';
+        const isStable = signal.action_badge === 'BALANCED_STABLE';
+        const matchesFilter =
+          signalFilter === 'all' ||
+          (signalFilter === 'risk' && isRisk) ||
+          (signalFilter === 'opportunity' && isOpportunity) ||
+          (signalFilter === 'stable' && isStable);
+        return matchesSearch && matchesFilter;
+      })
+      .sort((a, b) => {
+        if (sortMode === 'price-drop') {
+          return Math.max(0, -b.expected_price_change_pct) - Math.max(0, -a.expected_price_change_pct);
+        }
+        if (sortMode === 'sowing') {
+          return b.regional_area_change_pct - a.regional_area_change_pct;
+        }
+        return b.cobweb_pressure_index - a.cobweb_pressure_index;
+      });
+  }, [data?.signals, query, signalFilter, sortMode]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [pageSize, query, signalFilter, sortMode]);
+
+  const visibleSignals = filteredSignals.slice((page - 1) * pageSize, page * pageSize);
+
   if (loading && !data) {
     return (
       <div className="rounded-2xl bg-white p-10 text-center text-slate-500 border border-slate-200">
@@ -38,16 +81,19 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
   }
   if (!data) return null;
 
-  const chartData = data.signals.map((s) => ({
+  const chartData = [...data.signals]
+    .sort((a, b) => b.cobweb_pressure_index - a.cobweb_pressure_index)
+    .slice(0, 8)
+    .map((s) => ({
     name: lang === 'bn' ? s.name.bn.split(' ')[0] : s.name.en.split(' ')[0],
     spot: s.current_spot_price_bdt_kg * currency.perBdt,
     harvest: s.forecast_harvest_price_bdt_kg * currency.perBdt,
-  }));
+    }));
 
   return (
     <div className="space-y-6">
       {/* Anti-Herd Summary Banner */}
-      <div className="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-emerald-50 p-5 shadow-xs">
+      <div className="data-panel-enter rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-emerald-50 p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white">
@@ -80,7 +126,7 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
       </div>
 
       {/* Spot Price vs Forecast Harvest Price Bar Chart */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+      <div className="data-panel-enter rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
         <h3 className="text-base font-bold text-slate-900 mb-1">
           {lang === 'bn'
             ? `আজকের বাজারদর বনাম ফসল উঠার সম্ভাব্য দর (${currency.code}/কেজি)`
@@ -90,6 +136,11 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
           {lang === 'bn'
             ? 'যে ফসলে নীল (আজকের দাম) থেকে লাল/সবুজ (হার্ভেস্ট দাম) অনেক নিচে, সেখানে হুজুগে চাষের ফাঁদ রয়েছে'
             : 'Large drops from Spot (slate) to Harvest Forecast (emerald) indicate severe Cobweb oversupply risk'}
+        </p>
+        <p className="mb-2 text-[11px] font-semibold text-slate-400">
+          {lang === 'bn'
+            ? `ঝুঁকি সূচক অনুযায়ী শীর্ষ ${chartData.length}টি ফসল`
+            : `Top ${chartData.length} crops by oversupply risk`}
         </p>
 
         <div className="h-72 w-full">
@@ -122,13 +173,58 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
       </div>
 
       {/* Individual Market Signal Cards */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {data.signals.map((sig) => {
+      <div className="data-panel-enter overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-extrabold text-slate-900">
+              {lang === 'bn' ? 'ফসলভিত্তিক বাজার সংকেত' : 'Crop-by-crop Market Signals'}
+            </h3>
+            <span className="text-xs font-semibold text-slate-500">
+              {filteredSignals.length} / {data.signals.length} {lang === 'bn' ? 'টি ফসল' : 'crops'}
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <label className="relative sm:col-span-2 xl:col-span-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={lang === 'bn' ? 'ফসল খুঁজুন...' : 'Search crops...'}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+              />
+            </label>
+            <select
+              value={signalFilter}
+              onChange={(event) => setSignalFilter(event.target.value as typeof signalFilter)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+              aria-label={lang === 'bn' ? 'বাজার সংকেত ফিল্টার' : 'Market signal filter'}
+            >
+              <option value="all">{lang === 'bn' ? 'সব সংকেত' : 'All signals'}</option>
+              <option value="risk">{lang === 'bn' ? 'উচ্চ ঝুঁকি আগে' : 'High-risk signals'}</option>
+              <option value="opportunity">{lang === 'bn' ? 'বিশেষ সুযোগ' : 'Opportunities'}</option>
+              <option value="stable">{lang === 'bn' ? 'স্থিতিশীল' : 'Stable signals'}</option>
+            </select>
+            <select
+              value={sortMode}
+              onChange={(event) => setSortMode(event.target.value as typeof sortMode)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+              aria-label={lang === 'bn' ? 'বাজার সংকেত সাজান' : 'Sort market signals'}
+            >
+              <option value="pressure">{lang === 'bn' ? 'ঝুঁকি সূচক: বেশি আগে' : 'Risk pressure: highest first'}</option>
+              <option value="price-drop">{lang === 'bn' ? 'দাম পতনের মাত্রা: বেশি আগে' : 'Price-drop magnitude: highest first'}</option>
+              <option value="sowing">{lang === 'bn' ? 'চাষের জমি বৃদ্ধি: বেশি আগে' : 'Sowing increase: highest first'}</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 p-4 md:grid-cols-2 sm:p-5">
+        {visibleSignals.map((sig) => {
           const isDanger = sig.action_badge === 'HERD_CRASH_TRAP' || sig.action_badge === 'OVERCROWDED_CAUTION';
           return (
             <div
               key={sig.crop_id}
-              className={`rounded-2xl border p-5 shadow-xs ${
+              className={`data-item-enter rounded-2xl border p-5 shadow-xs transition-transform duration-200 hover:-translate-y-0.5 ${
                 sig.action_badge === 'HERD_CRASH_TRAP'
                   ? 'border-rose-300 bg-rose-50/40'
                   : sig.action_badge === 'OVERCROWDED_CAUTION'
@@ -251,6 +347,20 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
             </div>
           );
         })}
+        {visibleSignals.length === 0 && (
+          <div className="md:col-span-2 py-12 text-center text-sm text-slate-500">
+            {lang === 'bn' ? 'এই খোঁজ বা ফিল্টারে কোনো সংকেত পাওয়া যায়নি।' : 'No market signals match this search or filter.'}
+          </div>
+        )}
+        </div>
+        <PaginationControls
+          lang={lang}
+          page={page}
+          pageSize={pageSize}
+          totalItems={filteredSignals.length}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertOctagon,
   ArrowRight,
@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   Eye,
   Play,
+  Search,
   SlidersHorizontal,
   Sprout,
   TrendingDown,
@@ -20,6 +21,7 @@ import {
   UNIT_LABELS,
 } from '../i18n/translations';
 import { useCurrency } from '../i18n/CurrencyContext';
+import { PaginationControls } from './PaginationControls';
 import type {
   AreaUnit,
   AutoSeasonInfo,
@@ -71,6 +73,44 @@ export const CropAdvisorPanel: React.FC<Props> = ({
   const [showFilters, setShowFilters] = useState(false);
   const currency = useCurrency();
   const [detailCrop, setDetailCrop] = useState<CropRecommendationItem | null>(null);
+  const [cropQuery, setCropQuery] = useState('');
+  const [seasonFilter, setSeasonFilter] = useState<'all' | 'in-season' | 'off-season'>('all');
+  const [riskFilter, setRiskFilter] = useState<'all' | 'high' | 'moderate-low'>('all');
+  const [sortMode, setSortMode] = useState<'priority' | 'profit' | 'fit'>('priority');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const filteredCrops = useMemo(() => {
+    const query = cropQuery.trim().toLocaleLowerCase();
+    return [...(data?.recommendations ?? [])]
+      .filter((crop) => {
+        const matchesQuery =
+          !query ||
+          `${crop.name.en} ${crop.name.bn} ${crop.crop_id} ${crop.category}`
+            .toLocaleLowerCase()
+            .includes(query);
+        const matchesSeason =
+          seasonFilter === 'all' ||
+          (seasonFilter === 'in-season' ? crop.season_match : !crop.season_match);
+        const matchesRisk =
+          riskFilter === 'all' ||
+          (riskFilter === 'high'
+            ? crop.oversupply_risk === 'HIGH' || crop.oversupply_risk === 'CRITICAL'
+            : crop.oversupply_risk === 'LOW' || crop.oversupply_risk === 'MODERATE');
+        return matchesQuery && matchesSeason && matchesRisk;
+      })
+      .sort((a, b) => {
+        if (sortMode === 'profit') return b.expected_net_profit_bdt - a.expected_net_profit_bdt;
+        if (sortMode === 'fit') return b.suitability_score - a.suitability_score;
+        return b.decision_score - a.decision_score;
+      });
+  }, [cropQuery, data?.recommendations, riskFilter, seasonFilter, sortMode]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [cropQuery, pageSize, riskFilter, seasonFilter, sortMode]);
+
+  const visibleCrops = filteredCrops.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <div className="space-y-6">
@@ -205,7 +245,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
       {data && (
         <>
           {/* #1 Highlighted Winner — Clean, Spacious */}
-          <div className="rounded-3xl border-2 border-emerald-400 bg-gradient-to-r from-emerald-50 via-white to-green-50/40 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="data-panel-enter rounded-3xl border-2 border-emerald-400 bg-gradient-to-r from-emerald-50 via-white to-green-50/40 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-800 px-3 py-1 text-[11px] font-bold text-white">
                 <Award className="h-3.5 w-3.5" />
@@ -255,24 +295,67 @@ export const CropAdvisorPanel: React.FC<Props> = ({
           </div>
 
           {/* Uncluttered, Scannable Crop Table / Cards */}
-          <div className="rounded-3xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wide">
+          <div className="data-panel-enter rounded-3xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500 uppercase tracking-wide">
               <span>{lang === 'bn' ? '১০৪+ ফসলের উপযোগিতা র‍্যাংকিং' : 'Ranked Global Crop Catalog'}</span>
-              <span>{data.recommendations.length} {lang === 'bn' ? 'টি ফসল' : 'crops'}</span>
+              <span>{filteredCrops.length} / {data.recommendations.length} {lang === 'bn' ? 'টি ফসল' : 'crops'}</span>
+            </div>
+
+            <div className="grid gap-2 border-b border-slate-100 bg-slate-50/60 p-4 sm:grid-cols-2 xl:grid-cols-4">
+              <label className="relative sm:col-span-2 xl:col-span-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={cropQuery}
+                  onChange={(event) => setCropQuery(event.target.value)}
+                  placeholder={lang === 'bn' ? 'ফসল খুঁজুন...' : 'Search crops...'}
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                />
+              </label>
+              <select
+                value={seasonFilter}
+                onChange={(event) => setSeasonFilter(event.target.value as typeof seasonFilter)}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                aria-label={lang === 'bn' ? 'মৌসুম ফিল্টার' : 'Season filter'}
+              >
+                <option value="all">{lang === 'bn' ? 'সব মৌসুম' : 'All seasons'}</option>
+                <option value="in-season">{lang === 'bn' ? 'মৌসুমে উপযোগী' : 'In season'}</option>
+                <option value="off-season">{lang === 'bn' ? 'মৌসুমের বাইরে' : 'Off season'}</option>
+              </select>
+              <select
+                value={riskFilter}
+                onChange={(event) => setRiskFilter(event.target.value as typeof riskFilter)}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                aria-label={lang === 'bn' ? 'বাজার ঝুঁকি ফিল্টার' : 'Market risk filter'}
+              >
+                <option value="all">{lang === 'bn' ? 'সব ঝুঁকি' : 'All risk levels'}</option>
+                <option value="high">{lang === 'bn' ? 'উচ্চ / সংকটজনক ঝুঁকি' : 'High / critical risk'}</option>
+                <option value="moderate-low">{lang === 'bn' ? 'মাঝারি / কম ঝুঁকি' : 'Moderate / low risk'}</option>
+              </select>
+              <select
+                value={sortMode}
+                onChange={(event) => setSortMode(event.target.value as typeof sortMode)}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                aria-label={lang === 'bn' ? 'ফসল সাজান' : 'Sort crops'}
+              >
+                <option value="priority">{lang === 'bn' ? 'সিদ্ধান্তের গুরুত্ব: বেশি আগে' : 'Decision priority: highest first'}</option>
+                <option value="profit">{lang === 'bn' ? 'সম্ভাব্য লাভ: বেশি আগে' : 'Expected profit: highest first'}</option>
+                <option value="fit">{lang === 'bn' ? 'জমির উপযোগিতা: বেশি আগে' : 'Plot fit: highest first'}</option>
+              </select>
             </div>
 
             <div className="divide-y divide-slate-100">
-              {data.recommendations.map((crop, idx) => {
+              {visibleCrops.map((crop, idx) => {
                 const isActive = activeCropId === crop.crop_id;
                 const isTrap = crop.oversupply_risk === 'CRITICAL' || crop.oversupply_risk === 'HIGH';
                 return (
                   <div
                     key={crop.crop_id}
-                    className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50/70 transition"
+                    className="data-item-enter px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50/70 transition"
                   >
                     <div className="flex items-start gap-3">
                       <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-slate-100 text-xs font-extrabold text-slate-700 shrink-0 mt-0.5">
-                        #{idx + 1}
+                        #{(page - 1) * pageSize + idx + 1}
                       </span>
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -356,7 +439,20 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                   </div>
                 );
               })}
+              {visibleCrops.length === 0 && (
+                <div className="px-5 py-12 text-center text-sm text-slate-500">
+                  {lang === 'bn' ? 'এই খোঁজ বা ফিল্টারে কোনো ফসল পাওয়া যায়নি।' : 'No crops match this search or filter.'}
+                </div>
+              )}
             </div>
+            <PaginationControls
+              lang={lang}
+              page={page}
+              pageSize={pageSize}
+              totalItems={filteredCrops.length}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           </div>
         </>
       )}
