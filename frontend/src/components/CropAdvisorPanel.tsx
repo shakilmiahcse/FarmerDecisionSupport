@@ -19,6 +19,7 @@ import {
   tText,
   UNIT_LABELS,
 } from '../i18n/translations';
+import { useCurrency } from '../i18n/CurrencyContext';
 import type {
   AreaUnit,
   AutoSeasonInfo,
@@ -68,6 +69,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
   onOpenEconomics,
 }) => {
   const [showFilters, setShowFilters] = useState(false);
+  const currency = useCurrency();
   const [detailCrop, setDetailCrop] = useState<CropRecommendationItem | null>(null);
 
   return (
@@ -159,7 +161,9 @@ export const CropAdvisorPanel: React.FC<Props> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
-                {lang === 'bn' ? `লেবার মজুরি: ৳${inputs.laborWage}` : `Labor Wage: ৳${inputs.laborWage}`}
+                {lang === 'bn'
+                  ? `লেবার মজুরি: ${formatBDT(inputs.laborWage, lang, currency.code, currency.perBdt)}`
+                  : `Labor Wage: ${formatBDT(inputs.laborWage, lang, currency.code, currency.perBdt)}`}
               </label>
               <input
                 type="range"
@@ -221,7 +225,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                   {lang === 'bn' ? 'সম্ভাব্য নিট লাভ' : 'Expected Net Profit'}
                 </div>
                 <div className="text-2xl font-extrabold text-emerald-700">
-                  {formatBDT(data.top_recommendation.expected_net_profit_bdt, lang)}
+                  {formatBDT(data.top_recommendation.expected_net_profit_bdt, lang, currency.code, currency.perBdt)}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -253,7 +257,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
           {/* Uncluttered, Scannable Crop Table / Cards */}
           <div className="rounded-3xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wide">
-              <span>{lang === 'bn' ? 'সকল উপযুক্ত ফসলের র‍্যাংকিং' : 'Ranked Seasonal Crops'}</span>
+              <span>{lang === 'bn' ? '১০৪+ ফসলের উপযোগিতা র‍্যাংকিং' : 'Ranked Global Crop Catalog'}</span>
               <span>{data.recommendations.length} {lang === 'bn' ? 'টি ফসল' : 'crops'}</span>
             </div>
 
@@ -280,6 +284,11 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                               {lang === 'bn' ? 'চাষ চলছে' : 'GROWING'}
                             </span>
                           )}
+                          {!crop.season_match && (
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                              {lang === 'bn' ? 'অন্য মৌসুম' : 'Off-season'}
+                            </span>
+                          )}
                           {isTrap && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
                               <AlertOctagon className="h-3 w-3" />
@@ -298,7 +307,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                           <span>·</span>
                           <span>
                             {lang === 'bn' ? 'হার্ভেস্ট দাম' : 'Harvest'}:{' '}
-                            <strong>৳{crop.forecast_harvest_price_bdt_kg}/kg</strong>
+                            <strong>{formatBDT(crop.forecast_harvest_price_bdt_kg, lang, currency.code, currency.perBdt)}/kg</strong>
                           </span>
                         </div>
                       </div>
@@ -311,7 +320,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                             crop.expected_net_profit_bdt >= 0 ? 'text-emerald-700' : 'text-rose-700'
                           }`}
                         >
-                          {formatBDT(crop.expected_net_profit_bdt, lang)}
+                          {formatBDT(crop.expected_net_profit_bdt, lang, currency.code, currency.perBdt)}
                         </div>
                         <div className="text-[11px] text-slate-500">ROI {crop.roi_pct}%</div>
                       </div>
@@ -394,16 +403,16 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                 <div className="rounded-2xl bg-slate-50 p-3.5">
                   <div className="text-[11px] text-slate-500">{lang === 'bn' ? 'মোট খরচ' : 'Total Cost'}</div>
                   <div className="mt-1 text-sm font-extrabold text-slate-900">
-                    {formatBDT(detailCrop.total_cost_bdt, lang)}
+                    {formatBDT(detailCrop.total_cost_bdt, lang, currency.code, currency.perBdt)}
                   </div>
                   <div className="text-[10px] text-slate-500">
-                    {lang === 'bn' ? 'খরচ/কেজি' : 'Break-even'}: ৳{detailCrop.break_even_price_bdt_kg}
+                    {lang === 'bn' ? 'খরচ/কেজি' : 'Break-even'}: {formatBDT(detailCrop.break_even_price_bdt_kg, lang, currency.code, currency.perBdt)}
                   </div>
                 </div>
                 <div className="rounded-2xl bg-emerald-50 p-3.5">
                   <div className="text-[11px] text-emerald-800">{lang === 'bn' ? 'সম্ভাব্য লাভ' : 'Net Profit'}</div>
                   <div className="mt-1 text-sm font-extrabold text-emerald-800">
-                    {formatBDT(detailCrop.expected_net_profit_bdt, lang)}
+                    {formatBDT(detailCrop.expected_net_profit_bdt, lang, currency.code, currency.perBdt)}
                   </div>
                   <div className="text-[10px] text-emerald-700">ROI {detailCrop.roi_pct}%</div>
                 </div>
@@ -414,7 +423,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                       detailCrop.crash_scenario_profit_bdt >= 0 ? 'text-slate-900' : 'text-rose-700'
                     }`}
                   >
-                    {formatBDT(detailCrop.crash_scenario_profit_bdt, lang)}
+                    {formatBDT(detailCrop.crash_scenario_profit_bdt, lang, currency.code, currency.perBdt)}
                   </div>
                   <div className="text-[10px] text-slate-500">
                     {lang === 'bn' ? 'দাম পরিবর্তন' : 'Price'}: {detailCrop.price_change_pct}%
@@ -427,7 +436,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                 <div>
                   <div className="text-slate-500">{lang === 'bn' ? 'আজকের বাজারদর → হার্ভেস্ট পূর্বাভাস' : 'Spot Price → Forecast Harvest Price'}</div>
                   <div className="mt-1 text-base font-extrabold text-slate-900">
-                    ৳{detailCrop.current_spot_price_bdt_kg} → ৳{detailCrop.forecast_harvest_price_bdt_kg}/kg
+                    {formatBDT(detailCrop.current_spot_price_bdt_kg, lang, currency.code, currency.perBdt)} → {formatBDT(detailCrop.forecast_harvest_price_bdt_kg, lang, currency.code, currency.perBdt)}/kg
                   </div>
                 </div>
                 <div

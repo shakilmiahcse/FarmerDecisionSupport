@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, MapPin, Settings2, ShieldCheck, Wallet } from 'lucide-react';
 import { formatBDT, SOIL_LABELS, tText, UNIT_LABELS } from '../i18n/translations';
+import { useCurrency } from '../i18n/CurrencyContext';
 import type { DecisionLogItem, FarmProfileResponse, Lang, UserPublic } from '../types/api';
 
 interface Props {
@@ -20,6 +21,7 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
   totalSavedBdt,
   onEditProfile,
 }) => {
+  const currency = useCurrency();
   return (
     <div className="space-y-6">
       {/* Saved Farm Profile Card */}
@@ -67,10 +69,12 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
               {lang === 'bn' ? 'বাজেট ও হাজিরা' : 'Budget & Wage'}
             </div>
             <div className="mt-1 text-base font-extrabold text-slate-900">
-              {formatBDT(profile.budget_bdt, lang)}
+              {formatBDT(profile.budget_bdt, lang, currency.code, currency.perBdt)}
             </div>
             <div className="text-[11px] text-slate-500">
-              {lang === 'bn' ? `লেবার ৳${profile.labor_wage_bdt}/দিন` : `Labor ৳${profile.labor_wage_bdt}/day`}
+              {lang === 'bn'
+                ? `লেবার ${formatBDT(profile.labor_wage_bdt, lang, currency.code, currency.perBdt)}/দিন`
+                : `Labor ${formatBDT(profile.labor_wage_bdt, lang, currency.code, currency.perBdt)}/day`}
             </div>
           </div>
           <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-3.5">
@@ -79,7 +83,7 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
               {lang === 'bn' ? 'মোট সংরক্ষিত লাভ' : 'Tracked Savings'}
             </div>
             <div className="mt-1 text-base font-extrabold text-emerald-800">
-              {formatBDT(totalSavedBdt, lang)}
+              {formatBDT(totalSavedBdt, lang, currency.code, currency.perBdt)}
             </div>
             <div className="text-[11px] text-emerald-700">
               {profile.has_cold_storage
@@ -125,7 +129,7 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
               <div className="text-right">
                 {log.estimated_impact_bdt > 0 && (
                   <div className="text-xs font-extrabold text-emerald-700">
-                    +{formatBDT(log.estimated_impact_bdt, lang)}
+                    +{formatBDT(log.estimated_impact_bdt, lang, currency.code, currency.perBdt)}
                   </div>
                 )}
                 <div className="text-[10px] text-slate-400">

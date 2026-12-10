@@ -11,6 +11,8 @@ import {
   YAxis,
 } from 'recharts';
 import { tText } from '../i18n/translations';
+import { formatBDT } from '../i18n/translations';
+import { useCurrency } from '../i18n/CurrencyContext';
 import type { Lang, MarketRadarResponse } from '../types/api';
 
 interface Props {
@@ -26,6 +28,7 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
   lang,
   onSimulateAlternative,
 }) => {
+  const currency = useCurrency();
   if (loading && !data) {
     return (
       <div className="rounded-2xl bg-white p-10 text-center text-slate-500 border border-slate-200">
@@ -37,8 +40,8 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
 
   const chartData = data.signals.map((s) => ({
     name: lang === 'bn' ? s.name.bn.split(' ')[0] : s.name.en.split(' ')[0],
-    spot: s.current_spot_price_bdt_kg,
-    harvest: s.forecast_harvest_price_bdt_kg,
+    spot: s.current_spot_price_bdt_kg * currency.perBdt,
+    harvest: s.forecast_harvest_price_bdt_kg * currency.perBdt,
   }));
 
   return (
@@ -80,8 +83,8 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
         <h3 className="text-base font-bold text-slate-900 mb-1">
           {lang === 'bn'
-            ? 'আজকের বাজারদর বনাম ফসল উঠার সম্ভাব্য দর (টাকা/কেজি)'
-            : 'Current Spot Price vs. ML Forecast Harvest Price (BDT/kg)'}
+            ? `আজকের বাজারদর বনাম ফসল উঠার সম্ভাব্য দর (${currency.code}/কেজি)`
+            : `Current Spot Price vs. ML Forecast Harvest Price (${currency.code}/kg)`}
         </h3>
         <p className="text-xs text-slate-500 mb-4">
           {lang === 'bn'
@@ -94,21 +97,21 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
             <BarChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#334155' }} />
-              <YAxis tick={{ fontSize: 11, fill: '#64748b' }} unit="৳" />
+              <YAxis tick={{ fontSize: 11, fill: '#64748b' }} unit={currency.code} />
               <Tooltip
                 contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12 }}
               />
               <Legend wrapperStyle={{ fontSize: 12 }} />
               <Bar
                 dataKey="spot"
-                name={lang === 'bn' ? 'আজকের বাজারদর (৳/কেজি)' : 'Today Spot Price (৳/kg)'}
+                name={lang === 'bn' ? `আজকের বাজারদর (${currency.code}/কেজি)` : `Today Spot Price (${currency.code}/kg)`}
                 fill="#94a3b8"
                 radius={[6, 6, 0, 0]}
                 isAnimationActive={false}
               />
               <Bar
                 dataKey="harvest"
-                name={lang === 'bn' ? 'হার্ভেস্টে সম্ভাব্য দর (৳/কেজি)' : 'Forecast Harvest Price (৳/kg)'}
+                name={lang === 'bn' ? `হার্ভেস্টে সম্ভাব্য দর (${currency.code}/কেজি)` : `Forecast Harvest Price (${currency.code}/kg)`}
                 fill="#16a34a"
                 radius={[6, 6, 0, 0]}
                 isAnimationActive={false}
@@ -191,7 +194,7 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
                     {lang === 'bn' ? 'আজকের দাম → হার্ভেস্ট পূর্বাভাস' : 'Spot → Harvest Forecast'}
                   </div>
                   <div className="text-sm font-extrabold text-slate-900">
-                    ৳{sig.current_spot_price_bdt_kg} → ৳{sig.forecast_harvest_price_bdt_kg}/kg
+                    {formatBDT(sig.current_spot_price_bdt_kg, lang, currency.code, currency.perBdt)} → {formatBDT(sig.forecast_harvest_price_bdt_kg, lang, currency.code, currency.perBdt)}/kg
                   </div>
                 </div>
                 <div

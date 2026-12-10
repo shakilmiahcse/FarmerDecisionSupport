@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Dict, List
 from fastapi import APIRouter, Query
 
-from app.config import CROP_CATALOG, REGIONS, SOIL_TYPE_DEFAULTS
+from app.config import COUNTRY_CURRENCY, CROP_CATALOG, REGIONS, SOIL_TYPE_DEFAULTS, get_country_currency
 from app.ml.inference import ml_engine
 from app.schemas.models import MarketRadarResponse, ModelCardResponse, SeasonType
 from app.services.market_cobweb import build_market_radar
@@ -40,6 +40,7 @@ def get_catalog_metadata() -> Dict:
             "default_soil": r.default_soil,
             "default_labor_wage_bdt": r.default_labor_wage_bdt,
             "agro_zone": r.agro_zone,
+            "currency": get_country_currency(r.country),
         }
         for r in REGIONS.values()
     ]
@@ -58,4 +59,5 @@ def get_catalog_metadata() -> Dict:
         "regions": regions_list,
         "crops": crops_list,
         "soil_defaults": SOIL_TYPE_DEFAULTS,
+        "currencies": COUNTRY_CURRENCY,
     }

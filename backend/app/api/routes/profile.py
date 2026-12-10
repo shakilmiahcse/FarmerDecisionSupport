@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.config import CROP_CATALOG, REGIONS
+from app.config import CROP_CATALOG, REGIONS, get_country_currency
 from app.db.database import (
     add_decision_log,
     advance_active_crop_days,
@@ -43,6 +43,7 @@ from app.services.location_service import (
     detect_current_season,
     haversine_km,
     nearest_region_id,
+    reverse_geocode,
 )
 from app.services.market_cobweb import build_market_radar
 from app.services.weather_service import fetch_72h_forecast
@@ -60,10 +61,15 @@ async def get_public_overview(
     if lat is not None and lon is not None:
         resolved_region_id = nearest_region_id(lat, lon)
         eff_lat, eff_lon = lat, lon
+        reversed_location = await reverse_geocode(lat, lon)
+        country = str(reversed_location.get("country") or REGIONS[resolved_region_id].country)
     else:
         reg = REGIONS.get(region_id, REGIONS["bogura"])
         resolved_region_id = reg.id
         eff_lat, eff_lon = reg.lat, reg.lon
+        country = reg.country
+
+    currency = get_country_currency(country)
 
     region = REGIONS.get(resolved_region_id, REGIONS["bogura"])
     season_info = detect_current_season(eff_lat, eff_lon)
@@ -88,9 +94,12 @@ async def get_public_overview(
 
     ml_engine.ensure_loaded()
     yield_r2 = 0.98
+    crop_top3_accuracy = 0.0
     for m in ml_engine.model_card.get("models", []):
         if "Yield" in m.get("model_name", ""):
             yield_r2 = float(m["metrics"].get("r2_score", 0.98))
+        elif "Crop Suitability" in m.get("model_name", ""):
+            crop_top3_accuracy = float(m["metrics"].get("top3_accuracy", 0.0))
 
     return PublicOverviewResponse(
         featured_region_id=region.id,
@@ -119,12 +128,12 @@ async def get_public_overview(
         ),
         top_safe_crop_teaser=BilingualText(
             en=(
-                f"{safest.name.en} shows stable under-planted demand (~৳{safest.forecast_harvest_price_bdt_kg:.0f}/kg forecast)."
+                f"{safest.name.en} shows stable under-planted demand (~{currency['symbol']}{safest.forecast_harvest_price_bdt_kg * float(currency['per_bdt']):.0f}/kg forecast)."
                 if safest
                 else "Sign in for your personalized plot recommendation."
             ),
             bn=(
-                f"{safest.name.bn} কম চাষ হওয়ায় নিরাপদ ও স্থিতিশীল বাজারদর (~৳{safest.forecast_harvest_price_bdt_kg:.0f}/কেজি) আশা করা যাচ্ছে।"
+                f"{safest.name.bn} কম চাষ হওয়ায় নিরাপদ ও স্থিতিশীল বাজারদর (~{currency['symbol']}{safest.forecast_harvest_price_bdt_kg * float(currency['per_bdt']):.0f}/কেজি) আশা করা যাচ্ছে।"
                 if safest
                 else "আপনার জমির ব্যক্তিগত পরামর্শ পেতে লগইন করুন।"
             ),
@@ -132,6 +141,10 @@ async def get_public_overview(
         crops_supported=len(CROP_CATALOG),
         regions_supported=len(REGIONS),
         yield_model_r2=yield_r2,
+        crop_model_top3_accuracy=crop_top3_accuracy,
+        country=country,
+        currency_code=str(currency["code"]),
+        currency_symbol=str(currency["symbol"]),
     )
 
 

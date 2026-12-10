@@ -47,6 +47,55 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) 
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
 
+def _ensure_demo_decision_history(
+    conn: sqlite3.Connection,
+    user_id: int,
+    region_id: str,
+    now_dt: datetime,
+) -> None:
+    existing_count = conn.execute(
+        "SELECT COUNT(*) FROM decision_logs WHERE user_id = ?", (user_id,)
+    ).fetchone()[0]
+    if existing_count >= 4:
+        return
+
+    if region_id == "iowa_usa":
+        history = [
+            ("market", "soybean", "Compared soybean rotation margins", "সয়াবিন ফসলচক্রের লাভ তুলনা",
+             "Rotation diversification improved the modeled margin while preserving soil health.", 21600.0, 27),
+            ("irrigation", "maize", "Adjusted irrigation after rainfall outlook", "বৃষ্টির পূর্বাভাস দেখে সেচ সমন্বয়",
+             "Avoided unnecessary field pass and protected the seasonal water budget.", 14400.0, 18),
+            ("crop_plan", "maize", "Reviewed nitrogen timing for maize", "ভুট্টায় নাইট্রোজেন প্রয়োগের সময় পর্যালোচনা",
+             "Split application aligned with the modeled crop growth stage.", 9600.0, 9),
+        ]
+    else:
+        history = [
+            ("market", "mustard", "Reviewed mustard price and sowing outlook", "সরিষার বাজারদর ও বপনের সময় পর্যালোচনা",
+             "A diversified winter crop plan reduced exposure to a single-crop price swing.", 4200.0, 27),
+            ("irrigation", "tomato", "Adjusted irrigation before forecast rain", "বৃষ্টির পূর্বাভাসের আগে সেচ সমন্বয়",
+             "Used soil moisture and rainfall outlook to avoid an unnecessary irrigation cycle.", 1850.0, 18),
+            ("crop_plan", "lentil", "Added lentil to the seasonal rotation", "মৌসুমি ফসলচক্রে মসুর যুক্ত",
+             "Legume rotation added a lower-input option alongside the main vegetable crop.", 3100.0, 9),
+        ]
+
+    for decision_type, crop_id, title_en, title_bn, notes, impact_bdt, days_ago in history:
+        if existing_count >= 4:
+            break
+        conn.execute(
+            """
+            INSERT INTO decision_logs (
+                user_id, decision_type, crop_id, title_en, title_bn,
+                notes, estimated_impact_bdt, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                user_id, decision_type, crop_id, title_en, title_bn, notes,
+                impact_bdt, (now_dt - timedelta(days=days_ago)).isoformat(),
+            ),
+        )
+        existing_count += 1
+
+
 def init_db() -> None:
     """Create tables, run non-destructive migrations, and seed demo farmers."""
     with get_connection() as conn:
@@ -225,6 +274,7 @@ def init_db() -> None:
                         """,
                         (uid, active_seed[0], active_seed[1], active_seed[2], now, now),
                     )
+                _ensure_demo_decision_history(conn, uid, profile["region_id"], now_dt)
                 continue
 
             cur = conn.execute(
@@ -283,6 +333,7 @@ def init_db() -> None:
                 """,
                 (uid, *seed_log, now),
             )
+            _ensure_demo_decision_history(conn, uid, profile["region_id"], now_dt)
         conn.commit()
 
 
@@ -479,7 +530,7 @@ def advance_active_crop_days(user_id: int, add_days: int) -> Optional[Dict[str, 
 def list_decision_logs(user_id: int, limit: int = 16) -> List[Dict[str, Any]]:
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT * FROM decision_logs WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+            "SELECT * FROM decision_logs WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
             (user_id, limit),
         ).fetchall()
         return [dict(r) for r in rows]

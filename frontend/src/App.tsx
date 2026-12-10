@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { api, getStoredToken, setStoredToken } from './services/api';
 import { formatBDT, tText } from './i18n/translations';
+import { CurrencyProvider } from './i18n/CurrencyContext';
 import { PublicHomePage } from './components/PublicHomePage';
 import { AuthPage } from './components/AuthPage';
 import { FarmOnboardingModal } from './components/FarmOnboardingModal';
@@ -592,8 +593,16 @@ export default function App() {
   ];
 
   const isTravelMode = Boolean(locationCtx?.is_travel_mode);
+  const activeLocationName = locationCtx?.is_travel_mode
+    ? locationCtx.active_location_name
+    : farmProfile?.location_name;
+  const countryName = activeLocationName?.split(',').pop()?.trim();
+  const activeCurrency = (countryName ? catalog?.currencies[countryName] : undefined)
+    ?? catalog?.regions.find((region) => region.id === regionId)?.currency
+    ?? { code: 'BDT', symbol: '৳', per_bdt: 1 };
 
   return (
+    <CurrencyProvider code={activeCurrency.code} perBdt={activeCurrency.per_bdt}>
     <div className="min-h-screen flex bg-[#F7F6F2] text-zinc-900">
       {/* Left Precision-Ag Sidebar (Sticky Full-Viewport Height — Bottom Profile/Logout Always Fixed) */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:sticky lg:top-0 lg:h-screen bg-[#12241C] text-stone-100 shrink-0 border-r border-white/10 overflow-hidden">
@@ -678,7 +687,7 @@ export default function App() {
             <div className="font-bold text-white truncate">{user.full_name}</div>
             <div className="text-[11px] text-emerald-300/90 font-semibold">
               {lang === 'bn' ? 'মোট সাশ্রয়: ' : 'Saved: '}
-              {formatBDT(totalSavedBdt, lang)}
+              {formatBDT(totalSavedBdt, lang, activeCurrency.code, activeCurrency.per_bdt)}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -1136,5 +1145,6 @@ export default function App() {
         lang={lang}
       />
     </div>
+    </CurrencyProvider>
   );
 }

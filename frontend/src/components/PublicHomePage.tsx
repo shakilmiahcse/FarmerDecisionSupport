@@ -328,7 +328,7 @@ export const PublicHomePage: React.FC<Props> = ({
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-sans">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                    Open-Meteo Live
+                    {overview.currency_code} · Open-Meteo Live
                   </span>
                 </div>
               </div>
@@ -351,7 +351,9 @@ export const PublicHomePage: React.FC<Props> = ({
           },
           {
             icon: Sprout,
-            value: lang === 'bn' ? '১২ ফসল' : '12 crops',
+            value: lang === 'bn'
+              ? `${overview?.crops_supported ?? 100}+ ফসল`
+              : `${overview?.crops_supported ?? 100}+ crops`,
             label: lang === 'bn' ? 'চাষ উপযুক্ততা' : 'Crop suitability',
           },
           {
@@ -512,8 +514,14 @@ export const PublicHomePage: React.FC<Props> = ({
           </div>
           <div className="p-5">
             <div className="text-[11px] text-zinc-500">Suitability Classifier</div>
-            <div className="mt-1 font-mono-num text-2xl font-semibold text-zinc-900">90.4%</div>
-            <div className="mt-0.5 text-[11px] text-zinc-500">Top-3 accuracy (12 crops)</div>
+            <div className="mt-1 font-mono-num text-2xl font-semibold text-zinc-900">
+              {overview?.crop_model_top3_accuracy
+                ? `${(overview.crop_model_top3_accuracy * 100).toFixed(1)}%`
+                : '—'}
+            </div>
+            <div className="mt-0.5 text-[11px] text-zinc-500">
+              Top-3 · {overview?.crops_supported ?? 100}+ crops
+            </div>
           </div>
           <div className="p-5">
             <div className="text-[11px] text-zinc-500">Global Demo Access</div>

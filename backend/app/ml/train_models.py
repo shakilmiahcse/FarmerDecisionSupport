@@ -78,7 +78,7 @@ def train_all_models() -> Dict:
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Crop Suitability Classifier
-    df_suit = generate_suitability_dataset(samples_per_crop=800, seed=42)
+    df_suit = generate_suitability_dataset(samples_per_crop=100, seed=42)
     X_s = df_suit[SUITABILITY_FEATURES]
     y_s = df_suit["crop_id"]
     Xs_train, Xs_test, ys_train, ys_test = train_test_split(
@@ -86,11 +86,11 @@ def train_all_models() -> Dict:
     )
 
     suit_clf = RandomForestClassifier(
-        n_estimators=160,
-        max_depth=16,
+        n_estimators=60,
+        max_depth=14,
         min_samples_leaf=2,
         random_state=42,
-        n_jobs=-1,
+        n_jobs=1,
     )
     suit_clf.fit(Xs_train, ys_train)
     ys_pred = suit_clf.predict(Xs_test)
@@ -101,25 +101,25 @@ def train_all_models() -> Dict:
         1 for i, true_label in enumerate(ys_test) if true_label in classes[top3_idx[i]]
     )
     top3_acc = top3_hits / max(len(ys_test), 1)
-    suit_cv = cross_val_score(suit_clf, Xs_train, ys_train, cv=5, scoring="f1_macro", n_jobs=-1)
+    suit_cv = cross_val_score(suit_clf, Xs_train, ys_train, cv=3, scoring="f1_macro", n_jobs=1)
 
     suit_metrics = {
         "model_name": "Crop Suitability Classifier",
-        "algorithm": "RandomForestClassifier (160 trees)",
-        "task_type": "Multi-class Classification (12 Crops)",
+        "algorithm": "RandomForestClassifier (60 trees)",
+        "task_type": f"Multi-class Classification ({len(CROP_IDS)} Crops)",
         "training_samples": int(len(df_suit)),
         "metrics": {
             "top3_accuracy": round(float(top3_acc), 4),
             "top1_accuracy": round(float(accuracy_score(ys_test, ys_pred)), 4),
             "macro_f1": round(float(f1_score(ys_test, ys_pred, average="macro")), 4),
-            "cv5_macro_f1": round(float(np.mean(suit_cv)), 4),
+            "cv3_macro_f1": round(float(np.mean(suit_cv)), 4),
         },
         "top_features": _top_features(SUITABILITY_FEATURES, suit_clf.feature_importances_),
     }
     joblib.dump(suit_clf, SUITABILITY_MODEL_PATH, compress=3)
 
     # 2. Crop Yield Regressor (Ensemble with per-tree uncertainty intervals)
-    df_yield = generate_yield_dataset(samples_per_crop=900, seed=108)
+    df_yield = generate_yield_dataset(samples_per_crop=100, seed=108)
     X_y = df_yield[YIELD_FEATURES]
     y_y = df_yield["yield_kg_ha"]
     Xy_train, Xy_test, yy_train, yy_test = train_test_split(
@@ -127,11 +127,11 @@ def train_all_models() -> Dict:
     )
 
     yield_reg = RandomForestRegressor(
-        n_estimators=120,
-        max_depth=18,
+        n_estimators=60,
+        max_depth=14,
         min_samples_leaf=2,
         random_state=108,
-        n_jobs=-1,
+        n_jobs=1,
     )
     yield_reg.fit(Xy_train, yy_train)
     yy_pred = yield_reg.predict(Xy_test)
@@ -139,7 +139,7 @@ def train_all_models() -> Dict:
 
     yield_metrics = {
         "model_name": "Agronomic Yield Forecaster",
-        "algorithm": "RandomForestRegressor (120 trees + Quantile Intervals)",
+        "algorithm": "RandomForestRegressor (60 trees + Quantile Intervals)",
         "task_type": "Nonlinear Yield Regression (kg/ha)",
         "training_samples": int(len(df_yield)),
         "metrics": {
@@ -167,7 +167,7 @@ def train_all_models() -> Dict:
     )
     mkt_reg.fit(Xm_train, ym_train)
     ym_pred = mkt_reg.predict(Xm_test)
-    perm = permutation_importance(mkt_reg, Xm_test, ym_test, n_repeats=5, random_state=314, n_jobs=-1)
+    perm = permutation_importance(mkt_reg, Xm_test, ym_test, n_repeats=5, random_state=314, n_jobs=1)
 
     mkt_metrics = {
         "model_name": "Cobweb Harvest-Price & Oversupply Model",

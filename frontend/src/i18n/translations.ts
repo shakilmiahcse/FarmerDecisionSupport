@@ -4,10 +4,18 @@ export function tText(text: BilingualText, lang: Lang): string {
   return lang === 'bn' ? text.bn : text.en;
 }
 
-export function formatBDT(amount: number, lang: Lang): string {
-  const abs = Math.abs(Math.round(amount));
-  const formatted = abs.toLocaleString(lang === 'bn' ? 'en-IN' : 'en-US');
-  return `${amount < 0 ? '-' : ''}৳${formatted}`;
+export function formatBDT(
+  amount: number,
+  lang: Lang,
+  currencyCode = 'BDT',
+  perBdt = 1,
+): string {
+  const converted = amount * perBdt;
+  return new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-US', {
+    style: 'currency',
+    currency: currencyCode,
+    maximumFractionDigits: 0,
+  }).format(converted);
 }
 
 export function formatWeight(kg: number, lang: Lang): string {

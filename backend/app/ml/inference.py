@@ -56,12 +56,19 @@ class LocalMLEngine:
     def ensure_loaded(self) -> None:
         if self._loaded:
             return
-        if not (
+        artifacts_exist = (
             SUITABILITY_MODEL_PATH.exists()
             and YIELD_MODEL_PATH.exists()
             and MARKET_MODEL_PATH.exists()
             and METRICS_PATH.exists()
-        ):
+        )
+        current_metrics = (
+            json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+            if artifacts_exist
+            else {}
+        )
+        trained_crops = set(current_metrics.get("crops_supported", []))
+        if not artifacts_exist or trained_crops != set(CROP_IDS):
             train_all_models()
 
         self.suitability_model = joblib.load(SUITABILITY_MODEL_PATH)
@@ -125,8 +132,8 @@ class LocalMLEngine:
                 season,
             )
             rel_ml_prob = class_probs.get(crop_id, 0.0) / max(max_prob, 1e-6)
-            # Combine relative ML likelihood with calibrated agronomic fit
-            blended = (0.42 * rel_ml_prob + 0.58 * fit["overall"]) * 100.0
+            # Keep the low-sample multiclass model supportive; agronomic fit remains primary.
+            blended = (0.20 * rel_ml_prob + 0.80 * fit["overall"]) * 100.0
             if season not in CROP_CATALOG[crop_id].seasons:
                 blended *= 0.35
             scores[crop_id] = round(float(np.clip(blended, 8.0, 99.0)), 1)

@@ -115,8 +115,14 @@ def test_public_overview_and_personalized_farmer_lifecycle():
     pub = client.get("/api/v1/public/overview", params={"region_id": "bogura"})
     assert pub.status_code == 200
     pub_data = pub.json()
-    assert pub_data["crops_supported"] == 12
+    assert pub_data["crops_supported"] >= 100
     assert pub_data["yield_model_r2"] > 0.90
+    assert pub_data["currency_code"] == "BDT"
+    assert pub_data["crop_model_top3_accuracy"] > 0
+
+    us_pub = client.get("/api/v1/public/overview", params={"region_id": "iowa_usa"})
+    assert us_pub.status_code == 200
+    assert us_pub.json()["currency_code"] == "USD"
 
     # 2. Personalized dashboard rejects unauthenticated access
     unauth = client.get("/api/v1/profile/dashboard")
@@ -172,6 +178,8 @@ def test_public_overview_and_personalized_farmer_lifecycle():
     dash_data = dash.json()
     assert dash_data["farm_profile"]["farm_name"] == "করিম মিয়ার সবুজ খামার"
     assert dash_data["weather"]["region_id"] == "rajshahi"
+    assert len(dash_data["crop_advisor"]["recommendations"]) >= 100
+    assert all("season_match" in crop for crop in dash_data["crop_advisor"]["recommendations"])
     assert dash_data["insight"]["budget_status"] in ("WITHIN_BUDGET", "OVER_BUDGET")
 
     # 6. Save a farm decision to persistent history

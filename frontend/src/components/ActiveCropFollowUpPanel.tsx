@@ -8,6 +8,7 @@ import {
   Sprout,
 } from 'lucide-react';
 import { formatBDT, tText } from '../i18n/translations';
+import { useCurrency } from '../i18n/CurrencyContext';
 import type { ActiveCropFollowUp, CareTaskItem, Lang } from '../types/api';
 
 interface Props {
@@ -27,6 +28,7 @@ export const ActiveCropFollowUpPanel: React.FC<Props> = ({
   onAdvanceDays,
   onGoToAdvisor,
 }) => {
+  const currency = useCurrency();
   if (!followup) {
     return (
       <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center space-y-4 shadow-xs">
@@ -171,7 +173,7 @@ export const ActiveCropFollowUpPanel: React.FC<Props> = ({
                     {tText(task.title, lang)}
                   </h4>
                   <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                    +{formatBDT(task.impact_bdt, lang)} {lang === 'bn' ? 'লাভ/সাশ্রয়' : 'value'}
+                    +{formatBDT(task.impact_bdt, lang, currency.code, currency.perBdt)} {lang === 'bn' ? 'লাভ/সাশ্রয়' : 'value'}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-600 leading-relaxed">

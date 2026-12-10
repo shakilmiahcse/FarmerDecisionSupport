@@ -120,6 +120,7 @@ export interface CropRecommendationItem {
   name: BilingualText;
   category: string;
   duration_days: number;
+  season_match: boolean;
   suitability_score: number;
   predicted_yield_kg_ha: number;
   predicted_yield_for_plot_kg: number;
@@ -258,6 +259,11 @@ export interface RegionMeta {
   default_soil: string;
   default_labor_wage_bdt: number;
   agro_zone: string;
+  currency: {
+    code: string;
+    symbol: string;
+    per_bdt: number;
+  };
 }
 
 export interface CropMeta {
@@ -273,6 +279,7 @@ export interface CatalogMetaResponse {
   regions: RegionMeta[];
   crops: CropMeta[];
   soil_defaults: Record<string, { n: number; p: number; k: number; ph: number; water_holding: number }>;
+  currencies: Record<string, { code: string; symbol: string; per_bdt: number }>;
 }
 
 export interface UserPublic {
@@ -384,6 +391,10 @@ export interface PublicOverviewResponse {
   crops_supported: number;
   regions_supported: number;
   yield_model_r2: number;
+  country: string;
+  currency_code: string;
+  currency_symbol: string;
+  crop_model_top3_accuracy: number;
 }
 
 export interface TravelLocationContext {

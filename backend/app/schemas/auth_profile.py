@@ -192,6 +192,10 @@ class PublicOverviewResponse(BaseModel):
     crops_supported: int
     regions_supported: int
     yield_model_r2: float
+    crop_model_top3_accuracy: float = 0.0
+    country: str = "Bangladesh"
+    currency_code: str = "BDT"
+    currency_symbol: str = "৳"
 
 
 class TravelLocationContext(BaseModel):

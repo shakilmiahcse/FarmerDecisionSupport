@@ -1,7 +1,7 @@
 {
   "system_name": "AgriPulse DSS Local ML Suite",
   "version": "1.0.0",
-  "trained_at": "2026-12-09T10:45:37.184360+00:00",
+  "trained_at": "2026-12-10T10:23:26.535381+00:00",
   "crops_supported": [
     "potato",
     "boro_rice",
@@ -14,73 +14,165 @@
     "chili",
     "garlic",
     "lentil",
-    "jute"
+    "jute",
+    "soybean",
+    "peanut",
+    "sunflower",
+    "sesame",
+    "chickpea",
+    "mungbean",
+    "blackgram",
+    "pigeonpea",
+    "cowpea",
+    "kidneybean",
+    "barley",
+    "oats",
+    "sorghum",
+    "millet",
+    "finger_millet",
+    "foxtail_millet",
+    "buckwheat",
+    "quinoa",
+    "canola",
+    "flax",
+    "safflower",
+    "sugarcane",
+    "cotton",
+    "tobacco",
+    "tea",
+    "coffee",
+    "rubber",
+    "cassava",
+    "sweet_potato",
+    "yam",
+    "taro",
+    "sugar_beet",
+    "asparagus",
+    "artichoke",
+    "broccoli",
+    "cabbage",
+    "cauliflower",
+    "brussels_sprout",
+    "carrot",
+    "radish",
+    "beetroot",
+    "turnip",
+    "parsnip",
+    "celery",
+    "lettuce",
+    "spinach",
+    "kale",
+    "swiss_chard",
+    "okra",
+    "eggplant",
+    "bell_pepper",
+    "cucumber",
+    "zucchini",
+    "pumpkin",
+    "squash",
+    "bitter_gourd",
+    "bottle_gourd",
+    "ridge_gourd",
+    "green_pea",
+    "french_bean",
+    "green_bean",
+    "mushroom",
+    "strawberry",
+    "watermelon",
+    "cantaloupe",
+    "honeydew",
+    "banana",
+    "mango",
+    "papaya",
+    "pineapple",
+    "guava",
+    "jackfruit",
+    "lychee",
+    "dragon_fruit",
+    "avocado",
+    "citrus",
+    "orange",
+    "lemon",
+    "lime",
+    "grapes",
+    "apple",
+    "pear",
+    "peach",
+    "plum",
+    "cherry",
+    "pomegranate",
+    "date",
+    "coconut",
+    "almond",
+    "walnut",
+    "cashew",
+    "pistachio"
   ],
   "models": [
     {
       "model_name": "Crop Suitability Classifier",
-      "algorithm": "RandomForestClassifier (160 trees)",
-      "task_type": "Multi-class Classification (12 Crops)",
-      "training_samples": 9600,
+      "algorithm": "RandomForestClassifier (60 trees)",
+      "task_type": "Multi-class Classification (104 Crops)",
+      "training_samples": 10400,
       "metrics": {
-        "top3_accuracy": 0.9042,
-        "top1_accuracy": 0.6776,
-        "macro_f1": 0.6772,
-        "cv5_macro_f1": 0.6713
+        "top3_accuracy": 0.2111,
+        "top1_accuracy": 0.1168,
+        "macro_f1": 0.1008,
+        "cv3_macro_f1": 0.0974
       },
       "top_features": [
         {
           "feature": "soil_n",
-          "importance_pct": 19.3
-        },
-        {
-          "feature": "season_idx",
-          "importance_pct": 16.0
-        },
-        {
-          "feature": "seasonal_rain_mm",
-          "importance_pct": 14.7
+          "importance_pct": 14.5
         },
         {
           "feature": "soil_k",
-          "importance_pct": 13.6
+          "importance_pct": 13.9
+        },
+        {
+          "feature": "seasonal_rain_mm",
+          "importance_pct": 13.5
+        },
+        {
+          "feature": "soil_p",
+          "importance_pct": 12.9
         },
         {
           "feature": "temp_c",
-          "importance_pct": 9.0
+          "importance_pct": 11.7
         }
       ]
     },
     {
       "model_name": "Agronomic Yield Forecaster",
-      "algorithm": "RandomForestRegressor (120 trees + Quantile Intervals)",
+      "algorithm": "RandomForestRegressor (60 trees + Quantile Intervals)",
       "task_type": "Nonlinear Yield Regression (kg/ha)",
-      "training_samples": 10800,
+      "training_samples": 10400,
       "metrics": {
-        "r2_score": 0.9826,
-        "mae_kg_ha": 589.8,
-        "mape_pct": 7.44
+        "r2_score": 0.9393,
+        "mae_kg_ha": 654.1,
+        "mape_pct": 11.3
       },
       "top_features": [
         {
           "feature": "crop_idx",
-          "importance_pct": 83.7
-        },
-        {
-          "feature": "soil_k",
-          "importance_pct": 11.2
+          "importance_pct": 89.2
         },
         {
           "feature": "season_idx",
-          "importance_pct": 1.8
+          "importance_pct": 3.6
+        },
+        {
+          "feature": "soil_k",
+          "importance_pct": 1.9
         },
         {
           "feature": "soil_ph",
-          "importance_pct": 1.4
+          "importance_pct": 1.2
         },
         {
-          "feature": "fert_idx",
-          "importance_pct": 0.4
+          "feature": "soil_n",
+          "importance_pct": 1.1
         }
       ]
     },
@@ -90,29 +182,29 @@
       "task_type": "Market Supply-Demand Price Ratio Regression",
       "training_samples": 7200,
       "metrics": {
-        "r2_score": 0.9268,
-        "mae_price_ratio": 0.0398
+        "r2_score": 0.9143,
+        "mae_price_ratio": 0.0392
       },
       "top_features": [
         {
           "feature": "regional_area_change_pct",
-          "importance_pct": 67.0
-        },
-        {
-          "feature": "price_elasticity",
-          "importance_pct": 16.1
+          "importance_pct": 70.0
         },
         {
           "feature": "weather_supply_shock",
-          "importance_pct": 8.8
+          "importance_pct": 11.8
+        },
+        {
+          "feature": "price_elasticity",
+          "importance_pct": 7.8
         },
         {
           "feature": "spot_to_base_ratio",
-          "importance_pct": 4.4
+          "importance_pct": 5.7
         },
         {
           "feature": "cold_storage_fill_pct",
-          "importance_pct": 3.7
+          "importance_pct": 4.3
         }
       ]
     }

@@ -119,6 +119,7 @@ class CropRecommendationItem(BaseModel):
     name: BilingualText
     category: str
     duration_days: int
+    season_match: bool
     # ML outputs
     suitability_score: float          # 0-100 from RandomForestClassifier probability + agronomic check
     predicted_yield_kg_ha: float

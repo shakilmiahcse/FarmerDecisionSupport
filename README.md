@@ -10,7 +10,7 @@
 
 1. **Pre-Rain Irrigation & Spray Loss Prevention** — Integrates live **Open-Meteo** 72-hour hourly precipitation, FAO-56 evapotranspiration (`ET0`), wind speed, and root-zone soil moisture (`0–9 cm`) to issue actionable `HOLD IRRIGATION` alerts before incoming rain (saving fuel, labor, and fertilizer leaching).
 2. **Anti-Herd Market Crash ("Cobweb Trap") Radar** — Uses a locally trained Gradient Boosting model grounded in the **Cobweb Theorem** to detect when farmers are rushing into high-spot-price crops (e.g., Potato, Tomato, Onion), predict harvest-time price drops, and recommend safer under-planted alternatives.
-3. **Soil + Weather ML Crop Suitability & Yield Forecasting** — Combines a `RandomForestClassifier` (12 crops) and `RandomForestRegressor` with **15th–85th percentile per-tree prediction intervals** and explainable agronomic factor drivers.
+3. **Soil + Weather ML Crop Suitability & Yield Forecasting** — Ranks a 104-crop catalog using season, soil and climate fit, with **15th–85th percentile per-tree yield intervals** and explainable agronomic drivers.
 4. **Labor Wage & Organic vs. Chemical ROI Simulator** — Interactive financial modeling with local daily labor wages (*লেবার মজুরি*), land-unit conversion (*Bigha / Acre / Hectare*), Organic vs. Chemical vs. Integrated Hybrid (INM) comparison, break-even price per kg, and **price-crash stress testing**.
 5. **Bilingual Farmer-First UX (বাংলা / English)** — Simple traffic-light recommendations for farmers alongside an interactive **ML Model Card & OpenAPI Swagger** interface for AgriTech engineering teams.
 
@@ -40,9 +40,11 @@ All three models are trained locally via `python -m app.ml.train_models` with re
 
 | Model | Algorithm | Samples | Key Validation Metrics | Top Predictive Drivers |
 | --- | --- | ---: | --- | --- |
-| **Crop Suitability Classifier** | `RandomForestClassifier` (160 trees) | 9,600 | **Top-3 Acc: 90.4%** · Macro-F1: 0.68 (5-fold CV: 0.67) | Soil N, Season, Seasonal Rain, Soil K |
-| **Agronomic Yield Forecaster** | `RandomForestRegressor` (120 trees + Quantile CI) | 10,800 | **R²: 0.9826** · MAPE: 7.44% | Crop Species, Soil K, Season, Soil pH |
-| **Cobweb Market-Crash Predictor** | `HistGradientBoostingRegressor` (200 rounds) | 7,200 | **R²: 0.9268** · MAE Ratio: 0.0398 | Regional Area Surge (67%), Price Elasticity (16%) |
+| **Crop Suitability Classifier** | `RandomForestClassifier` (60 trees) | 10,400 | **Top-3 Acc: 21.1%** · Macro-F1: 0.10 (3-fold CV: 0.097) | Soil N, Soil K, Seasonal Rain |
+| **Agronomic Yield Forecaster** | `RandomForestRegressor` (60 trees + Quantile CI) | 10,400 | **R²: 0.9393** · MAPE: 11.3% | Crop Species, Season, Soil K |
+| **Cobweb Market-Crash Predictor** | `HistGradientBoostingRegressor` (200 rounds) | 7,200 | **R²: 0.9143** · MAE Ratio: 0.0392 | Regional Area Surge (70%), Weather Supply Shock |
+
+The expanded catalog uses agronomic baseline profiles and synthetic training data; these scores are not a substitute for locally validated trial data or current market quotations. Non-Bangladesh currency displays are indicative conversions from the BDT-denominated model, not live foreign-exchange or local-market prices.
 
 ---
 

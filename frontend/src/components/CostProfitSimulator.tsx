@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatBDT, formatWeight, tText, UNIT_LABELS } from '../i18n/translations';
+import { useCurrency } from '../i18n/CurrencyContext';
 import type { AreaUnit, CropMeta, EconomicsResponse, Lang } from '../types/api';
 
 interface Props {
@@ -50,6 +51,7 @@ export const CostProfitSimulator: React.FC<Props> = ({
   onChangeIrrigationsSaved,
   onChangeCustomPrice,
 }) => {
+  const currency = useCurrency();
   const chartData =
     data?.strategies.map((s) => ({
       name:
@@ -143,7 +145,9 @@ export const CostProfitSimulator: React.FC<Props> = ({
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
               <Users className="inline h-3.5 w-3.5 mr-1 text-emerald-700" />
-              {lang === 'bn' ? `লেবার মজুরি: ৳${laborWage}/দিন` : `Labor Wage: ৳${laborWage}/day`}
+              {lang === 'bn'
+                ? `লেবার মজুরি: ${formatBDT(laborWage, lang, currency.code, currency.perBdt)}/দিন`
+                : `Labor Wage: ${formatBDT(laborWage, lang, currency.code, currency.perBdt)}/day`}
             </label>
             <input
               type="range"
@@ -155,9 +159,9 @@ export const CostProfitSimulator: React.FC<Props> = ({
               className="w-full accent-emerald-700 mt-2 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
-              <span>৳400</span>
-              <span>৳850</span>
-              <span>৳1,300</span>
+              <span>{formatBDT(400, lang, currency.code, currency.perBdt)}</span>
+              <span>{formatBDT(850, lang, currency.code, currency.perBdt)}</span>
+              <span>{formatBDT(1300, lang, currency.code, currency.perBdt)}</span>
             </div>
           </div>
 
@@ -186,17 +190,19 @@ export const CostProfitSimulator: React.FC<Props> = ({
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
               {lang === 'bn'
-                ? 'বাজারদর টেস্ট (ঐচ্ছিক ৳/কেজি)'
-                : 'Price Stress Test (৳/kg)'}
+                ? `বাজারদর টেস্ট (ঐচ্ছিক ${currency.code}/কেজি)`
+                : `Price Stress Test (${currency.code}/kg)`}
             </label>
             <div className="flex gap-1.5">
               <input
                 type="number"
-                placeholder={data ? String(data.baseline_harvest_price_bdt_kg) : 'Auto'}
-                value={customPrice ?? ''}
+                placeholder={data
+                  ? String(Math.round(data.baseline_harvest_price_bdt_kg * currency.perBdt))
+                  : 'Auto'}
+                value={customPrice === null ? '' : String(Math.round(customPrice * currency.perBdt))}
                 onChange={(e) => {
                   const val = e.target.value;
-                  onChangeCustomPrice(val === '' ? null : Math.max(5, Number(val)));
+                  onChangeCustomPrice(val === '' ? null : Math.max(5, Number(val) / currency.perBdt));
                 }}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900"
               />
@@ -231,8 +237,8 @@ export const CostProfitSimulator: React.FC<Props> = ({
                 </h3>
                 <p className="mt-1 text-xs text-emerald-800">
                   {lang === 'bn'
-                    ? `মোট প্রয়োজনীয় শ্রম: ${data.total_labor_days} জন-দিন · হার্ভেস্ট সম্ভাব্য দাম: ৳${data.baseline_harvest_price_bdt_kg}/কেজি · দাম পতনের ঝুঁকি (Crash): ৳${data.crash_price_bdt_kg}/কেজি`
-                    : `Est. Labor Requirement: ${data.total_labor_days} person-days · Forecast Harvest Price: ৳${data.baseline_harvest_price_bdt_kg}/kg · Crash Stress Price: ৳${data.crash_price_bdt_kg}/kg`}
+                    ? `মোট প্রয়োজনীয় শ্রম: ${data.total_labor_days} জন-দিন · হার্ভেস্ট সম্ভাব্য দাম: ${formatBDT(data.baseline_harvest_price_bdt_kg, lang, currency.code, currency.perBdt)}/কেজি · দাম পতনের ঝুঁকি (Crash): ${formatBDT(data.crash_price_bdt_kg, lang, currency.code, currency.perBdt)}/কেজি`
+                    : `Est. Labor Requirement: ${data.total_labor_days} person-days · Forecast Harvest Price: ${formatBDT(data.baseline_harvest_price_bdt_kg, lang, currency.code, currency.perBdt)}/kg · Crash Stress Price: ${formatBDT(data.crash_price_bdt_kg, lang, currency.code, currency.perBdt)}/kg`}
                 </p>
               </div>
             </div>
@@ -292,14 +298,14 @@ export const CostProfitSimulator: React.FC<Props> = ({
                       <span className="text-slate-500">
                         {lang === 'bn' ? 'বিক্রয়মূল্য (প্রিমিয়ামসহ)' : 'Effective Farmgate Price'}
                       </span>
-                      <span className="font-bold text-slate-900">৳{s.farmgate_price_bdt_kg}/kg</span>
+                      <span className="font-bold text-slate-900">{formatBDT(s.farmgate_price_bdt_kg, lang, currency.code, currency.perBdt)}/kg</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">
                         {lang === 'bn' ? 'মোট উৎপাদন খরচ' : 'Total Production Cost'}
                       </span>
                       <span className="font-bold text-slate-800">
-                        {formatBDT(s.cost_breakdown.total_cost_bdt, lang)}
+                        {formatBDT(s.cost_breakdown.total_cost_bdt, lang, currency.code, currency.perBdt)}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -307,7 +313,7 @@ export const CostProfitSimulator: React.FC<Props> = ({
                         {lang === 'bn' ? 'মোট বিক্রি (আয়)' : 'Gross Revenue'}
                       </span>
                       <span className="font-bold text-slate-800">
-                        {formatBDT(s.gross_revenue_bdt, lang)}
+                        {formatBDT(s.gross_revenue_bdt, lang, currency.code, currency.perBdt)}
                       </span>
                     </div>
                     <div className="pt-2 border-t border-slate-200 flex justify-between items-center">
@@ -319,7 +325,7 @@ export const CostProfitSimulator: React.FC<Props> = ({
                           s.net_profit_bdt >= 0 ? 'text-emerald-700' : 'text-rose-700'
                         }`}
                       >
-                        {formatBDT(s.net_profit_bdt, lang)}
+                        {formatBDT(s.net_profit_bdt, lang, currency.code, currency.perBdt)}
                       </span>
                     </div>
                   </div>
@@ -336,7 +342,7 @@ export const CostProfitSimulator: React.FC<Props> = ({
                       <Scale className="inline h-3 w-3 mr-0.5" />
                       {lang === 'bn' ? 'খরচ/কেজি' : 'Break-Even'}
                     </div>
-                    <div className="font-extrabold text-slate-900">৳{s.break_even_price_bdt_kg}</div>
+                    <div className="font-extrabold text-slate-900">{formatBDT(s.break_even_price_bdt_kg, lang, currency.code, currency.perBdt)}</div>
                   </div>
                   <div>
                     <div className="text-[10px] text-slate-500">
@@ -347,7 +353,7 @@ export const CostProfitSimulator: React.FC<Props> = ({
                         s.crash_net_profit_bdt >= 0 ? 'text-slate-800' : 'text-rose-700'
                       }`}
                     >
-                      {formatBDT(s.crash_net_profit_bdt, lang)}
+                      {formatBDT(s.crash_net_profit_bdt, lang, currency.code, currency.perBdt)}
                     </div>
                   </div>
                 </div>
@@ -360,12 +366,12 @@ export const CostProfitSimulator: React.FC<Props> = ({
             <h3 className="text-base font-bold text-slate-900 mb-1">
               {lang === 'bn'
                 ? 'খাতওয়ারি খরচের তুলনা (বীজ, লেবার, সার, সেচ ও পরিবহন)'
-                : 'Itemized Cost Breakdown by Fertilizer Strategy (BDT)'}
+                : `Itemized Cost Breakdown by Fertilizer Strategy (${currency.code})`}
             </h3>
             <p className="text-xs text-slate-500 mb-4">
               {lang === 'bn'
-                ? 'লেবার মজুরি ও সারের খরচ মোট বাজেটের কত অংশ নিচ্ছে তা পরিষ্কারভাবে দেখুন'
-                : 'Transparent split across labor wages, fertilizer inputs, seed, smart-adjusted irrigation, and logistics'}
+                ? `লেবার মজুরি ও সারের খরচের তুলনা। স্থানীয় মুদ্রার রূপান্তর আনুমানিক; মূল হিসাব BDT-তে।`
+                : `Transparent cost split. Local-currency conversion is indicative; the underlying model is denominated in BDT.`}
             </p>
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -374,7 +380,7 @@ export const CostProfitSimulator: React.FC<Props> = ({
                   <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#334155' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
                   <Tooltip
-                    formatter={(value: number) => formatBDT(value, lang)}
+                    formatter={(value: number) => formatBDT(value, lang, currency.code, currency.perBdt)}
                     contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12 }}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />

@@ -46,14 +46,9 @@ def generate_crop_recommendations(req: CropAdvisorRequest) -> CropAdvisorRespons
         season=req.season,
     )
 
-    # Filter primarily to crops matching selected season (keep all if none match)
-    season_crops = [c for c in CROP_CATALOG.values() if req.season in c.seasons]
-    if not season_crops:
-        season_crops = list(CROP_CATALOG.values())
-
     items: List[CropRecommendationItem] = []
 
-    for crop in season_crops:
+    for crop in CROP_CATALOG.values():
         suit_score = suit_scores.get(crop.id, 50.0)
         y_mean_ha, y_low_ha, y_high_ha = ml_engine.predict_yield_with_interval(
             crop_id=crop.id,
@@ -163,6 +158,7 @@ def generate_crop_recommendations(req: CropAdvisorRequest) -> CropAdvisorRespons
                 name=BilingualText(en=crop.name_en, bn=crop.name_bn),
                 category=crop.category,
                 duration_days=crop.duration_days,
+                season_match=req.season in crop.seasons,
                 suitability_score=suit_score,
                 predicted_yield_kg_ha=y_mean_ha,
                 predicted_yield_for_plot_kg=round(y_mean_ha * area_ha, 1),

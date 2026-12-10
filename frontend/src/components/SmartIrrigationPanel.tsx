@@ -20,6 +20,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatBDT, tText, UI } from '../i18n/translations';
+import { useCurrency } from '../i18n/CurrencyContext';
 import type { Lang, WeatherAdvisoryResponse } from '../types/api';
 
 interface Props {
@@ -37,6 +38,7 @@ export const SmartIrrigationPanel: React.FC<Props> = ({
   simulateRain,
   onToggleSimulateRain,
 }) => {
+  const currency = useCurrency();
   if (loading && !data) {
     return (
       <div className="rounded-2xl border border-emerald-100 bg-white p-10 text-center text-slate-500 shadow-sm">
@@ -134,7 +136,7 @@ export const SmartIrrigationPanel: React.FC<Props> = ({
                   {lang === 'bn' ? 'সম্ভাব্য নগদ সাশ্রয়' : 'Estimated Loss Prevented'}
                 </div>
                 <div className="text-2xl font-extrabold text-emerald-800">
-                  {formatBDT(irrigation.estimated_savings_bdt, lang)}
+                  {formatBDT(irrigation.estimated_savings_bdt, lang, currency.code, currency.perBdt)}
                 </div>
                 <div className="text-[11px] text-slate-500">
                   {lang === 'bn' ? 'পাম্প জ্বালানি + লেবার খরচ বাঁচবে' : 'Pump fuel + labor avoided'}
@@ -398,7 +400,7 @@ export const SmartIrrigationPanel: React.FC<Props> = ({
                   {card.impact_bdt && card.impact_bdt > 0 && (
                     <span className="text-xs font-bold text-emerald-700">
                       {lang === 'bn' ? 'সাশ্রয় ' : 'Save '}
-                      {formatBDT(card.impact_bdt, lang)}
+                      {formatBDT(card.impact_bdt, lang, currency.code, currency.perBdt)}
                     </span>
                   )}
                 </div>
