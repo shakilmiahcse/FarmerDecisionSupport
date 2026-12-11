@@ -10,6 +10,7 @@ import {
   ClipboardList,
   CloudRain,
   Compass,
+  Droplets,
   Globe,
   LayoutDashboard,
   LogIn,
@@ -844,7 +845,7 @@ export default function App() {
         )}
 
         {/* Spacious, Uncluttered Page Canvas */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-8 py-6">
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-8 xl:px-10 py-6">
           {/* PAGE 1: CLEAN TODAY'S OVERVIEW (Restrained Enterprise Operations Digest) */}
           {page === 'overview' && (
             <div className="space-y-6">
@@ -869,6 +870,104 @@ export default function App() {
                   <BookmarkCheck className="h-4 w-4" />
                   {lang === 'bn' ? 'আজকের সিদ্ধান্ত সেভ করুন' : "Save Today's Decision"}
                 </button>
+              </div>
+
+              {/* Operations analytics: live farm, weather, market and financial signals */}
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500">
+                      {lang === 'bn' ? 'মাটির রস সূচক' : 'Soil Moisture Index'}
+                    </span>
+                    <Droplets className="h-4 w-4 text-sky-600" />
+                  </div>
+                  <div className="mt-3 flex items-end justify-between">
+                    <span className="font-mono-num text-2xl font-bold text-zinc-900">
+                      {weatherData ? `${weatherData.current_soil_moisture_pct}%` : '—'}
+                    </span>
+                    <span className="text-[10px] font-semibold text-zinc-500">
+                      {weatherData ? `${weatherData.rain_next_24h_mm} mm / 24h` : 'SYNCING'}
+                    </span>
+                  </div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-sky-500"
+                      style={{ width: `${weatherData?.current_soil_moisture_pct ?? 0}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500">
+                      {lang === 'bn' ? 'সেরা ফসল স্কোর' : 'Top Crop Score'}
+                    </span>
+                    <Sprout className="h-4 w-4 text-emerald-700" />
+                  </div>
+                  <div className="mt-3 flex items-end justify-between">
+                    <span className="font-mono-num text-2xl font-bold text-zinc-900">
+                      {advisorData ? `${Math.round(advisorData.top_recommendation.decision_score)}` : '—'}
+                    </span>
+                    <span className="max-w-24 truncate text-[10px] font-semibold text-emerald-700">
+                      {advisorData ? tText(advisorData.top_recommendation.name, lang) : 'SYNCING'}
+                    </span>
+                  </div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-emerald-50">
+                    <div
+                      className="h-full rounded-full bg-emerald-600"
+                      style={{ width: `${advisorData?.top_recommendation.decision_score ?? 0}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500">
+                      {lang === 'bn' ? 'প্রজেক্টেড লাভ' : 'Projected Profit'}
+                    </span>
+                    <Wallet className="h-4 w-4 text-[#A17C37]" />
+                  </div>
+                  <div className="mt-3">
+                    <span className="font-mono-num text-2xl font-bold text-zinc-900">
+                      {economicsData
+                        ? formatBDT(
+                            economicsData.strategies.find((strategy) => strategy.recommended)?.net_profit_bdt
+                              ?? economicsData.strategies[0]?.net_profit_bdt
+                              ?? 0,
+                            lang,
+                            activeCurrency.code,
+                            activeCurrency.per_bdt
+                          )
+                        : '—'}
+                    </span>
+                  </div>
+                  <div className="mt-3 text-[10px] font-semibold text-zinc-500">
+                    {economicsData
+                      ? tText(economicsData.summary_advice, lang)
+                      : lang === 'bn'
+                      ? 'খরচ ও লাভ গণনা হচ্ছে'
+                      : 'Calculating cost and profit'}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500">
+                      {lang === 'bn' ? 'সঞ্চিত ব্যয়' : 'Estimated Savings'}
+                    </span>
+                    <ShieldCheck className="h-4 w-4 text-violet-700" />
+                  </div>
+                  <div className="mt-3">
+                    <span className="font-mono-num text-2xl font-bold text-zinc-900">
+                      {formatBDT(totalSavedBdt, lang, activeCurrency.code, activeCurrency.per_bdt)}
+                    </span>
+                  </div>
+                  <div className="mt-3 text-[10px] font-semibold text-zinc-500">
+                    {lang === 'bn'
+                      ? `${decisionLogs.length}টি সংরক্ষিত সিদ্ধান্ত`
+                      : `${decisionLogs.length} saved decisions`}
+                  </div>
+                </div>
               </div>
 
               {/* 2 Focused Digest Cards — Crisp Hairlines, Zero Clutter */}
@@ -934,7 +1033,9 @@ export default function App() {
                       </span>
                       {weatherData && (
                         <span className="font-mono-num text-xs font-semibold text-zinc-500">
-                          {weatherData.current_temp_c}°C · {weatherData.current_soil_moisture_pct}%
+                          {lang === 'bn'
+                            ? `${weatherData.current_temp_c}°C পূর্বাভাস · মাটির সূচক ${weatherData.current_soil_moisture_pct}%`
+                            : `${weatherData.current_temp_c}°C forecast · moisture index ${weatherData.current_soil_moisture_pct}%`}
                         </span>
                       )}
                     </div>

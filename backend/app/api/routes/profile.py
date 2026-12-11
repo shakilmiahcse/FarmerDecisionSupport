@@ -93,13 +93,16 @@ async def get_public_overview(
     safest = market.signals[-1] if market.signals else None
 
     ml_engine.ensure_loaded()
-    yield_r2 = 0.98
+    yield_r2 = 0.0
+    market_r2 = 0.0
     crop_top3_accuracy = 0.0
     for m in ml_engine.model_card.get("models", []):
         if "Yield" in m.get("model_name", ""):
-            yield_r2 = float(m["metrics"].get("r2_score", 0.98))
+            yield_r2 = float(m["metrics"].get("r2_score", 0.0))
         elif "Crop Suitability" in m.get("model_name", ""):
             crop_top3_accuracy = float(m["metrics"].get("top3_accuracy", 0.0))
+        elif "Cobweb" in m.get("model_name", ""):
+            market_r2 = float(m["metrics"].get("r2_score", 0.0))
 
     return PublicOverviewResponse(
         featured_region_id=region.id,
@@ -109,31 +112,36 @@ async def get_public_overview(
         live_humidity_pct=weather.current_humidity_pct,
         live_soil_moisture_pct=weather.current_soil_moisture_pct,
         live_api_connected=weather.live_api_connected,
+        weather_data_source=weather.data_source,
         public_weather_tip=weather.irrigation.headline,
         high_risk_crop_count=market.high_risk_count,
         safe_opportunity_count=market.opportunity_count,
         top_market_warning=BilingualText(
             en=(
-                f"{riskiest.name.en} sowing surged +{riskiest.regional_area_change_pct:.0f}% — "
-                f"high harvest price-drop risk ({riskiest.expected_price_change_pct:.0f}%)."
+                f"Catalog scenario: {riskiest.name.en} regional area pressure is modeled at "
+                f"+{riskiest.regional_area_change_pct:.0f}%; estimated harvest price change "
+                f"{riskiest.expected_price_change_pct:.0f}% (not live market data)."
                 if riskiest
                 else "Monitor regional sowing trends before planting."
             ),
             bn=(
-                f"{riskiest.name.bn} চাষ +{riskiest.regional_area_change_pct:.0f}% বেড়ে যাওয়ায় "
-                f"হার্ভেস্টে দাম পড়ে যাওয়ার ({riskiest.expected_price_change_pct:.0f}%) বড় ঝুঁকি আছে।"
+                f"ক্যাটালগ দৃশ্যপট: {riskiest.name.bn} ফসলের আঞ্চলিক আবাদ বৃদ্ধির চাপ "
+                f"+{riskiest.regional_area_change_pct:.0f}% ধরে হার্ভেস্টে দামের পরিবর্তন "
+                f"{riskiest.expected_price_change_pct:.0f}% অনুমান করা হয়েছে (লাইভ বাজারতথ্য নয়)।"
                 if riskiest
                 else "ফসল লাগানোর আগে এলাকার বাজার ঝুঁকি দেখে নিন।"
             ),
         ),
         top_safe_crop_teaser=BilingualText(
             en=(
-                f"{safest.name.en} shows stable under-planted demand (~{currency['symbol']}{safest.forecast_harvest_price_bdt_kg * float(currency['per_bdt']):.0f}/kg forecast)."
+                f"Catalog scenario: {safest.name.en} has a lower modeled supply-pressure score "
+                f"(~{currency['symbol']}{safest.forecast_harvest_price_bdt_kg * float(currency['per_bdt']):.0f}/kg harvest estimate; verify locally)."
                 if safest
                 else "Sign in for your personalized plot recommendation."
             ),
             bn=(
-                f"{safest.name.bn} কম চাষ হওয়ায় নিরাপদ ও স্থিতিশীল বাজারদর (~{currency['symbol']}{safest.forecast_harvest_price_bdt_kg * float(currency['per_bdt']):.0f}/কেজি) আশা করা যাচ্ছে।"
+                f"ক্যাটালগ দৃশ্যপটে {safest.name.bn} ফসলের মডেল করা সরবরাহ-চাপ তুলনামূলক কম "
+                f"(হার্ভেস্ট মূল্য অনুমান ~{currency['symbol']}{safest.forecast_harvest_price_bdt_kg * float(currency['per_bdt']):.0f}/কেজি; স্থানীয়ভাবে যাচাই করুন)।"
                 if safest
                 else "আপনার জমির ব্যক্তিগত পরামর্শ পেতে লগইন করুন।"
             ),
@@ -141,6 +149,7 @@ async def get_public_overview(
         crops_supported=len(CROP_CATALOG),
         regions_supported=len(REGIONS),
         yield_model_r2=yield_r2,
+        market_model_r2=market_r2,
         crop_model_top3_accuracy=crop_top3_accuracy,
         country=country,
         currency_code=str(currency["code"]),

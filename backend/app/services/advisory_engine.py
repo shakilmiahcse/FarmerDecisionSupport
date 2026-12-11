@@ -105,20 +105,22 @@ def generate_crop_recommendations(req: CropAdvisorRequest) -> CropAdvisorRespons
         if risk_level in ("CRITICAL", "HIGH"):
             herd_warning = BilingualText(
                 en=(
-                    f"Herd-Planting Warning: +{area_chg:.0f}% regional sowing surge due to today's high "
-                    f"৳{crop.current_spot_price_bdt_kg:.0f}/kg price — harvest price could drop to ~৳{f_price:.0f}/kg."
+                    f"Catalog scenario warning: +{area_chg:.0f}% modeled regional area pressure and a "
+                    f"৳{crop.current_spot_price_bdt_kg:.0f}/kg reference price imply a harvest estimate near "
+                    f"৳{f_price:.0f}/kg. Verify local prices and planting data."
                 ),
                 bn=(
-                    f"হুজুগে চাষ সতর্কতা: এখনকার বেশি দাম (৳{crop.current_spot_price_bdt_kg:.0f}/কেজি) দেখে এলাকায় "
-                    f"+{area_chg:.0f}% বেশি চাষ হচ্ছে — ফসল উঠার সময় দাম কমে ~৳{f_price:.0f}/কেজি হতে পারে।"
+                    f"ক্যাটালগ দৃশ্যপট সতর্কতা: ৳{crop.current_spot_price_bdt_kg:.0f}/কেজি রেফারেন্স দাম ও "
+                    f"+{area_chg:.0f}% মডেল করা আবাদ-চাপ ধরে হার্ভেস্ট মূল্য ~৳{f_price:.0f}/কেজি অনুমান। "
+                    f"স্থানীয় দাম ও আবাদ যাচাই করুন।"
                 ),
             )
 
         if econ.net_profit_bdt <= 0 or (risk_level == "CRITICAL" and econ.crash_net_profit_bdt < 0):
             verdict = "AVOID_LOSS_RISK"
             verdict_reason = BilingualText(
-                en="High probability of net loss if harvest glut occurs. Choose a safer alternative.",
-                bn="ফসল উঠার সময় দাম পড়ে গেলে লোকসানের ঝুঁকি অনেক বেশি। বিকল্প নিরাপদ ফসল বেছে নিন।",
+                en="The modeled harvest-price stress scenario results in a net loss. Verify local costs and prices before choosing an alternative.",
+                bn="মডেল করা হার্ভেস্ট-দাম চাপের দৃশ্যপটে লোকসান দেখাচ্ছে। বিকল্প বাছার আগে স্থানীয় খরচ ও দাম যাচাই করুন।",
             )
         elif risk_level in ("CRITICAL", "HIGH"):
             verdict = "CAUTION_MARKET_RISK"

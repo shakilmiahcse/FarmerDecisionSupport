@@ -32,9 +32,15 @@ interface Props {
   demoLoading: boolean;
 }
 
+const formatCoordinate = (value: number, positiveHemisphere: string, negativeHemisphere: string) =>
+  `${Math.abs(value).toFixed(3)}°${value < 0 ? negativeHemisphere : positiveHemisphere}`;
+
+const formatR2 = (value: number | undefined, digits = 4) =>
+  typeof value === 'number' && Number.isFinite(value) ? `R² ${value.toFixed(digits)}` : '—';
+
 const FarmFieldIllustration: React.FC<{ lang: Lang }> = ({ lang }) => (
   <div
-    className="farm-illustration relative h-[220px] overflow-hidden rounded-t-xl bg-[#EAF3E4] sm:h-[240px]"
+    className="farm-illustration relative h-[300px] overflow-hidden rounded-t-xl bg-[#EAF3E4] sm:h-[360px] lg:h-[420px]"
     role="img"
     aria-label={lang === 'bn' ? 'ধানের ক্ষেত ও স্থানীয় কৃষকের ঐতিহ্যবাহী চিত্র' : 'Traditional farmer in a green rice field'}
   >
@@ -209,9 +215,9 @@ export const PublicHomePage: React.FC<Props> = ({
   return (
     <div className="space-y-14 py-8 sm:space-y-20 sm:py-14">
       {/* Asymmetric Editorial Split Hero — Authentic Precision-Ag Brand Presence */}
-      <section className="hero-enter grid gap-10 lg:grid-cols-12 lg:items-start">
+      <section className="hero-enter grid gap-10 lg:grid-cols-12 lg:items-stretch">
         {/* Left Column: Grounded Value Proposition */}
-        <div className="lg:col-span-7 space-y-6 pt-1">
+        <div className="lg:col-span-6 space-y-6 pt-1 lg:flex lg:h-full lg:flex-col">
           <div className="hero-eyebrow-enter flex flex-wrap items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1B4332]">
             <span>{lang === 'bn' ? 'প্রিসিশন অ্যাগ্রোনমি ও মার্কেট ইন্টেলিজেন্স' : 'PRECISION AGRONOMY · MARKET RISK DSS'}</span>
             {overview && (
@@ -288,20 +294,62 @@ export const PublicHomePage: React.FC<Props> = ({
                   </p>
                   <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
                     {lang === 'bn'
-                      ? 'প্রতিটি পরামর্শ লোকাল মডেল ও সর্বশেষ Open-Meteo ডেটার উপর ভিত্তি করে তৈরি'
-                      : 'Recommendations combine live telemetry with local agronomy and price models'}
+                      ? 'আবহাওয়ার লাইভ ডেটা না পেলে স্থানীয় আবহাওয়ার আনুমানিক মান ব্যবহৃত হয়'
+                      : 'Weather advice uses live telemetry when available; otherwise it falls back to local climatology'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 border-t border-[#D9E3D4] pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+              <div
+                className="flex items-center gap-2 border-t border-[#D9E3D4] pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0"
+                title={overview?.weather_data_source}
+              >
                 <Wifi className="h-3.5 w-3.5 text-[#6C806D]" />
                 <div>
                   <div className="font-mono-num text-[11px] font-bold text-zinc-800">
-                    {lang === 'bn' ? 'লাইভ সংযুক্ত' : 'LIVE CONNECTED'}
+                    {overview?.live_api_connected
+                      ? lang === 'bn' ? 'পূর্বাভাস সংযুক্ত' : 'FORECAST CONNECTED'
+                      : lang === 'bn' ? 'স্থানীয় অনুমান' : 'LOCAL ESTIMATE'}
                   </div>
                   <div className="mt-0.5 text-[10px] text-zinc-500">
-                    {lang === 'bn' ? 'স্বয়ংক্রিয় আপডেট' : 'Auto-refresh'}
+                    {overview?.live_api_connected
+                      ? 'Open-Meteo forecast'
+                      : lang === 'bn' ? 'স্থানীয় আবহাওয়ার গড়' : 'Local climatology'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="hero-proof-enter grid gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-200 sm:grid-cols-3">
+                <div className="bg-white px-4 py-3.5">
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500">
+                    <Thermometer className="h-3.5 w-3.5 text-amber-700" />
+                    {lang === 'bn' ? 'নিকটতম পূর্বাভাস' : 'Nearest forecast'}
+                  </div>
+                  <div className="mt-2 font-mono-num text-lg font-bold text-zinc-900">
+                    {overview ? `${overview.live_temp_c}°C` : '—'}
+                  </div>
+                </div>
+                <div className="bg-white px-4 py-3.5">
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500">
+                    <Droplets className="h-3.5 w-3.5 text-sky-700" />
+                    {lang === 'bn' ? 'মাটির রস সূচক*' : 'Soil moisture index*'}
+                  </div>
+                  <div
+                    className="mt-2 font-mono-num text-lg font-bold text-zinc-900"
+                    title={lang === 'bn'
+                      ? '৩–৯ সেমি মাটির স্তরের মডেলভিত্তিক সূচক; মাটি-নির্দিষ্ট ল্যাব পরিমাপ নয়।'
+                      : 'Modeled index for the 3–9 cm layer; not a soil-specific lab measurement.'}
+                  >
+                    {overview ? `${overview.live_soil_moisture_pct}%` : '—'}
+                  </div>
+                </div>
+                <div className="bg-white px-4 py-3.5">
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500">
+                    <Gauge className="h-3.5 w-3.5 text-emerald-700" />
+                    {lang === 'bn' ? 'ফসল কভারেজ' : 'Crop coverage'}
+                  </div>
+                  <div className="mt-2 font-mono-num text-lg font-bold text-zinc-900">
+                    {overview ? `${overview.crops_supported}+` : '—'}
                   </div>
                 </div>
               </div>
@@ -310,8 +358,8 @@ export const PublicHomePage: React.FC<Props> = ({
         </div>
 
         {/* Right Column: Authentic Field Dispatch Ledger Card */}
-        <div className="hero-visual-shell lg:col-span-5">
-          <div className="hero-visual-card rounded-xl border border-stone-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="hero-visual-shell lg:col-span-6">
+          <div className="hero-visual-card h-full rounded-xl border border-stone-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
             <FarmFieldIllustration lang={lang} />
             {/* Dispatch Header */}
             <div className="border-b border-stone-200 bg-[#FAF9F6] px-5 py-3.5 flex items-center justify-between gap-2">
@@ -362,7 +410,7 @@ export const PublicHomePage: React.FC<Props> = ({
                   <div className="p-4">
                     <div className="text-[11px] text-zinc-500 flex items-center gap-1">
                       <Droplets className="h-3 w-3 text-zinc-400" />
-                      {lang === 'bn' ? 'মাটির রস' : 'Soil Moist'}
+                      {lang === 'bn' ? 'মাটির রস সূচক' : 'Moisture index'}
                     </div>
                     <div className="mt-1 font-mono-num text-xl font-semibold text-zinc-900">
                       {overview.live_soil_moisture_pct}%
@@ -411,11 +459,13 @@ export const PublicHomePage: React.FC<Props> = ({
                 {/* Coordinates & Status Footer */}
                 <div className="px-5 py-2.5 bg-[#FAF9F6] flex items-center justify-between text-[11px] text-zinc-500 font-mono-num">
                   <span>
-                    {publicLoc.lat.toFixed(3)}°N, {publicLoc.lon.toFixed(3)}°E
+                    {formatCoordinate(publicLoc.lat, 'N', 'S')}, {formatCoordinate(publicLoc.lon, 'E', 'W')}
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-sans">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                    {overview.currency_code} · Open-Meteo Live
+                    <span className={`h-1.5 w-1.5 rounded-full ${overview.live_api_connected ? 'bg-emerald-600' : 'bg-amber-500'}`} />
+                    {overview.currency_code} · {overview.live_api_connected
+                      ? lang === 'bn' ? 'আবহাওয়া পূর্বাভাস' : 'Weather forecast'
+                      : lang === 'bn' ? 'আবহাওয়া আনুমানিক' : 'Weather estimated'}
                   </span>
                 </div>
               </div>
@@ -445,8 +495,8 @@ export const PublicHomePage: React.FC<Props> = ({
           },
           {
             icon: BarChart3,
-            value: 'R² 0.9826',
-            label: lang === 'bn' ? 'ফসল ফলন মডেল' : 'Yield forecaster',
+            value: overview ? formatR2(overview.yield_model_r2, 2) : 'R² —',
+            label: lang === 'bn' ? 'সিনথেটিক টেস্ট বেঞ্চমার্ক' : 'Synthetic test benchmark',
           },
           {
             icon: CheckCircle2,
@@ -484,7 +534,7 @@ export const PublicHomePage: React.FC<Props> = ({
             <p className="text-sm text-zinc-600 leading-relaxed">
               {lang === 'bn'
                 ? 'অনিশ্চিত ৫০–৭০% বৃষ্টির পূর্বাভাসে সেচ বন্ধ রাখলে ফসল শুকিয়ে ক্ষতি হতে পারে। আমাদের সিস্টেম ৭২ ঘণ্টার Open-Meteo পূর্বাভাস ও মাটির রস বিশ্লেষণ করে কেবল ৮০%-এর বেশি নিশ্চিত বৃষ্টি থাকলে সেচ বন্ধের পরামর্শ দেয়—এতে জ্বালানি, লেবার ও সার অপচয় দুটোই কমে।'
-                : 'Holding water on an uncertain 55% forecast risks wilting. Our FAO-56 water balance strictly restricts irrigation holds to >80% rainfall confidence, protecting both fuel/labor budgets and root-zone moisture.'}
+                : 'Holding water on an uncertain 55% forecast risks wilting. Our FAO-56 water balance restricts irrigation holds to >80% rainfall confidence; use the soil-moisture index as an estimate and verify field conditions.'}
             </p>
           </div>
           <div className="home-feature-illustration irrigation-illustration">
@@ -505,8 +555,8 @@ export const PublicHomePage: React.FC<Props> = ({
             </h2>
             <p className="text-sm text-zinc-600 leading-relaxed">
               {lang === 'bn'
-                ? 'বাজারে কোনো ফসলের দাম বেশি থাকলে এলাকার বেশিরভাগ কৃষক একই ফসল লাগান, ফলে ফসল উঠার সময় দাম ধসে যায়। আমাদের Cobweb ML মডেল আঞ্চলিক আবাদ বৃদ্ধি, কোল্ড স্টোরেজ ও চাহিদা স্থিতিস্থাপকতা বিশ্লেষণ করে নিরাপদ বিকল্প ও ধাপে ধাপে পরিচর্যা ফলো-আপ দেয়।'
-                : 'When spot prices spike, regional sowing surges +30–40% and collapses farmgate returns at harvest. Our local HistGBDT Cobweb model forecasts harvest prices, compares organic vs. chemical ROI against local labor wages, and tracks the active crop through harvest.'}
+                ? 'Cobweb মডেল অনুমিত আবাদ-চাপ, সংরক্ষণ ও দামের স্থিতিস্থাপকতা ধরে হার্ভেস্ট দামের সম্ভাব্য দৃশ্যপট দেখায়। ক্যাটালগের ইনপুটগুলো উদাহরণমূলক—লাইভ বাজারদর বা মাপা আবাদ নয়; চাষের আগে স্থানীয় বাজারতথ্য যাচাই করুন।'
+                : 'The Cobweb model explores how assumed planting pressure, storage, and price elasticity could affect harvest prices. Its catalog inputs are illustrative—not live quotes or measured acreage—so compare its scenarios with local market data before planting.'}
             </p>
           </div>
           <div className="home-feature-illustration market-illustration">
@@ -581,7 +631,7 @@ export const PublicHomePage: React.FC<Props> = ({
         <div className="px-6 py-4 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-              {lang === 'bn' ? 'সিস্টেম আর্কিটেকচার ও লোকাল ML বেঞ্চমার্ক' : 'SYSTEM ARCHITECTURE & LOCAL ML BENCHMARKS'}
+              {lang === 'bn' ? 'সিস্টেম আর্কিটেকচার ও সিনথেটিক ML বেঞ্চমার্ক' : 'SYSTEM ARCHITECTURE & SYNTHETIC ML BENCHMARKS'}
             </div>
             <div className="text-sm font-bold text-zinc-900 mt-0.5">
               FastAPI · Scikit-Learn Ensemble · Open-Meteo Telemetry · SQLite Persistent Profiles
@@ -600,14 +650,20 @@ export const PublicHomePage: React.FC<Props> = ({
           <div className="benchmark-metric p-5">
             <div className="text-[11px] text-zinc-500">Yield Regressor (RF)</div>
             <div className="mt-1 font-mono-num text-2xl font-semibold text-zinc-900">
-              R² {overview?.yield_model_r2 ?? 0.9826}
+              {formatR2(overview?.yield_model_r2)}
             </div>
-            <div className="mt-0.5 text-[11px] text-zinc-500">15–85% quantile intervals</div>
+            <div className="mt-0.5 text-[11px] text-zinc-500">
+              {lang === 'bn' ? 'সিনথেটিক টেস্ট ডেটা · মাঠে যাচাই নয়' : 'Synthetic holdout · not field-validated'}
+            </div>
           </div>
           <div className="benchmark-metric p-5">
             <div className="text-[11px] text-zinc-500">Cobweb Price Model</div>
-            <div className="mt-1 font-mono-num text-2xl font-semibold text-zinc-900">R² 0.9268</div>
-            <div className="mt-0.5 text-[11px] text-zinc-500">HistGradientBoosting</div>
+            <div className="mt-1 font-mono-num text-2xl font-semibold text-zinc-900">
+              {formatR2(overview?.market_model_r2)}
+            </div>
+            <div className="mt-0.5 text-[11px] text-zinc-500">
+              {lang === 'bn' ? 'সিনথেটিক টেস্ট ডেটা · বাজার পূর্বাভাস নয়' : 'Synthetic holdout · not market validation'}
+            </div>
           </div>
           <div className="benchmark-metric p-5">
             <div className="text-[11px] text-zinc-500">Suitability Classifier</div>
@@ -617,7 +673,8 @@ export const PublicHomePage: React.FC<Props> = ({
                 : '—'}
             </div>
             <div className="mt-0.5 text-[11px] text-zinc-500">
-              Top-3 · {overview?.crops_supported ?? 100}+ crops
+              {lang === 'bn' ? 'সিনথেটিক টপ-৩ পরীক্ষা · ' : 'Synthetic top-3 test · '}
+              {overview?.crops_supported ?? 100}+ {lang === 'bn' ? 'ফসল' : 'crops'}
             </div>
           </div>
           <div className="benchmark-metric p-5">

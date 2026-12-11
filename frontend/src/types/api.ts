@@ -383,6 +383,7 @@ export interface PublicOverviewResponse {
   live_humidity_pct: number;
   live_soil_moisture_pct: number;
   live_api_connected: boolean;
+  weather_data_source?: string;
   public_weather_tip: BilingualText;
   high_risk_crop_count: number;
   safe_opportunity_count: number;
@@ -391,6 +392,7 @@ export interface PublicOverviewResponse {
   crops_supported: number;
   regions_supported: number;
   yield_model_r2: number;
+  market_model_r2?: number;
   country: string;
   currency_code: string;
   currency_symbol: string;

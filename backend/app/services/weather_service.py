@@ -1,4 +1,4 @@
-"""Live Open-Meteo weather & soil telemetry client with caching and resilient fallback."""
+"""Open-Meteo forecast and soil-model client with caching and resilient fallback."""
 
 from __future__ import annotations
 
@@ -65,19 +65,19 @@ async def fetch_72h_forecast(
     lat: float | None = None,
     lon: float | None = None,
 ) -> Tuple[bool, str, List[HourlyForecastPoint]]:
-    """Fetch 72-hour live hyper-local weather & soil moisture from Open-Meteo API."""
+    """Fetch a 72-hour location-specific forecast and soil-moisture model from Open-Meteo."""
     region = REGIONS.get(region_id, REGIONS["bogura"])
     eff_lat = round(lat, 4) if lat is not None else region.lat
     eff_lon = round(lon, 4) if lon is not None else region.lon
 
     if simulate_rain:
         return (
-            True,
-            "Open-Meteo Baseline + Pre-Rain Irrigation Hold Simulation",
+            False,
+            "Synthetic Pre-Rain Irrigation Simulation",
             _build_synthetic_fallback(region, simulate_rain=True),
         )
 
-    cache_key = f"{eff_lat:.2f},{eff_lon:.2f}"
+    cache_key = f"{eff_lat:.4f},{eff_lon:.4f}"
     cached = _weather_cache.get(cache_key)
     if cached and (time.time() - cached[0]) < CACHE_TTL_SECONDS:
         return cached[1], cached[2], cached[3]
@@ -123,27 +123,35 @@ async def fetch_72h_forecast(
 
         points: List[HourlyForecastPoint] = []
         limit = min(72, len(times))
+
+        def value_at(values: list, index: int, fallback: float) -> float:
+            value = values[index] if index < len(values) else None
+            return fallback if value is None else float(value)
+
         for idx in range(limit):
-            m0 = sm0[idx] if idx < len(sm0) and sm0[idx] is not None else 0.24
-            m3 = sm3[idx] if idx < len(sm3) and sm3[idx] is not None else m0
-            # Volumetric water content (m³/m³) scaled to intuitive 0-100% saturation percentage
-            soil_pct = round(min(100.0, max(5.0, ((0.4 * m0 + 0.6 * m3) / 0.45) * 100.0)), 1)
+            m0 = sm0[idx] if idx < len(sm0) and sm0[idx] is not None else None
+            m3 = sm3[idx] if idx < len(sm3) and sm3[idx] is not None else None
+            volumetric_moisture = m3 if m3 is not None else m0
+            if volumetric_moisture is None:
+                volumetric_moisture = 0.24
+            # Approximate index from the 3-9 cm layer; 0.45 is a generic, not soil-specific, reference.
+            soil_pct = round(min(100.0, max(0.0, (volumetric_moisture / 0.45) * 100.0)), 1)
 
             points.append(
                 HourlyForecastPoint(
                     timestamp=str(times[idx]),
                     hour_offset=idx,
-                    temp_c=round(float(temps[idx] or region.avg_temp_c), 1),
-                    humidity_pct=round(float(hums[idx] or region.avg_humidity), 1),
-                    rain_mm=round(float(rains[idx] or 0.0), 2),
-                    rain_prob_pct=round(float(rprobs[idx] or 0.0), 1),
-                    wind_kmh=round(float(winds[idx] or 6.0), 1),
+                    temp_c=round(value_at(temps, idx, region.avg_temp_c), 1),
+                    humidity_pct=round(value_at(hums, idx, region.avg_humidity), 1),
+                    rain_mm=round(value_at(rains, idx, 0.0), 2),
+                    rain_prob_pct=round(value_at(rprobs, idx, 0.0), 1),
+                    wind_kmh=round(value_at(winds, idx, 6.0), 1),
                     soil_moisture_pct=soil_pct,
-                    et0_mm=round(float(et0s[idx] or 0.1), 2),
+                    et0_mm=round(value_at(et0s, idx, 0.1), 2),
                 )
             )
 
-        source = "Open-Meteo Live Weather & Soil Telemetry API"
+        source = "Open-Meteo 72-hour Weather Forecast & Soil Model API"
         _weather_cache[cache_key] = (time.time(), True, source, points)
         return True, source, points
     except Exception:

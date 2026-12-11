@@ -131,8 +131,8 @@ export const CropAdvisorPanel: React.FC<Props> = ({
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
               {lang === 'bn'
-                ? 'যেকোনো ফসলের বিস্তারিত রিপোর্ট দেখতে “বিস্তারিত” এবং চাষ শুরু করে ফলো-আপ পেতে “চাষ শুরু করুন” চাপুন।'
-                : 'Inspect full ML confidence intervals via Details, or click Start Growing to launch stage-by-stage follow-up care.'}
+                ? 'বাজারদর ক্যাটালগের রেফারেন্স, লাইভ দাম নয়—স্থানীয় বাজার যাচাই করুন। ফলনের পরিসর মডেলের গাছভিত্তিক বিস্তার, নিশ্চিত সীমা নয়।'
+                : 'Market prices are catalog references, not live quotes—verify locally. Yield ranges show tree-to-tree model spread, not calibrated confidence intervals.'}
             </p>
           </div>
 
@@ -495,6 +495,9 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                   <div className="text-[10px] text-slate-500">
                     {Math.round(detailCrop.yield_confidence_low_kg)}–{Math.round(detailCrop.yield_confidence_high_kg)} kg
                   </div>
+                  <div className="text-[10px] text-slate-400">
+                    {lang === 'bn' ? 'গাছভিত্তিক অনুমান পরিসর' : 'Tree estimate range'}
+                  </div>
                 </div>
                 <div className="rounded-2xl bg-slate-50 p-3.5">
                   <div className="text-[11px] text-slate-500">{lang === 'bn' ? 'মোট খরচ' : 'Total Cost'}</div>
@@ -527,10 +530,10 @@ export const CropAdvisorPanel: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Spot vs Harvest Price */}
+              {/* Catalog Reference Price vs Modeled Harvest Scenario */}
               <div className="rounded-2xl border border-slate-200 p-4 flex items-center justify-between text-xs">
                 <div>
-                  <div className="text-slate-500">{lang === 'bn' ? 'আজকের বাজারদর → হার্ভেস্ট পূর্বাভাস' : 'Spot Price → Forecast Harvest Price'}</div>
+                  <div className="text-slate-500">{lang === 'bn' ? 'রেফারেন্স দাম → মডেল দৃশ্যপট' : 'Reference Price → Modeled Scenario'}</div>
                   <div className="mt-1 text-base font-extrabold text-slate-900">
                     {formatBDT(detailCrop.current_spot_price_bdt_kg, lang, currency.code, currency.perBdt)} → {formatBDT(detailCrop.forecast_harvest_price_bdt_kg, lang, currency.code, currency.perBdt)}/kg
                   </div>

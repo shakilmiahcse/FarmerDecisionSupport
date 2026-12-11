@@ -128,10 +128,10 @@ def build_weather_advisory(
             ),
             explanation=BilingualText(
                 en=(
-                    f"Root-zone soil moisture is {soil_m:.0f}%. Since rain confidence ({max_prob_48h:.0f}%) is below 80%, "
+                    f"Estimated soil-moisture index is {soil_m:.0f}%. Since rain confidence ({max_prob_48h:.0f}%) is below 80%, "
                     f"do not skip irrigation completely—apply measured light water early morning or late afternoon."
                     if moderate_rain_note
-                    else f"Root-zone soil moisture is {soil_m:.0f}% with {et0_48h:.1f} mm evapotranspiration forecast. "
+                    else f"Estimated soil-moisture index is {soil_m:.0f}% with {et0_48h:.1f} mm evapotranspiration forecast. "
                     f"Irrigate early morning (5:30–8:30 AM) or late afternoon to cut evaporation loss by 22%."
                 ),
                 bn=(
@@ -164,17 +164,18 @@ def build_weather_advisory(
             status="OPTIMAL_MOISTURE",
             severity="success",
             headline=BilingualText(
-                en=f"SOIL MOISTURE OPTIMAL ({soil_m:.0f}%) — No irrigation needed today",
-                bn=f"মাটির আর্দ্রতা ভালো ({soil_m:.0f}%) — আজ সেচের প্রয়োজন নেই",
+                en=f"MOISTURE INDEX ABOVE THRESHOLD ({soil_m:.0f}%) — No irrigation indicated today",
+                bn=f"মাটির রস সূচক সীমার ওপরে ({soil_m:.0f}%) — আজ সেচের পরামর্শ নেই",
             ),
             explanation=BilingualText(
                 en=(
-                    f"Available soil moisture comfortably covers {crop.name_en}'s daily water demand "
-                    f"({crop.water_need_mm_day:.1f} mm/day). Holding irrigation saves ৳{single_irrigation_cost_bdt:,.0f} and protects root oxygen."
+                    f"The estimated soil-moisture index is {soil_m:.0f}%, above this advisory's threshold. "
+                    f"This generic index is not a soil-specific measurement; skipping one irrigation is estimated to save "
+                    f"৳{single_irrigation_cost_bdt:,.0f}."
                 ),
                 bn=(
-                    f"বর্তমান মাটির রস {crop.name_bn} ফসলের চাহিদা মেটাতে যথেষ্ট। অপ্রয়োজনীয় সেচ এড়ালে "
-                    f"৳{single_irrigation_cost_bdt:,.0f} বাঁচবে এবং শিকড় পচা রোধ হবে।"
+                    f"মডেলভিত্তিক মাটির রস সূচক {soil_m:.0f}%, যা এই পরামর্শের সীমার ওপরে। "
+                    f"এটি মাটি-নির্দিষ্ট পরিমাপ নয়; আজ একবার সেচ না দিলে আনুমানিক ৳{single_irrigation_cost_bdt:,.0f} সাশ্রয় হতে পারে।"
                 ),
             ),
             action_steps=[

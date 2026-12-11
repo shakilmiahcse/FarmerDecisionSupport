@@ -184,6 +184,7 @@ class PublicOverviewResponse(BaseModel):
     live_humidity_pct: float
     live_soil_moisture_pct: float
     live_api_connected: bool
+    weather_data_source: str
     public_weather_tip: BilingualText
     high_risk_crop_count: int
     safe_opportunity_count: int
@@ -192,6 +193,7 @@ class PublicOverviewResponse(BaseModel):
     crops_supported: int
     regions_supported: int
     yield_model_r2: float
+    market_model_r2: float
     crop_model_top3_accuracy: float = 0.0
     country: str = "Bangladesh"
     currency_code: str = "BDT"

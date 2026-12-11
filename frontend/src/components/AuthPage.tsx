@@ -118,8 +118,12 @@ export const AuthPage: React.FC<Props> = ({
 
           <div className="border-t border-white/10 pt-6 grid grid-cols-2 gap-4 text-xs">
             <div>
-              <div className="font-mono-num text-lg font-semibold text-white">R² 0.98</div>
-              <div className="text-stone-400 mt-0.5">Local Yield Forecaster</div>
+              <div className="font-mono-num text-lg font-semibold text-white">
+                {lang === 'bn' ? 'সিনথেটিক মডেল' : 'Synthetic model'}
+              </div>
+              <div className="text-stone-400 mt-0.5">
+                {lang === 'bn' ? 'বাস্তব মাঠে যাচাই বাকি' : 'Field validation pending'}
+              </div>
             </div>
             <div>
               <div className="font-mono-num text-lg font-semibold text-white">&gt;80%</div>

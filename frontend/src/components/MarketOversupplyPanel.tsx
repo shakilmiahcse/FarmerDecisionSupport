@@ -104,8 +104,8 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-600">
               {lang === 'bn'
-                ? 'বর্তমান চড়া দাম দেখে সবাই একসাথে একই ফসল চাষ করলে হার্ভেস্টের সময় দাম পড়ে যায়। নিচের চার্টে আজকের দাম বনাম ফসল উঠার সম্ভাব্য দাম দেখুন।'
-                : 'When farmers chase today’s high spot price simultaneously, harvest oversupply collapses farmgate margins. Compare spot vs. ML-predicted harvest prices below.'}
+                ? 'নিচের বাজার সংকেতগুলো ক্যাটালগের রেফারেন্স দাম ও মডেল করা সরবরাহ-চাপের দৃশ্যপট; এগুলো লাইভ বাজারদর বা মাঠের জরিপ নয়। সিদ্ধান্তের আগে স্থানীয় বাজারে দাম যাচাই করুন।'
+                : 'These signals use catalog reference prices and modeled supply-pressure scenarios—not live quotes or measured field surveys. Verify local market prices before making planting decisions.'}
             </p>
           </div>
           <div className="flex gap-3 shrink-0">
@@ -125,17 +125,17 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Spot Price vs Forecast Harvest Price Bar Chart */}
+      {/* Catalog Reference Price vs Modeled Harvest Scenario Bar Chart */}
       <div className="data-panel-enter rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
         <h3 className="text-base font-bold text-slate-900 mb-1">
           {lang === 'bn'
-            ? `আজকের বাজারদর বনাম ফসল উঠার সম্ভাব্য দর (${currency.code}/কেজি)`
-            : `Current Spot Price vs. ML Forecast Harvest Price (${currency.code}/kg)`}
+            ? `রেফারেন্স দাম বনাম মডেল দৃশ্যপট (${currency.code}/কেজি)`
+            : `Reference Price vs. Modeled Harvest Scenario (${currency.code}/kg)`}
         </h3>
         <p className="text-xs text-slate-500 mb-4">
           {lang === 'bn'
-            ? 'যে ফসলে নীল (আজকের দাম) থেকে লাল/সবুজ (হার্ভেস্ট দাম) অনেক নিচে, সেখানে হুজুগে চাষের ফাঁদ রয়েছে'
-            : 'Large drops from Spot (slate) to Harvest Forecast (emerald) indicate severe Cobweb oversupply risk'}
+            ? 'দামগুলো স্থির ক্যাটালগ benchmark; চার্টের পরিবর্তন মডেলের অনুমান, নিশ্চিত বাজার পূর্বাভাস নয়।'
+            : 'Prices are fixed catalog benchmarks; chart changes are model estimates, not verified market forecasts.'}
         </p>
         <p className="mb-2 text-[11px] font-semibold text-slate-400">
           {lang === 'bn'
@@ -155,14 +155,14 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
               <Legend wrapperStyle={{ fontSize: 12 }} />
               <Bar
                 dataKey="spot"
-                name={lang === 'bn' ? `আজকের বাজারদর (${currency.code}/কেজি)` : `Today Spot Price (${currency.code}/kg)`}
+                name={lang === 'bn' ? `রেফারেন্স দাম (${currency.code}/কেজি)` : `Reference Price (${currency.code}/kg)`}
                 fill="#94a3b8"
                 radius={[6, 6, 0, 0]}
                 isAnimationActive={false}
               />
               <Bar
                 dataKey="harvest"
-                name={lang === 'bn' ? `হার্ভেস্টে সম্ভাব্য দর (${currency.code}/কেজি)` : `Forecast Harvest Price (${currency.code}/kg)`}
+                name={lang === 'bn' ? `মডেল করা হার্ভেস্ট দর (${currency.code}/কেজি)` : `Modeled Harvest Price (${currency.code}/kg)`}
                 fill="#16a34a"
                 radius={[6, 6, 0, 0]}
                 isAnimationActive={false}
@@ -287,7 +287,7 @@ export const MarketOversupplyPanel: React.FC<Props> = ({
               <div className="mt-3 flex items-center justify-between rounded-xl bg-white/90 border border-slate-200/80 px-3.5 py-2.5">
                 <div>
                   <div className="text-[11px] text-slate-500">
-                    {lang === 'bn' ? 'আজকের দাম → হার্ভেস্ট পূর্বাভাস' : 'Spot → Harvest Forecast'}
+                    {lang === 'bn' ? 'রেফারেন্স দাম → মডেল দৃশ্যপট' : 'Reference → Modeled Scenario'}
                   </div>
                   <div className="text-sm font-extrabold text-slate-900">
                     {formatBDT(sig.current_spot_price_bdt_kg, lang, currency.code, currency.perBdt)} → {formatBDT(sig.forecast_harvest_price_bdt_kg, lang, currency.code, currency.perBdt)}/kg

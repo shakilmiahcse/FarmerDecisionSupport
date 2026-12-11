@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from fastapi.testclient import TestClient
 import uuid
 
@@ -44,6 +45,8 @@ def test_pre_rain_irrigation_hold_prevents_loss():
     assert data["irrigation"]["estimated_savings_bdt"] > 0
     assert data["spray_window"]["is_safe_now"] is False
     assert len(data["hourly_forecast"]) == 72
+    assert data["live_api_connected"] is False
+    assert "Synthetic" in data["data_source"]
 
 
 def test_crop_advisor_detects_herd_planting_trap_and_ranks_safer_crop():
@@ -117,12 +120,15 @@ def test_public_overview_and_personalized_farmer_lifecycle():
     pub_data = pub.json()
     assert pub_data["crops_supported"] >= 100
     assert pub_data["yield_model_r2"] > 0.90
+    assert pub_data["market_model_r2"] > 0.90
+    assert pub_data["weather_data_source"]
     assert pub_data["currency_code"] == "BDT"
     assert pub_data["crop_model_top3_accuracy"] > 0
 
     us_pub = client.get("/api/v1/public/overview", params={"region_id": "iowa_usa"})
     assert us_pub.status_code == 200
     assert us_pub.json()["currency_code"] == "USD"
+
 
     # 2. Personalized dashboard rejects unauthenticated access
     unauth = client.get("/api/v1/profile/dashboard")
@@ -324,3 +330,61 @@ def test_irrigation_hold_strictly_requires_over_80_pct_rain_probability():
         hourly=make_points(85.0),
     )
     assert res_85.irrigation.status == "HOLD_RAIN_COMING"
+
+
+def test_weather_parser_preserves_zero_values_and_distinguishes_nearby_cache_keys(monkeypatch):
+    from app.services import weather_service
+
+    requests = []
+    monkeypatch.setattr(weather_service, "_weather_cache", {})
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "hourly": {
+                    "time": [f"2026-12-11T{hour:02d}:00" for hour in range(72)],
+                    "temperature_2m": [0.0] * 72,
+                    "relative_humidity_2m": [0.0] * 72,
+                    "precipitation_probability": [0.0] * 72,
+                    "precipitation": [0.0] * 72,
+                    "wind_speed_10m": [0.0] * 72,
+                    "et0_fao_evapotranspiration": [0.0] * 72,
+                    "soil_moisture_0_to_1cm": [0.0] * 72,
+                    "soil_moisture_3_to_9cm": [0.0] * 72,
+                }
+            }
+
+    class FakeClient:
+        def __init__(self, timeout):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            pass
+
+        async def get(self, url, params):
+            requests.append(params)
+            return FakeResponse()
+
+    monkeypatch.setattr(weather_service.httpx, "AsyncClient", FakeClient)
+    connected1, _, points1 = asyncio.run(
+        weather_service.fetch_72h_forecast("bogura", lat=24.8465, lon=89.3773)
+    )
+    connected2, _, points2 = asyncio.run(
+        weather_service.fetch_72h_forecast("bogura", lat=24.8495, lon=89.3773)
+    )
+
+    assert connected1 is True
+    assert connected2 is True
+    assert len(requests) == 2
+    assert points1[0].temp_c == 0.0
+    assert points1[0].humidity_pct == 0.0
+    assert points1[0].wind_kmh == 0.0
+    assert points1[0].et0_mm == 0.0
+    assert points1[0].soil_moisture_pct == 0.0
+    assert points2[0].soil_moisture_pct == 0.0

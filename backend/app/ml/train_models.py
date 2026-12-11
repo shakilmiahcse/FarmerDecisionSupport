@@ -190,9 +190,9 @@ def train_all_models() -> Dict:
         "models": [suit_metrics, yield_metrics, mkt_metrics],
         "external_apis": [
             {
-                "name": "Open-Meteo High-Resolution Weather & Soil API",
+                "name": "Open-Meteo High-Resolution Weather Forecast & Soil API",
                 "endpoint": "https://api.open-meteo.com/v1/forecast",
-                "telemetry": "72h hourly precipitation, rain probability, FAO ET0 evapotranspiration, soil moisture (0-9cm), wind speed",
+                "telemetry": "72h hourly forecast, precipitation probability, FAO ET0, 3-9cm volumetric soil moisture (reported as an approximate index), wind speed",
             }
         ],
         "economic_frameworks": [

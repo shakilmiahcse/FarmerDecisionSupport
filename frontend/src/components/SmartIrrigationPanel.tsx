@@ -163,7 +163,7 @@ export const SmartIrrigationPanel: React.FC<Props> = ({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>{lang === 'bn' ? 'তাপমাত্রা' : 'Temperature'}</span>
+            <span>{lang === 'bn' ? 'নিকটতম পূর্বাভাস' : 'Nearest forecast'}</span>
             <Thermometer className="h-4 w-4 text-orange-500" />
           </div>
           <div className="mt-1.5 text-2xl font-extrabold text-slate-900">
@@ -176,7 +176,7 @@ export const SmartIrrigationPanel: React.FC<Props> = ({
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>{lang === 'bn' ? 'মাটির রস (০-৯ সেমি)' : 'Soil Moisture (0-9cm)'}</span>
+            <span>{lang === 'bn' ? 'মাটির রস সূচক*' : 'Soil Moisture Index*'}</span>
             <Droplets className="h-4 w-4 text-sky-600" />
           </div>
           <div className="mt-1.5 text-2xl font-extrabold text-slate-900">
@@ -185,11 +185,16 @@ export const SmartIrrigationPanel: React.FC<Props> = ({
           <div className="text-xs text-slate-500">
             {data.current_soil_moisture_pct >= 45
               ? lang === 'bn'
-                ? 'শিকড় অঞ্চল আর্দ্র'
-                : 'Root zone adequate'
+                ? 'সূচক অনুযায়ী পর্যাপ্ত'
+                : 'Index indicates adequate'
               : lang === 'bn'
-              ? 'মাটি শুকিয়ে আসছে'
-              : 'Root zone drying'}
+              ? 'সূচক কম'
+              : 'Index is low'}
+          </div>
+          <div className="mt-1 text-[10px] leading-relaxed text-slate-400">
+            {lang === 'bn'
+              ? '*৩–৯ সেমি স্তরের মডেলভিত্তিক সূচক; মাটি-নির্দিষ্ট পরিমাপ নয়'
+              : '*Modeled 3–9 cm layer index; not a soil-specific measurement'}
           </div>
         </div>
 

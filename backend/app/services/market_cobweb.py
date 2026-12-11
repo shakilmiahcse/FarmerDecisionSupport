@@ -122,14 +122,16 @@ def build_market_radar(region_id: str, season: SeasonType) -> MarketRadarRespons
                 safer_name = BilingualText(en=best_safe_crop.name_en, bn=best_safe_crop.name_bn)
             advisory = BilingualText(
                 en=(
-                    f"Herd-Planting Trap! Today's high spot price (৳{crop.current_spot_price_bdt_kg:.0f}/kg) "
-                    f"drove +{area_chg:.0f}% extra sowing in {region.name_en.split(' ')[0]}. Harvest price may fall to "
-                    f"~৳{f_price:.0f}/kg ({pct_chg:.0f}%). Consider diversifying into {best_safe_crop.name_en if best_safe_crop else 'lower-risk crops'}."
+                    f"Scenario warning: the catalog reference price is ৳{crop.current_spot_price_bdt_kg:.0f}/kg and modeled "
+                    f"regional area pressure is +{area_chg:.0f}% for {region.name_en.split(' ')[0]}. The model estimates "
+                    f"a harvest price near ৳{f_price:.0f}/kg ({pct_chg:.0f}%); this is not a live quote or acreage survey. "
+                    f"Consider diversifying into {best_safe_crop.name_en if best_safe_crop else 'lower-risk crops'}."
                 ),
                 bn=(
-                    f"হুজুগে চাষের ফাঁদ! এখন বাজারদর বেশি (৳{crop.current_spot_price_bdt_kg:.0f}/কেজি) দেখে এই অঞ্চলে "
-                    f"+{area_chg:.0f}% বেশি জমিতে চাষ হচ্ছে। ফসল উঠার সময় দাম কমে ~৳{f_price:.0f}/কেজি ({pct_chg:.0f}%) "
-                    f"হওয়ার বড় ঝুঁকি আছে। ঝুঁকি কমাতে {best_safe_crop.name_bn if best_safe_crop else 'বিকল্প ফসল'} চাষ বিবেচনা করুন।"
+                    f"দৃশ্যপট সতর্কতা: ক্যাটালগের রেফারেন্স দাম ৳{crop.current_spot_price_bdt_kg:.0f}/কেজি এবং "
+                    f"{region.name_bn.split(' ')[0]} অঞ্চলে মডেল করা আবাদ-চাপ +{area_chg:.0f}%। হার্ভেস্ট দাম "
+                    f"~৳{f_price:.0f}/কেজি ({pct_chg:.0f}%) হতে পারে—এটি লাইভ দাম বা আবাদ জরিপ নয়। "
+                    f"ঝুঁকি কমাতে {best_safe_crop.name_bn if best_safe_crop else 'বিকল্প ফসল'} বিবেচনা করুন।"
                 ),
             )
         elif risk_level == "HIGH":
@@ -140,12 +142,12 @@ def build_market_radar(region_id: str, season: SeasonType) -> MarketRadarRespons
                 safer_name = BilingualText(en=best_safe_crop.name_en, bn=best_safe_crop.name_bn)
             advisory = BilingualText(
                 en=(
-                    f"Crowded sowing (+{area_chg:.0f}% area). Expect downward harvest pressure toward ৳{f_price:.0f}/kg. "
-                    f"Plant only if you have cold-storage access or lower-cost hybrid inputs."
+                    f"Modeled area-pressure scenario: +{area_chg:.0f}%. Estimated harvest price is ৳{f_price:.0f}/kg; "
+                    f"this is a catalog-based estimate, not live market data. Verify prices and acreage locally."
                 ),
                 bn=(
-                    f"অতিরিক্ত চাষ (+{area_chg:.0f}% জমি)। হার্ভেস্টের সময় দাম কমে ৳{f_price:.0f}/কেজির আশেপাশে নামতে পারে। "
-                    f"সংরক্ষণ সুবিধা না থাকলে পুরো জমিতে এই ফসল না করাই নিরাপদ।"
+                    f"মডেল করা আবাদ-চাপ +{area_chg:.0f}%। হার্ভেস্ট মূল্য ৳{f_price:.0f}/কেজি অনুমান; "
+                    f"এটি ক্যাটালগভিত্তিক, লাইভ বাজারতথ্য নয়। স্থানীয় দাম ও আবাদ যাচাই করুন।"
                 ),
             )
         elif area_chg <= -2.0:
@@ -153,20 +155,20 @@ def build_market_radar(region_id: str, season: SeasonType) -> MarketRadarRespons
             badge = "UNDER_PLANTED_OPPORTUNITY"
             advisory = BilingualText(
                 en=(
-                    f"Under-planted opportunity ({area_chg:.0f}% area shift). Lower regional supply supports "
-                    f"strong harvest prices (~৳{f_price:.0f}/kg) with minimal crash risk."
+                    f"Catalog scenario assumes an area shift of {area_chg:.0f}% and estimates harvest price near "
+                    f"৳{f_price:.0f}/kg. Verify local supply and prices; this is not a measured acreage survey."
                 ),
                 bn=(
-                    f"কম চাষ হওয়ায় দারুণ সুযোগ ({area_chg:.0f}% জমি)। বাজারে জোগান কম থাকায় ফসল উঠার সময় ভালো দাম "
-                    f"(~৳{f_price:.0f}/কেজি) পাওয়ার সম্ভাবনা খুব বেশি।"
+                    f"ক্যাটালগ দৃশ্যপটে আবাদ পরিবর্তন {area_chg:.0f}% ধরে হার্ভেস্ট দাম ~৳{f_price:.0f}/কেজি অনুমান। "
+                    f"এটি মাঠের আবাদ জরিপ নয়—স্থানীয় জোগান ও দাম যাচাই করুন।"
                 ),
             )
         else:
             opportunity_count += 1
             badge = "BALANCED_STABLE"
             advisory = BilingualText(
-                en=f"Balanced regional acreage ({area_chg:+.0f}%). Harvest price expected to remain steady near ৳{f_price:.0f}/kg.",
-                bn=f"জমির পরিমাণ ভারসাম্যপূর্ণ ({area_chg:+.0f}%)। ফসল উঠার সময় ৳{f_price:.0f}/কেজির কাছাকাছি স্থিতিশীল দাম আশা করা যায়।",
+                en=f"Catalog scenario uses {area_chg:+.0f}% regional area pressure and estimates harvest price near ৳{f_price:.0f}/kg; verify locally.",
+                bn=f"ক্যাটালগ দৃশ্যপটে আঞ্চলিক আবাদ-চাপ {area_chg:+.0f}% এবং হার্ভেস্ট মূল্য ~৳{f_price:.0f}/কেজি অনুমান; স্থানীয়ভাবে যাচাই করুন।",
             )
 
         signals.append(
