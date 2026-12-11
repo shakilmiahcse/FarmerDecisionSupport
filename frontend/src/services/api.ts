@@ -7,6 +7,7 @@ import type {
   CropAdvisorResponse,
   DecisionLogItem,
   EconomicsResponse,
+  FarmPlot,
   FarmProfileData,
   FarmProfileResponse,
   FertilizerStrategy,
@@ -17,6 +18,8 @@ import type {
   PersonalizedDashboardResponse,
   PublicOverviewResponse,
   ReverseGeocodeResponse,
+  SoilSensorCreated,
+  SoilSensorView,
   SeasonType,
   TravelOverrideInputs,
   WeatherAdvisoryResponse,
@@ -24,6 +27,10 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 const TOKEN_KEY = 'agripulse_token';
+
+export function getApiBaseUrl(): string {
+  return API_BASE || window.location.origin;
+}
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -126,6 +133,53 @@ export const api = {
 
   getMe: () => requestJson<MeResponse>('/api/v1/auth/me', undefined, true),
 
+  getFarmPlots: () => requestJson<FarmPlot[]>('/api/v1/plots', undefined, true),
+
+  createFarmPlot: (body: {
+    name: string;
+    area: number;
+    area_unit: AreaUnit;
+    location_name: string;
+  }) =>
+    requestJson<FarmPlot>(
+      '/api/v1/plots',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  setDefaultFarmPlot: (plotId: number) =>
+    requestJson<FarmPlot>(`/api/v1/plots/${plotId}/default`, { method: 'PUT' }, true),
+
+  getSoilSensors: () =>
+    requestJson<SoilSensorView[]>('/api/v1/sensors', undefined, true),
+
+  createSoilSensor: (body: {
+    plot_id: number;
+    name: string;
+    zone_name: string;
+    depth_cm: number | null;
+    dry_reference_pct: number | null;
+    wet_reference_pct: number | null;
+  }) =>
+    requestJson<SoilSensorCreated>(
+      '/api/v1/sensors',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  calibrateSoilSensor: (
+    sensorId: number,
+    body: { dry_reference_pct: number; wet_reference_pct: number }
+  ) =>
+    requestJson<SoilSensorView>(
+      `/api/v1/sensors/${sensorId}/calibration`,
+      { method: 'PUT', body: JSON.stringify(body) },
+      true
+    ),
+
+  deactivateSoilSensor: (sensorId: number) =>
+    requestJson<SoilSensorView>(`/api/v1/sensors/${sensorId}`, { method: 'DELETE' }, true),
+
   // Personalized Farmer Profile, Active Crop Follow-Up & Travel Mode
   updateFarmProfile: (body: FarmProfileData) =>
     requestJson<FarmProfileResponse>(
@@ -219,7 +273,11 @@ export const api = {
       qs.set('lat', String(params.lat));
       qs.set('lon', String(params.lon));
     }
-    return requestJson<WeatherAdvisoryResponse>(`/api/v1/weather/advisory?${qs.toString()}`);
+    return requestJson<WeatherAdvisoryResponse>(
+      `/api/v1/weather/advisory?${qs.toString()}`,
+      undefined,
+      true
+    );
   },
 
   getCropAdvisor: (body: {

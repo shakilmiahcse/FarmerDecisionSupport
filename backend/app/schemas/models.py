@@ -79,6 +79,9 @@ class WeatherAdvisoryResponse(BaseModel):
     current_humidity_pct: float
     current_wind_kmh: float
     current_soil_moisture_pct: float
+    soil_moisture_source: Literal["weather_model", "sensor"] = "weather_model"
+    soil_sensor_readings_used: int = 0
+    soil_sensor_latest_reading_at: Optional[str] = None
     rain_next_24h_mm: float
     rain_next_72h_mm: float
     irrigation: IrrigationDecision

@@ -10,6 +10,7 @@ from app.db.database import (
     add_decision_log,
     advance_active_crop_days,
     get_active_crop,
+    get_fresh_soil_sensor_moisture,
     get_farm_profile,
     list_decision_logs,
     start_active_crop,
@@ -381,6 +382,7 @@ async def get_personalized_dashboard(
         lat=eff_lat,
         lon=eff_lon,
     )
+    sensor_moisture = None if is_travel else get_fresh_soil_sensor_moisture(current_user["id"])
     weather = build_weather_advisory(
         region_id=eff_region_id,
         crop_id=eff_crop_id,
@@ -389,6 +391,9 @@ async def get_personalized_dashboard(
         live_connected=live_ok,
         data_source=source,
         hourly=hourly,
+        sensor_moisture_pct=sensor_moisture["moisture_pct"] if sensor_moisture else None,
+        sensor_readings_used=sensor_moisture["reading_count"] if sensor_moisture else 0,
+        sensor_latest_reading_at=sensor_moisture["latest_reading_at"] if sensor_moisture else None,
     )
 
     advisor = generate_crop_recommendations(

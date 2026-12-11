@@ -14,6 +14,7 @@ AgriPulse brings plot context, weather forecasts, crop suitability, market-risk 
 | Farm workspace | Saves a farm profile, soil inputs, area, labor wage, budget, and selected crop in SQLite. |
 | Crop advisor | Ranks a 104-crop catalog using agronomic fit, yield estimates, modeled market risk, and risk-adjusted economics. |
 | Weather and irrigation | Uses a 72-hour Open-Meteo forecast for rain, wind, ET₀, and a generic 3–9 cm soil-moisture index; includes irrigation, spray-window, and pest-weather guidance. Offline and demo scenarios are labeled separately from API forecasts. |
+| Soil sensors | Registers multiple HTTPS-connected soil probes to saved plots and named zones, displays incoming readings, supports per-probe dry/field-capacity calibration, and uses fresh calibrated readings for the selected plot's irrigation advice. |
 | Market radar | Explores catalog-based harvest-price and oversupply scenarios. The inputs are illustrative and are not current quotations or measured acreage. |
 | Cost and profit lab | Compares chemical, organic, and integrated strategies; estimates cost breakdowns, break-even price, ROI, and a downside-price scenario. |
 | Crop follow-up | Tracks crop stages, care tasks, decision logs, and estimated savings. |
@@ -26,6 +27,7 @@ AgriPulse brings plot context, weather forecasts, crop suitability, market-risk 
 - FastAPI endpoints with Pydantic request/response schemas.
 - Reproducible local model training with fixed random seeds and persisted Joblib artifacts.
 - A forecast client with location-aware caching and an explicit climatology fallback.
+- API-key-authenticated IoT ingestion for multiple farm-zone soil sensors, with one-time secret display and bounded reading retention.
 - Separated service modules for weather decisions, crop advice, market scenarios, economics, and crop follow-up.
 - Bilingual UI and domain copy for farmer-facing workflows.
 - Backend tests covering API workflows, weather parsing, cache precision, and irrigation thresholds.
@@ -41,7 +43,9 @@ flowchart LR
     WX["Open-Meteo<br/>72-hour forecast"]
     ENG["Domain services<br/>Weather · Economics · Follow-up"]
 
+    SENSOR["HTTPS sensor / gateway"]
     UI <--> API
+    SENSOR -->|"X-Sensor-Key · moisture_pct"| API
     API <--> DB
     API --> ML
     API --> WX
@@ -133,11 +137,26 @@ The backend image trains the local ML artifacts during its build.
 | `GET` | `/api/v1/location/season` | Season estimate for coordinates |
 | `POST` | `/api/v1/auth/register` · `/api/v1/auth/login` | Account registration and sign-in |
 | `GET` · `PUT` | `/api/v1/profile/dashboard` · `/api/v1/profile/farm` | Personalized dashboard and saved farm profile |
+| `GET` · `POST` | `/api/v1/plots` | List a farmer's saved plots or register a new plot |
+| `PUT` | `/api/v1/plots/{plot_id}/default` | Choose which saved plot drives farm-location irrigation advice |
+| `GET` · `POST` | `/api/v1/sensors` | List or register the signed-in farmer's soil sensors |
+| `PUT` · `DELETE` | `/api/v1/sensors/{sensor_id}/calibration` · `/api/v1/sensors/{sensor_id}` | Calibrate or deactivate a farmer-owned sensor |
+| `POST` | `/api/v1/iot/soil-sensors/{device_uid}/readings` | Ingest a device reading using its `X-Sensor-Key` |
 | `GET` | `/api/v1/weather/advisory` | Forecast-driven irrigation, spray, and pest-weather guidance |
 | `POST` | `/api/v1/decisions/crop-advisor` | Crop ranking and plot-level yield/economic estimates |
 | `GET` | `/api/v1/market/oversupply` | Catalog-based market scenario radar |
 | `POST` | `/api/v1/decisions/economics` | Cost, profit, ROI, and price-stress simulation |
 | `GET` | `/api/v1/ml/model-card` | Model metadata and evaluation metrics |
+
+### Soil sensor setup
+
+1. In the signed-in farm workspace, save a plot under **Soil Sensors** if it is not already listed. Add each sensor from the sensor modal by searching for and selecting its plot, then entering the sensor's installation zone. Existing sensors and zones are shown before registration. Completed farm profiles are migrated to a default plot, and legacy sensors are assigned to it.
+2. Save the API key shown after registration. The key is displayed once and stored only as a hash.
+3. Connect a sensor or gateway to the displayed HTTPS endpoint. Send JSON such as `{"moisture_pct": 28.4}` with `X-Sensor-Key: <device-key>`. A sample request is provided in the UI.
+4. Configure each probe with measured raw readings for dry soil and field capacity. The app maps that device-specific range to a 0–100 calibrated moisture index; do not use air or water readings as soil calibration.
+5. The UI polls readings every 15 seconds. A reading older than 30 minutes is stale. Only fresh, calibrated readings on the plot selected for irrigation advice affect the saved home-farm decision; the driest calibrated reading on that plot is used. Home sensors are deliberately excluded in Travel Mode so they cannot influence advice for another location.
+
+Use an HTTPS-reachable deployment for real devices; a `localhost` endpoint is only reachable from the machine running the app. Follow the probe manufacturer's installation guidance and verify the field before acting on irrigation advice. This feature provides decision support and does not switch pumps or valves.
 
 ## Tests and build
 
@@ -175,5 +194,5 @@ frontend/
 - The agronomic catalog and training labels are generated from configured crop profiles; local field-trial data is not included.
 - Market prices, storage fill, and regional area changes are illustrative catalog inputs. No live commodity-price source is connected.
 - Currency conversions are fixed indicative values, not live exchange rates.
-- Open-Meteo provides forecasts, not farm-gate observations. The soil-moisture value is a generic index and is not soil-specific field capacity.
+- Open-Meteo provides forecasts, not farm-gate observations. Without a fresh calibrated sensor, soil moisture remains a generic 3–9 cm modeled index. Sensor calibration depends on the probe and soil; it does not replace agronomic field checks.
 - Validate the models on time- and location-separated real observations before using them for operational decisions.

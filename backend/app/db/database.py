@@ -47,6 +47,57 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) 
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
 
+def _ensure_default_farm_plot(
+    conn: sqlite3.Connection, user_id: int, now: str
+) -> Optional[int]:
+    profile = conn.execute(
+        "SELECT * FROM farm_profiles WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    if profile is None:
+        return None
+    has_sensors = conn.execute(
+        "SELECT 1 FROM soil_sensors WHERE user_id = ? LIMIT 1", (user_id,)
+    ).fetchone()
+    if not profile["onboarding_completed"] and not has_sensors:
+        return None
+
+    default_plot = conn.execute(
+        "SELECT id FROM farm_plots WHERE user_id = ? AND is_default = 1", (user_id,)
+    ).fetchone()
+    if default_plot:
+        plot_id = int(default_plot["id"])
+    else:
+        same_name_plot = conn.execute(
+            "SELECT id FROM farm_plots WHERE user_id = ? AND name = ?",
+            (user_id, profile["farm_name"]),
+        ).fetchone()
+        if same_name_plot:
+            plot_id = int(same_name_plot["id"])
+            conn.execute("UPDATE farm_plots SET is_default = 1 WHERE id = ?", (plot_id,))
+        else:
+            plot_cursor = conn.execute(
+                """
+                INSERT INTO farm_plots (
+                    user_id, name, area, area_unit, location_name, is_default, created_at
+                ) VALUES (?, ?, ?, ?, ?, 1, ?)
+                """,
+                (
+                    user_id,
+                    profile["farm_name"],
+                    profile["land_area"],
+                    profile["area_unit"],
+                    profile["location_name"],
+                    now,
+                ),
+            )
+            plot_id = int(plot_cursor.lastrowid)
+    conn.execute(
+        "UPDATE soil_sensors SET plot_id = ? WHERE user_id = ? AND plot_id IS NULL",
+        (plot_id, user_id),
+    )
+    return plot_id
+
+
 def _ensure_demo_decision_history(
     conn: sqlite3.Connection,
     user_id: int,
@@ -162,6 +213,50 @@ def init_db() -> None:
                 created_at TEXT NOT NULL,
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS farm_plots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                name TEXT NOT NULL COLLATE NOCASE,
+                area REAL NOT NULL,
+                area_unit TEXT NOT NULL,
+                location_name TEXT NOT NULL DEFAULT '',
+                is_default INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                UNIQUE (user_id, name)
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_farm_plots_one_default
+                ON farm_plots(user_id) WHERE is_default = 1;
+
+            CREATE TABLE IF NOT EXISTS soil_sensors (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                device_uid TEXT NOT NULL UNIQUE,
+                user_id INTEGER NOT NULL,
+                plot_id INTEGER,
+                api_key_hash TEXT NOT NULL,
+                name TEXT NOT NULL,
+                zone_name TEXT NOT NULL,
+                depth_cm REAL,
+                dry_reference_pct REAL,
+                wet_reference_pct REAL,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (plot_id) REFERENCES farm_plots(id) ON DELETE SET NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS soil_sensor_readings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sensor_id INTEGER NOT NULL,
+                moisture_pct REAL NOT NULL,
+                received_at TEXT NOT NULL,
+                FOREIGN KEY (sensor_id) REFERENCES soil_sensors(id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_soil_sensor_readings_sensor_time
+                ON soil_sensor_readings(sensor_id, received_at DESC, id DESC);
             """
         )
 
@@ -169,6 +264,7 @@ def init_db() -> None:
         _ensure_column(conn, "farm_profiles", "location_name", "TEXT NOT NULL DEFAULT 'Bogura, Bangladesh'")
         _ensure_column(conn, "farm_profiles", "home_lat", "REAL NOT NULL DEFAULT 24.8465")
         _ensure_column(conn, "farm_profiles", "home_lon", "REAL NOT NULL DEFAULT 89.3773")
+        _ensure_column(conn, "soil_sensors", "plot_id", "INTEGER")
 
         now_dt = datetime.now(timezone.utc)
         now = now_dt.isoformat()
@@ -334,6 +430,9 @@ def init_db() -> None:
                 (uid, *seed_log, now),
             )
             _ensure_demo_decision_history(conn, uid, profile["region_id"], now_dt)
+        profiles = conn.execute("SELECT user_id FROM farm_profiles").fetchall()
+        for profile in profiles:
+            _ensure_default_farm_plot(conn, int(profile["user_id"]), now)
         conn.commit()
 
 
@@ -559,3 +658,278 @@ def add_decision_log(
         conn.commit()
         row = conn.execute("SELECT * FROM decision_logs WHERE id = ?", (cur.lastrowid,)).fetchone()
         return dict(row)
+
+
+def list_farm_plots(user_id: int) -> List[Dict[str, Any]]:
+    now = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        _ensure_default_farm_plot(conn, user_id, now)
+        rows = conn.execute(
+            """
+            SELECT p.id, p.name, p.area, p.area_unit, p.location_name, p.is_default,
+                   p.created_at, COUNT(s.id) AS sensor_count
+            FROM farm_plots p
+            LEFT JOIN soil_sensors s ON s.plot_id = p.id AND s.is_active = 1
+            WHERE p.user_id = ?
+            GROUP BY p.id
+            ORDER BY p.is_default DESC, p.name COLLATE NOCASE, p.id
+            """,
+            (user_id,),
+        ).fetchall()
+        return [
+            {**dict(row), "is_default": bool(row["is_default"])}
+            for row in rows
+        ]
+
+
+def create_farm_plot(
+    user_id: int,
+    name: str,
+    area: float,
+    area_unit: str,
+    location_name: str,
+) -> Dict[str, Any]:
+    now = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        has_default = conn.execute(
+            "SELECT 1 FROM farm_plots WHERE user_id = ? AND is_default = 1",
+            (user_id,),
+        ).fetchone()
+        cursor = conn.execute(
+            """
+            INSERT INTO farm_plots (
+                user_id, name, area, area_unit, location_name, is_default, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                user_id,
+                name.strip(),
+                area,
+                area_unit,
+                location_name.strip(),
+                0 if has_default else 1,
+                now,
+            ),
+        )
+        conn.commit()
+        plot = conn.execute(
+            """
+            SELECT id, name, area, area_unit, location_name, is_default, created_at, 0 AS sensor_count
+            FROM farm_plots WHERE id = ? AND user_id = ?
+            """,
+            (cursor.lastrowid, user_id),
+        ).fetchone()
+        return {**dict(plot), "is_default": bool(plot["is_default"])}
+
+
+def set_default_farm_plot(user_id: int, plot_id: int) -> Optional[Dict[str, Any]]:
+    with get_connection() as conn:
+        plot = conn.execute(
+            "SELECT id FROM farm_plots WHERE id = ? AND user_id = ?",
+            (plot_id, user_id),
+        ).fetchone()
+        if plot is None:
+            return None
+        conn.execute("UPDATE farm_plots SET is_default = 0 WHERE user_id = ?", (user_id,))
+        conn.execute("UPDATE farm_plots SET is_default = 1 WHERE id = ?", (plot_id,))
+        conn.commit()
+        result = conn.execute(
+            """
+            SELECT id, name, area, area_unit, location_name, is_default, created_at,
+                   (SELECT COUNT(*) FROM soil_sensors s WHERE s.plot_id = farm_plots.id AND s.is_active = 1)
+                       AS sensor_count
+            FROM farm_plots WHERE id = ? AND user_id = ?
+            """,
+            (plot_id, user_id),
+        ).fetchone()
+        return {**dict(result), "is_default": bool(result["is_default"])}
+
+
+def create_soil_sensor(
+    user_id: int,
+    plot_id: int,
+    name: str,
+    zone_name: str,
+    depth_cm: Optional[float],
+    dry_reference_pct: Optional[float],
+    wet_reference_pct: Optional[float],
+) -> Optional[Dict[str, Any]]:
+    device_uid = secrets.token_urlsafe(18)
+    api_key = secrets.token_urlsafe(32)
+    now = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        plot = conn.execute(
+            "SELECT id FROM farm_plots WHERE id = ? AND user_id = ?",
+            (plot_id, user_id),
+        ).fetchone()
+        if plot is None:
+            return None
+        cur = conn.execute(
+            """
+            INSERT INTO soil_sensors (
+                device_uid, user_id, plot_id, api_key_hash, name, zone_name, depth_cm,
+                dry_reference_pct, wet_reference_pct, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                device_uid,
+                user_id,
+                plot_id,
+                hashlib.sha256(api_key.encode("utf-8")).hexdigest(),
+                name.strip(),
+                zone_name.strip(),
+                depth_cm,
+                dry_reference_pct,
+                wet_reference_pct,
+                now,
+            ),
+        )
+        conn.commit()
+        sensor_id = int(cur.lastrowid)
+    sensor = next(item for item in list_soil_sensors(user_id) if item["id"] == sensor_id)
+    return {**sensor, "api_key": api_key}
+
+
+def list_soil_sensors(user_id: int) -> List[Dict[str, Any]]:
+    now = datetime.now(timezone.utc)
+    fresh_after = now - timedelta(minutes=30)
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT s.id, s.device_uid, s.plot_id, p.name AS plot_name,
+                   p.area AS plot_area, p.area_unit AS plot_area_unit,
+                   s.name, s.zone_name, s.depth_cm,
+                   s.dry_reference_pct, s.wet_reference_pct, s.is_active, s.created_at,
+                   r.moisture_pct AS latest_moisture_pct,
+                   r.received_at AS latest_reading_at
+            FROM soil_sensors s
+            LEFT JOIN farm_plots p ON p.id = s.plot_id
+            LEFT JOIN soil_sensor_readings r ON r.id = (
+                SELECT sr.id
+                FROM soil_sensor_readings sr
+                WHERE sr.sensor_id = s.id
+                ORDER BY sr.received_at DESC, sr.id DESC
+                LIMIT 1
+            )
+            WHERE s.user_id = ?
+            ORDER BY s.created_at DESC, s.id DESC
+            """,
+            (user_id,),
+        ).fetchall()
+
+    sensors: List[Dict[str, Any]] = []
+    for row in rows:
+        sensor = dict(row)
+        sensor["is_active"] = bool(sensor["is_active"])
+        reading_at = sensor["latest_reading_at"]
+        sensor["reading_is_fresh"] = bool(
+            sensor["is_active"]
+            and reading_at
+            and fresh_after <= datetime.fromisoformat(reading_at) <= now
+        )
+        dry = sensor["dry_reference_pct"]
+        wet = sensor["wet_reference_pct"]
+        raw_moisture = sensor["latest_moisture_pct"]
+        sensor["calibrated_moisture_pct"] = None
+        if dry is not None and wet is not None and raw_moisture is not None:
+            normalized = (float(raw_moisture) - float(dry)) / (float(wet) - float(dry)) * 100.0
+            sensor["calibrated_moisture_pct"] = round(min(100.0, max(0.0, normalized)), 1)
+        sensors.append(sensor)
+    return sensors
+
+
+def update_soil_sensor_calibration(
+    user_id: int,
+    sensor_id: int,
+    dry_reference_pct: float,
+    wet_reference_pct: float,
+) -> Optional[Dict[str, Any]]:
+    with get_connection() as conn:
+        result = conn.execute(
+            """
+            UPDATE soil_sensors
+            SET dry_reference_pct = ?, wet_reference_pct = ?
+            WHERE id = ? AND user_id = ? AND is_active = 1
+            """,
+            (dry_reference_pct, wet_reference_pct, sensor_id, user_id),
+        )
+        conn.commit()
+        if result.rowcount == 0:
+            return None
+    return next(
+        (item for item in list_soil_sensors(user_id) if item["id"] == sensor_id),
+        None,
+    )
+
+
+def deactivate_soil_sensor(user_id: int, sensor_id: int) -> bool:
+    with get_connection() as conn:
+        result = conn.execute(
+            "UPDATE soil_sensors SET is_active = 0 WHERE id = ? AND user_id = ? AND is_active = 1",
+            (sensor_id, user_id),
+        )
+        conn.commit()
+        return result.rowcount > 0
+
+
+def record_soil_sensor_reading(
+    device_uid: str,
+    api_key: str,
+    moisture_pct: float,
+) -> Optional[str]:
+    provided_hash = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+    received_at = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        sensor = conn.execute(
+            "SELECT id, api_key_hash FROM soil_sensors WHERE device_uid = ? AND is_active = 1",
+            (device_uid,),
+        ).fetchone()
+        if sensor is None or not hmac.compare_digest(provided_hash, sensor["api_key_hash"]):
+            return None
+        conn.execute(
+            """
+            INSERT INTO soil_sensor_readings (sensor_id, moisture_pct, received_at)
+            VALUES (?, ?, ?)
+            """,
+            (sensor["id"], moisture_pct, received_at),
+        )
+        conn.execute(
+            """
+            DELETE FROM soil_sensor_readings
+            WHERE sensor_id = ?
+              AND id NOT IN (
+                  SELECT id FROM soil_sensor_readings
+                  WHERE sensor_id = ?
+                  ORDER BY id DESC
+                  LIMIT 2000
+              )
+            """,
+            (sensor["id"], sensor["id"]),
+        )
+        conn.commit()
+    return received_at
+
+
+def get_fresh_soil_sensor_moisture(user_id: int) -> Optional[Dict[str, Any]]:
+    plots = list_farm_plots(user_id)
+    default_plot = next((plot for plot in plots if plot["is_default"]), None)
+    if default_plot is None:
+        return None
+    calibrated_readings = [
+        sensor
+        for sensor in list_soil_sensors(user_id)
+        if sensor["plot_id"] == default_plot["id"]
+        and sensor["is_active"]
+        and sensor["reading_is_fresh"]
+        and sensor["calibrated_moisture_pct"] is not None
+    ]
+    if not calibrated_readings:
+        return None
+
+    # Use the driest calibrated sensor so a dry area is not hidden by wetter readings elsewhere.
+    driest = min(calibrated_readings, key=lambda sensor: sensor["calibrated_moisture_pct"])
+    return {
+        "moisture_pct": driest["calibrated_moisture_pct"],
+        "reading_count": len(calibrated_readings),
+        "latest_reading_at": max(sensor["latest_reading_at"] for sensor in calibrated_readings),
+    }

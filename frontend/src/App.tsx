@@ -41,6 +41,7 @@ import { CropAdvisorPanel } from './components/CropAdvisorPanel';
 import { MarketOversupplyPanel } from './components/MarketOversupplyPanel';
 import { CostProfitSimulator } from './components/CostProfitSimulator';
 import { ModelCardDrawer } from './components/ModelCardDrawer';
+import { SoilSensorPanel } from './components/SoilSensorPanel';
 import type { SelectedLocation } from './components/SmartLocationPicker';
 import type {
   ActiveCropFollowUp,
@@ -70,6 +71,7 @@ type WorkspacePage =
   | 'followup'
   | 'advisor'
   | 'weather'
+  | 'sensors'
   | 'market'
   | 'economics'
   | 'farm';
@@ -193,6 +195,7 @@ export default function App() {
     },
     [syncProfileIntoWorkspace]
   );
+  const isAuthenticated = Boolean(user);
 
   // Initial load: catalog, model card, auto-season, and session restore (runs ONCE on mount)
   const bootstrappedRef = useRef(false);
@@ -248,6 +251,16 @@ export default function App() {
       })
       .catch(() => {});
   }, [user, showPublicSite, publicLoc]);
+
+  useEffect(() => {
+    if (!isAuthenticated || page !== 'sensors') return;
+    const refreshDecision = () => {
+      void loadPersonalizedDashboard(simulateRain, travelOverride);
+    };
+    refreshDecision();
+    const timer = window.setInterval(refreshDecision, 60_000);
+    return () => window.clearInterval(timer);
+  }, [isAuthenticated, page, loadPersonalizedDashboard, simulateRain, travelOverride]);
 
   // Reactive what-if updates on dedicated sub-pages
   useEffect(() => {
@@ -615,6 +628,7 @@ export default function App() {
     { id: 'followup', icon: Sprout, bn: 'আমার ফসল ও পরিচর্যা', en: 'Active Crop Follow-Up' },
     { id: 'advisor', icon: BrainCircuit, bn: 'নতুন ফসল পরামর্শ', en: 'Crop Advisor (ML)' },
     { id: 'weather', icon: CloudRain, bn: 'আবহাওয়া ও সেচ', en: 'Weather & Irrigation' },
+    { id: 'sensors', icon: Droplets, bn: 'মাটির সেন্সর', en: 'Soil Sensors' },
     { id: 'market', icon: TrendingDown, bn: 'বাজার ঝুঁকি রাডার', en: 'Market Crash Radar' },
     { id: 'economics', icon: BarChart3, bn: 'খরচ ও লাভ ল্যাব', en: 'Cost & Profit Lab' },
     { id: 'farm', icon: ClipboardList, bn: 'আমার খামার ও লগ', en: 'My Farm & Logs' },
@@ -926,7 +940,9 @@ export default function App() {
                 <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500">
-                      {lang === 'bn' ? 'মাটির রস সূচক' : 'Soil Moisture Index'}
+                      {weatherData?.soil_moisture_source === 'sensor'
+                        ? lang === 'bn' ? 'লাইভ সেন্সর · মাটির রস' : 'LIVE SENSOR · SOIL MOISTURE'
+                        : lang === 'bn' ? 'মাটির রস সূচক' : 'Soil Moisture Index'}
                     </span>
                     <Droplets className="h-4 w-4 text-sky-600" />
                   </div>
@@ -938,6 +954,13 @@ export default function App() {
                       {weatherData ? `${weatherData.rain_next_24h_mm} mm / 24h` : 'SYNCING'}
                     </span>
                   </div>
+                  {weatherData?.soil_moisture_source === 'sensor' && (
+                    <p className="mt-1 text-[10px] font-medium text-emerald-700">
+                      {lang === 'bn'
+                        ? `${weatherData.soil_sensor_readings_used ?? 0}টি ক্যালিব্রেটেড সেন্সর · সবচেয়ে শুকনো জোন`
+                        : `${weatherData.soil_sensor_readings_used ?? 0} calibrated sensor(s) · driest zone`}
+                    </p>
+                  )}
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
                     <div
                       className="h-full rounded-full bg-sky-500"
@@ -1228,6 +1251,20 @@ export default function App() {
             />
           )}
 
+          {page === 'sensors' && (
+            <SoilSensorPanel
+              lang={lang}
+              isTravelMode={isTravelMode}
+              defaultLocationName={farmProfile?.location_name ?? ''}
+              readingsUsedInAdvice={
+                weatherData?.soil_moisture_source === 'sensor'
+                  ? weatherData.soil_sensor_readings_used ?? 0
+                  : 0
+              }
+              onRefreshDecision={() => loadPersonalizedDashboard(simulateRain, travelOverride)}
+            />
+          )}
+
           {/* PAGE 6: COST & PROFIT LAB */}
           {page === 'economics' && (
             <CostProfitSimulator
@@ -1250,7 +1287,7 @@ export default function App() {
             />
           )}
 
-          {/* PAGE 7: MY FARM & COMPLETE ACTIVITY LOG */}
+          {/* PAGE 8: MY FARM & COMPLETE ACTIVITY LOG */}
           {page === 'farm' && farmProfile && (
             <MyFarmAndLogsPanel
               lang={lang}

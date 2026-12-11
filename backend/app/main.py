@@ -6,7 +6,16 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, decisions, location, market_and_meta, profile, weather
+from app.api.routes import (
+    auth,
+    decisions,
+    farm_plots,
+    location,
+    market_and_meta,
+    profile,
+    soil_sensors,
+    weather,
+)
 from app.db.database import init_db
 from app.ml.inference import ml_engine
 
@@ -42,7 +51,10 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(location.router)
 app.include_router(profile.router)
+app.include_router(farm_plots.router)
 app.include_router(weather.router)
+app.include_router(soil_sensors.management_router)
+app.include_router(soil_sensors.iot_router)
 app.include_router(decisions.router)
 app.include_router(market_and_meta.router)
 

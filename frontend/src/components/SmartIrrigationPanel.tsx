@@ -192,7 +192,11 @@ export const SmartIrrigationPanel: React.FC<Props> = ({
               : 'Index is low'}
           </div>
           <div className="mt-1 text-[10px] leading-relaxed text-slate-400">
-            {lang === 'bn'
+            {data.soil_moisture_source === 'sensor'
+              ? lang === 'bn'
+                ? `*${data.soil_sensor_readings_used ?? 0}টি fresh ক্যালিব্রেটেড সেন্সর; সবচেয়ে শুকনো রিডিং ব্যবহৃত`
+                : `*Driest of ${data.soil_sensor_readings_used ?? 0} fresh calibrated sensor(s)`
+              : lang === 'bn'
               ? '*৩–৯ সেমি স্তরের মডেলভিত্তিক সূচক; মাটি-নির্দিষ্ট পরিমাপ নয়'
               : '*Modeled 3–9 cm layer index; not a soil-specific measurement'}
           </div>

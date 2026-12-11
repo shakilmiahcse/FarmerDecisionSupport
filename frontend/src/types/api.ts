@@ -99,6 +99,9 @@ export interface WeatherAdvisoryResponse {
   current_humidity_pct: number;
   current_wind_kmh: number;
   current_soil_moisture_pct: number;
+  soil_moisture_source?: 'weather_model' | 'sensor';
+  soil_sensor_readings_used?: number;
+  soil_sensor_latest_reading_at?: string | null;
   rain_next_24h_mm: number;
   rain_next_72h_mm: number;
   irrigation: IrrigationDecision;
@@ -288,6 +291,39 @@ export interface UserPublic {
   identifier: string;
   preferred_lang: string;
   created_at: string;
+}
+
+export interface SoilSensorView {
+  id: number;
+  device_uid: string;
+  plot_id: number;
+  plot_name: string;
+  name: string;
+  zone_name: string;
+  depth_cm: number | null;
+  dry_reference_pct: number | null;
+  wet_reference_pct: number | null;
+  is_active: boolean;
+  created_at: string;
+  latest_moisture_pct: number | null;
+  latest_reading_at: string | null;
+  reading_is_fresh: boolean;
+  calibrated_moisture_pct: number | null;
+}
+
+export interface SoilSensorCreated extends SoilSensorView {
+  api_key: string;
+}
+
+export interface FarmPlot {
+  id: number;
+  name: string;
+  area: number;
+  area_unit: AreaUnit;
+  location_name: string;
+  is_default: boolean;
+  created_at: string;
+  sensor_count: number;
 }
 
 export interface FarmProfileData {

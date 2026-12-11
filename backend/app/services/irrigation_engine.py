@@ -38,12 +38,18 @@ def build_weather_advisory(
     live_connected: bool,
     data_source: str,
     hourly: List[HourlyForecastPoint],
+    sensor_moisture_pct: Optional[float] = None,
+    sensor_readings_used: int = 0,
+    sensor_latest_reading_at: Optional[str] = None,
 ) -> WeatherAdvisoryResponse:
     region = REGIONS.get(region_id, REGIONS["bogura"])
     crop = CROP_CATALOG.get(crop_id, CROP_CATALOG["potato"])
     area_ha = area_to_hectares(land_area, area_unit)
 
     now_pt = hourly[0]
+    if sensor_moisture_pct is not None:
+        now_pt = now_pt.model_copy(update={"soil_moisture_pct": sensor_moisture_pct})
+        hourly = [now_pt, *hourly[1:]]
     next_24 = hourly[:24]
     next_48 = hourly[:48]
     next_72 = hourly[:72]
@@ -65,6 +71,26 @@ def build_weather_advisory(
 
     single_irrigation_cost_bdt = round(crop.irrigation_cost_per_event_bdt_ha * area_ha, 0)
     soil_m = now_pt.soil_moisture_pct
+    soil_source_en = (
+        "the calibrated sensor moisture index"
+        if sensor_moisture_pct is not None
+        else "the estimated soil-moisture index"
+    )
+    soil_source_bn = (
+        "ক্যালিব্রেটেড সেন্সর আর্দ্রতা সূচক"
+        if sensor_moisture_pct is not None
+        else "মডেলভিত্তিক মাটির রস সূচক"
+    )
+    soil_quality_note_en = (
+        "Sensor normalization depends on the configured dry and field-capacity references; verify the field before irrigating."
+        if sensor_moisture_pct is not None
+        else "This generic index is not a soil-specific measurement."
+    )
+    soil_quality_note_bn = (
+        "সেন্সরের ক্যালিব্রেশন নির্ধারিত শুকনো ও field-capacity রেফারেন্সের ওপর নির্ভরশীল; সেচের আগে জমি যাচাই করুন।"
+        if sensor_moisture_pct is not None
+        else "এটি মাটি-নির্দিষ্ট পরিমাপ নয়।"
+    )
 
     # --- 1. Smart Irrigation Decision (Strict >80% Rain Probability Hold Policy) ---
     # Only prohibit irrigation when rain confidence exceeds 80%; otherwise never block needed water.
@@ -128,17 +154,17 @@ def build_weather_advisory(
             ),
             explanation=BilingualText(
                 en=(
-                    f"Estimated soil-moisture index is {soil_m:.0f}%. Since rain confidence ({max_prob_48h:.0f}%) is below 80%, "
+                    f"{soil_source_en.capitalize()} is {soil_m:.0f}%. Since rain confidence ({max_prob_48h:.0f}%) is below 80%, "
                     f"do not skip irrigation completely—apply measured light water early morning or late afternoon."
                     if moderate_rain_note
-                    else f"Estimated soil-moisture index is {soil_m:.0f}% with {et0_48h:.1f} mm evapotranspiration forecast. "
+                    else f"{soil_source_en.capitalize()} is {soil_m:.0f}% with {et0_48h:.1f} mm evapotranspiration forecast. "
                     f"Irrigate early morning (5:30–8:30 AM) or late afternoon to cut evaporation loss by 22%."
                 ),
                 bn=(
-                    f"মাটির আর্দ্রতা কমে {soil_m:.0f}% হয়েছে। বৃষ্টির সম্ভাবনা ({max_prob_48h:.0f}%) ৮০%-এর নিচে থাকায় "
+                    f"{soil_source_bn} কমে {soil_m:.0f}% হয়েছে। বৃষ্টির সম্ভাবনা ({max_prob_48h:.0f}%) ৮০%-এর নিচে থাকায় "
                     f"পুরোপুরি সেচ বন্ধ না রেখে সকালে বা বিকেলে হালকা সেচ দিন।"
                     if moderate_rain_note
-                    else f"মাটির আর্দ্রতা কমে {soil_m:.0f}% হয়েছে এবং আগামী ৪৮ ঘণ্টায় বৃষ্টির সম্ভাবনা কম। "
+                    else f"{soil_source_bn} কমে {soil_m:.0f}% হয়েছে এবং আগামী ৪৮ ঘণ্টায় বৃষ্টির সম্ভাবনা কম। "
                     f"খুব সকালে (৫:৩০–৮:৩০) বা বিকেলে সেচ দিলে বাষ্পীভবন ২২% কমবে।"
                 ),
             ),
@@ -169,13 +195,13 @@ def build_weather_advisory(
             ),
             explanation=BilingualText(
                 en=(
-                    f"The estimated soil-moisture index is {soil_m:.0f}%, above this advisory's threshold. "
-                    f"This generic index is not a soil-specific measurement; skipping one irrigation is estimated to save "
+                    f"{soil_source_en.capitalize()} is {soil_m:.0f}%, above this advisory's threshold. "
+                    f"{soil_quality_note_en} Skipping one irrigation is estimated to save "
                     f"৳{single_irrigation_cost_bdt:,.0f}."
                 ),
                 bn=(
-                    f"মডেলভিত্তিক মাটির রস সূচক {soil_m:.0f}%, যা এই পরামর্শের সীমার ওপরে। "
-                    f"এটি মাটি-নির্দিষ্ট পরিমাপ নয়; আজ একবার সেচ না দিলে আনুমানিক ৳{single_irrigation_cost_bdt:,.0f} সাশ্রয় হতে পারে।"
+                    f"{soil_source_bn} {soil_m:.0f}%, যা এই পরামর্শের সীমার ওপরে। "
+                    f"{soil_quality_note_bn} আজ একবার সেচ না দিলে আনুমানিক ৳{single_irrigation_cost_bdt:,.0f} সাশ্রয় হতে পারে।"
                 ),
             ),
             action_steps=[
@@ -340,6 +366,9 @@ def build_weather_advisory(
         current_humidity_pct=now_pt.humidity_pct,
         current_wind_kmh=now_pt.wind_kmh,
         current_soil_moisture_pct=now_pt.soil_moisture_pct,
+        soil_moisture_source="sensor" if sensor_moisture_pct is not None else "weather_model",
+        soil_sensor_readings_used=sensor_readings_used if sensor_moisture_pct is not None else 0,
+        soil_sensor_latest_reading_at=sensor_latest_reading_at if sensor_moisture_pct is not None else None,
         rain_next_24h_mm=rain_24h,
         rain_next_72h_mm=rain_72h,
         irrigation=irrigation,

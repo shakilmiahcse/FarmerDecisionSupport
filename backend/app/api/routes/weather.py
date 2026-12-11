@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
+from app.db.database import get_farm_profile, get_fresh_soil_sensor_moisture
 from app.schemas.models import AreaUnit, WeatherAdvisoryResponse
+from app.services.auth_service import get_optional_current_user
 from app.services.irrigation_engine import build_weather_advisory
+from app.services.location_service import haversine_km
 from app.services.weather_service import fetch_72h_forecast
 
 router = APIRouter(prefix="/api/v1/weather", tags=["Weather & Smart Irrigation"])
@@ -23,10 +26,16 @@ async def get_weather_advisory(
     ),
     lat: float | None = Query(None),
     lon: float | None = Query(None),
+    current_user: dict | None = Depends(get_optional_current_user),
 ) -> WeatherAdvisoryResponse:
     live_ok, source, hourly = await fetch_72h_forecast(
         region_id=region_id, simulate_rain=simulate_rain, lat=lat, lon=lon
     )
+    sensor_moisture = None
+    if current_user and lat is not None and lon is not None:
+        farm = get_farm_profile(current_user["id"])
+        if farm and haversine_km(farm["home_lat"], farm["home_lon"], lat, lon) < 2.0:
+            sensor_moisture = get_fresh_soil_sensor_moisture(current_user["id"])
     return build_weather_advisory(
         region_id=region_id,
         crop_id=crop_id,
@@ -35,4 +44,7 @@ async def get_weather_advisory(
         live_connected=live_ok,
         data_source=source,
         hourly=hourly,
+        sensor_moisture_pct=sensor_moisture["moisture_pct"] if sensor_moisture else None,
+        sensor_readings_used=sensor_moisture["reading_count"] if sensor_moisture else 0,
+        sensor_latest_reading_at=sensor_moisture["latest_reading_at"] if sensor_moisture else None,
     )
