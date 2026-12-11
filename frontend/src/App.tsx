@@ -12,6 +12,7 @@ import {
   Compass,
   Droplets,
   Globe,
+  Home,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -77,6 +78,7 @@ export default function App() {
   const [lang, setLang] = useState<Lang>('bn');
   const [authView, setAuthView] = useState<'none' | 'login' | 'register'>('none');
   const [page, setPage] = useState<WorkspacePage>('overview');
+  const [showPublicSite, setShowPublicSite] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Modals
@@ -237,7 +239,7 @@ export default function App() {
 
   // Public overview fetch
   useEffect(() => {
-    if (user) return;
+    if (user && !showPublicSite) return;
     api
       .getPublicOverview({ lat: publicLoc.lat, lon: publicLoc.lon, region_id: publicLoc.region_id })
       .then((res) => {
@@ -245,7 +247,7 @@ export default function App() {
         setAutoSeason(res.auto_season);
       })
       .catch(() => {});
-  }, [user, publicLoc]);
+  }, [user, showPublicSite, publicLoc]);
 
   // Reactive what-if updates on dedicated sub-pages
   useEffect(() => {
@@ -487,19 +489,23 @@ export default function App() {
   // =========================================================================
   // VIEW 2: EDITORIAL PUBLIC HOME PAGE (Before Login)
   // =========================================================================
-  if (!user) {
+  if (!user || showPublicSite) {
     return (
       <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-zinc-900">
         <header className="sticky top-0 z-30 border-b border-stone-200/90 bg-[#F7F6F2]/95 backdrop-blur">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+            <a
+              href="#public-home"
+              aria-label={lang === 'bn' ? 'AgriPulse DSS হোমে যান' : 'Go to AgriPulse DSS home'}
+              className="flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700"
+            >
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1B4332] text-white">
                 <Sprout className="h-4 w-4" />
               </div>
               <span className="text-base font-bold tracking-tight text-zinc-900">
                 AgriPulse <span className="hidden font-normal text-zinc-500 min-[420px]:inline">DSS</span>
               </span>
-            </div>
+            </a>
 
             <div className="flex items-center gap-1 sm:gap-2.5">
               <button
@@ -519,23 +525,37 @@ export default function App() {
                 <span className="hidden sm:inline">{lang === 'bn' ? 'English' : 'বাংলা'}</span>
               </button>
 
-              <button
-                onClick={() => setAuthView('login')}
-                aria-label={lang === 'bn' ? 'লগইন' : 'Sign in'}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-zinc-800 hover:bg-stone-200/60 transition cursor-pointer sm:px-3 sm:text-xs"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                <span className="hidden min-[380px]:inline">{lang === 'bn' ? 'লগইন' : 'Sign In'}</span>
-              </button>
+              {!user && (
+                <>
+                  <button
+                    onClick={() => setAuthView('login')}
+                    aria-label={lang === 'bn' ? 'লগইন' : 'Sign in'}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-zinc-800 hover:bg-stone-200/60 transition cursor-pointer sm:px-3 sm:text-xs"
+                  >
+                    <LogIn className="h-3.5 w-3.5" />
+                    <span className="hidden min-[380px]:inline">{lang === 'bn' ? 'লগইন' : 'Sign In'}</span>
+                  </button>
 
-              <button
-                onClick={() => setAuthView('register')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4332] px-2.5 py-2 text-[11px] font-semibold text-white hover:bg-[#143326] transition cursor-pointer sm:px-3.5 sm:text-xs"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                <span className="min-[420px]:hidden">{lang === 'bn' ? 'শুরু' : 'Start'}</span>
-                <span className="hidden min-[420px]:inline">{lang === 'bn' ? 'শুরু করুন' : 'Get Started'}</span>
-              </button>
+                  <button
+                    onClick={() => setAuthView('register')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4332] px-2.5 py-2 text-[11px] font-semibold text-white hover:bg-[#143326] transition cursor-pointer sm:px-3.5 sm:text-xs"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    <span className="min-[420px]:hidden">{lang === 'bn' ? 'শুরু' : 'Start'}</span>
+                    <span className="hidden min-[420px]:inline">{lang === 'bn' ? 'শুরু করুন' : 'Get Started'}</span>
+                  </button>
+                </>
+              )}
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => setShowPublicSite(false)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-zinc-700 hover:border-zinc-500 transition cursor-pointer"
+                >
+                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'ড্যাশবোর্ড' : 'Dashboard'}
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -548,12 +568,14 @@ export default function App() {
           ) : (
             <PublicHomePage
               lang={lang}
+              isAuthenticated={Boolean(user)}
               overview={publicOverview}
               publicLoc={publicLoc}
               onChangePublicLoc={setPublicLoc}
               onOpenLogin={() => setAuthView('login')}
               onOpenRegister={() => setAuthView('register')}
               onDemoLogin={handleDemoLogin}
+              onOpenDashboard={() => setShowPublicSite(false)}
               onOpenModelCard={() => setModelCardOpen(true)}
               demoLoading={demoLoading}
             />
@@ -562,16 +584,18 @@ export default function App() {
 
         <PublicFooter
           lang={lang}
+          isAuthenticated={Boolean(user)}
           onOpenLogin={() => setAuthView('login')}
           onOpenRegister={() => setAuthView('register')}
+          onOpenDashboard={() => setShowPublicSite(false)}
           onOpenModelCard={() => setModelCardOpen(true)}
         />
-        <PublicMobileNav
+        {!user && <PublicMobileNav
           lang={lang}
           onOpenLogin={() => setAuthView('login')}
           onOpenRegister={() => setAuthView('register')}
           onOpenModelCard={() => setModelCardOpen(true)}
-        />
+        />}
 
         <ModelCardDrawer
           open={modelCardOpen}
@@ -611,7 +635,13 @@ export default function App() {
       {/* Left Precision-Ag Sidebar (Sticky Full-Viewport Height — Bottom Profile/Logout Always Fixed) */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:sticky lg:top-0 lg:h-screen bg-[#12241C] text-stone-100 shrink-0 border-r border-white/10 overflow-hidden">
         <div className="p-5 border-b border-white/10 shrink-0">
-          <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setPage('overview')}
+            aria-label={lang === 'bn' ? 'ড্যাশবোর্ডে যান' : 'Go to dashboard'}
+            title={lang === 'bn' ? 'ড্যাশবোর্ডে যান' : 'Go to dashboard'}
+            className="flex items-center gap-2.5 rounded-lg text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+          >
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E9F0EC] text-[#12241C]">
               <Sprout className="h-4 w-4" />
             </div>
@@ -621,7 +651,7 @@ export default function App() {
                 {lang === 'bn' ? 'পার্সোনালাইজড ওয়ার্কস্পেস' : 'Farm Operations'}
               </div>
             </div>
-          </div>
+          </button>
 
           {/* Clickable Location / Travel Pill */}
           <button
@@ -718,7 +748,16 @@ export default function App() {
           <div className="w-72 bg-[#08221A] text-white p-5 flex flex-col justify-between shadow-2xl">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="font-extrabold">AgriPulse DSS</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPage('overview');
+                    setMobileMenuOpen(false);
+                  }}
+                  className="font-extrabold cursor-pointer"
+                >
+                  AgriPulse DSS
+                </button>
                 <button
                   onClick={() => setMobileMenuOpen(false)}
                   className="p-1 text-emerald-200 cursor-pointer"
@@ -781,6 +820,16 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowPublicSite(true)}
+              aria-label={lang === 'bn' ? 'পাবলিক সাইট দেখুন' : 'Open public site'}
+              title={lang === 'bn' ? 'পাবলিক সাইট' : 'Public site'}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <Home className="h-3.5 w-3.5 text-emerald-700" />
+              <span className="hidden sm:inline">{lang === 'bn' ? 'পাবলিক সাইট' : 'Public site'}</span>
+            </button>
             <button
               onClick={() => setTravelModalOpen(true)}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${

@@ -22,12 +22,14 @@ import type { Lang, PublicOverviewResponse } from '../types/api';
 
 interface Props {
   lang: Lang;
+  isAuthenticated: boolean;
   overview: PublicOverviewResponse | null;
   publicLoc: { name: string; lat: number; lon: number; region_id: string };
   onChangePublicLoc: (loc: { name: string; lat: number; lon: number; region_id: string }) => void;
   onOpenLogin: () => void;
   onOpenRegister: () => void;
   onDemoLogin: (identifier: string) => void;
+  onOpenDashboard: () => void;
   onOpenModelCard: () => void;
   demoLoading: boolean;
 }
@@ -201,16 +203,19 @@ const MarketVector: React.FC = () => (
 
 export const PublicHomePage: React.FC<Props> = ({
   lang,
+  isAuthenticated,
   overview,
   publicLoc,
   onChangePublicLoc,
   onOpenLogin,
   onOpenRegister,
   onDemoLogin,
+  onOpenDashboard,
   onOpenModelCard,
   demoLoading,
 }) => {
   const [showLocPicker, setShowLocPicker] = useState(false);
+  const onPrimaryAction = isAuthenticated ? onOpenDashboard : onOpenRegister;
 
   return (
     <div className="space-y-14 py-8 sm:space-y-20 sm:py-14">
@@ -245,28 +250,30 @@ export const PublicHomePage: React.FC<Props> = ({
 
           <div className="hero-actions flex flex-wrap items-center gap-3 pt-1">
             <button
-              onClick={onOpenRegister}
+              onClick={onPrimaryAction}
               className="hero-primary-action inline-flex items-center gap-2 rounded-lg bg-[#1B4332] px-5 py-3 text-sm font-semibold text-white hover:bg-[#143326] transition cursor-pointer"
             >
-              {lang === 'bn' ? 'আপনার খামার সেটআপ করুন' : 'Set Up Your Farm Profile'}
+              {isAuthenticated
+                ? lang === 'bn' ? 'ড্যাশবোর্ডে ফিরুন' : 'Back to dashboard'
+                : lang === 'bn' ? 'আপনার খামার সেটআপ করুন' : 'Set Up Your Farm Profile'}
               <ArrowRight className="h-4 w-4" />
             </button>
 
-            <button
+            {!isAuthenticated && <button
               disabled={demoLoading}
               onClick={() => onDemoLogin('rahim@farm.bd')}
               className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-5 py-3 text-sm font-semibold text-zinc-800 hover:border-zinc-400 hover:bg-stone-50 transition cursor-pointer disabled:opacity-60"
             >
               {lang === 'bn' ? 'লাইভ ডেমো (বগুড়া খামার)' : 'Open Live Bogura Demo'}
               <ArrowUpRight className="h-4 w-4 text-zinc-500" />
-            </button>
+            </button>}
 
-            <button
+            {!isAuthenticated && <button
               onClick={onOpenLogin}
               className="px-2 py-2 text-sm font-semibold text-zinc-600 hover:text-zinc-900 underline underline-offset-4 cursor-pointer"
             >
               {lang === 'bn' ? 'লগইন করুন' : 'Sign in'}
-            </button>
+            </button>}
           </div>
 
           <div className="hero-proof-enter pt-4 border-t border-stone-200/90 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-500">
@@ -577,10 +584,12 @@ export const PublicHomePage: React.FC<Props> = ({
             </h2>
           </div>
           <button
-            onClick={onOpenRegister}
+            onClick={onPrimaryAction}
             className="inline-flex items-center gap-2 text-sm font-bold text-[#1B4332] hover:underline cursor-pointer"
           >
-            {lang === 'bn' ? 'নিজের জমি সেটআপ করুন' : 'Create your field profile'}
+            {isAuthenticated
+              ? lang === 'bn' ? 'ড্যাশবোর্ডে ফিরুন' : 'Return to dashboard'
+              : lang === 'bn' ? 'নিজের জমি সেটআপ করুন' : 'Create your field profile'}
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -682,13 +691,13 @@ export const PublicHomePage: React.FC<Props> = ({
             <div className="mt-1 font-mono-num text-2xl font-semibold text-[#1B4332]">
               {overview?.regions_supported ?? 10} Zones
             </div>
-            <button
+            {!isAuthenticated && <button
               disabled={demoLoading}
               onClick={() => onDemoLogin('alex@agripulse.io')}
               className="mt-0.5 text-[11px] font-semibold text-[#1B4332] hover:underline cursor-pointer"
             >
               {lang === 'bn' ? 'আইওয়া (USA) ডেমো খুলুন →' : 'Try Iowa, USA plot →'}
-            </button>
+            </button>}
           </div>
         </div>
       </section>
@@ -707,10 +716,12 @@ export const PublicHomePage: React.FC<Props> = ({
             </h2>
           </div>
           <button
-            onClick={onOpenRegister}
+            onClick={onPrimaryAction}
             className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-bold text-[#173F2C] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F4F7F0] cursor-pointer"
           >
-            {lang === 'bn' ? 'খামার তৈরি করুন' : 'Build your farm profile'}
+            {isAuthenticated
+              ? lang === 'bn' ? 'ড্যাশবোর্ডে ফিরুন' : 'Return to dashboard'
+              : lang === 'bn' ? 'খামার তৈরি করুন' : 'Build your farm profile'}
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>

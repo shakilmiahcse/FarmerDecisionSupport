@@ -4,15 +4,19 @@ import type { Lang } from '../types/api';
 
 interface Props {
   lang: Lang;
+  isAuthenticated: boolean;
   onOpenLogin: () => void;
   onOpenRegister: () => void;
+  onOpenDashboard: () => void;
   onOpenModelCard: () => void;
 }
 
 export const PublicFooter: React.FC<Props> = ({
   lang,
+  isAuthenticated,
   onOpenLogin,
   onOpenRegister,
+  onOpenDashboard,
   onOpenModelCard,
 }) => (
   <footer className="public-footer relative mt-10 overflow-hidden text-stone-100">
@@ -31,7 +35,11 @@ export const PublicFooter: React.FC<Props> = ({
     <div className="public-footer-content relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
       <div className="grid gap-9 border-b border-white/10 pb-8 md:grid-cols-12 md:gap-8">
         <div className="md:col-span-5">
-          <div className="flex items-center gap-3">
+          <a
+            href="#public-home"
+            aria-label={lang === 'bn' ? 'AgriPulse DSS হোমে যান' : 'Go to AgriPulse DSS home'}
+            className="inline-flex items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300"
+          >
             <span className="footer-brand-mark flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#D8C16F]">
               <Sprout className="h-5 w-5" />
             </span>
@@ -41,7 +49,7 @@ export const PublicFooter: React.FC<Props> = ({
                 {lang === 'bn' ? 'প্রিসিশন ফার্ম ইন্টেলিজেন্স' : 'PRECISION FARM INTELLIGENCE'}
               </span>
             </span>
-          </div>
+          </a>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-stone-300">
             {lang === 'bn'
               ? 'স্থানীয় মাটি, আবহাওয়া ও বাজারের তথ্য একসঙ্গে এনে কৃষকের প্রতিটি সিদ্ধান্তে ব্যবহারিক সহায়তা।'
@@ -58,14 +66,23 @@ export const PublicFooter: React.FC<Props> = ({
             {lang === 'bn' ? 'শুরু করুন' : 'Get started'}
           </h2>
           <div className="mt-3 space-y-1">
-            <button type="button" onClick={onOpenRegister} className="footer-link">
-              {lang === 'bn' ? 'খামার প্রোফাইল তৈরি' : 'Create a farm profile'}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-            <button type="button" onClick={onOpenLogin} className="footer-link">
-              {lang === 'bn' ? 'অ্যাকাউন্টে লগইন' : 'Sign in to your account'}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+            {isAuthenticated ? (
+              <button type="button" onClick={onOpenDashboard} className="footer-link">
+                {lang === 'bn' ? 'ড্যাশবোর্ডে ফিরুন' : 'Return to dashboard'}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <>
+                <button type="button" onClick={onOpenRegister} className="footer-link">
+                  {lang === 'bn' ? 'খামার প্রোফাইল তৈরি' : 'Create a farm profile'}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" onClick={onOpenLogin} className="footer-link">
+                  {lang === 'bn' ? 'অ্যাকাউন্টে লগইন' : 'Sign in to your account'}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
             <button type="button" onClick={onOpenModelCard} className="footer-link">
               {lang === 'bn' ? 'মডেল ও ডেটা সম্পর্কে' : 'Models & methodology'}
               <ArrowRight className="h-3.5 w-3.5" />
