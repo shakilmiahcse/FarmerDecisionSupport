@@ -33,3 +33,6 @@ class FarmPlotView(BaseModel):
     is_default: bool
     created_at: str
     sensor_count: int
+    used_area: float = 0.0
+    remaining_area: float = 0.0
+    utilization_pct: float = 0.0

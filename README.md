@@ -11,13 +11,13 @@ AgriPulse brings plot context, weather forecasts, crop suitability, market-risk 
 | Area | What it does |
 | --- | --- |
 | Public field overview | Shows location-aware forecast signals, season context, and market-model scenarios before sign-in. |
-| Farm workspace | Saves a farm profile, soil inputs, area, labor wage, budget, and selected crop in SQLite. |
+| Farm workspace | Saves a farm profile and manages multiple crop allocations by saved plot, named field section, area, terrain, and optional seasonal haor flood window. |
 | Crop advisor | Ranks a 104-crop catalog using agronomic fit, yield estimates, modeled market risk, and risk-adjusted economics. |
 | Weather and irrigation | Uses a 72-hour Open-Meteo forecast for rain, wind, ET₀, and a generic 3–9 cm soil-moisture index; includes irrigation, spray-window, and pest-weather guidance. Offline and demo scenarios are labeled separately from API forecasts. |
-| Soil sensors | Registers multiple HTTPS-connected soil probes to saved plots and named zones, displays incoming readings, supports per-probe dry/field-capacity calibration, and uses fresh calibrated readings for the selected plot's irrigation advice. |
+| Soil sensors | Registers multiple HTTPS-connected probes to a specific active crop section, displays incoming readings, supports per-probe dry/field-capacity calibration, and scopes fresh calibrated readings to that crop's irrigation advice. |
 | Market radar | Explores catalog-based harvest-price and oversupply scenarios. The inputs are illustrative and are not current quotations or measured acreage. |
 | Cost and profit lab | Compares chemical, organic, and integrated strategies; estimates cost breakdowns, break-even price, ROI, and a downside-price scenario. |
-| Crop follow-up | Tracks crop stages, care tasks, decision logs, and estimated savings. |
+| Crop follow-up | Tracks every active crop independently, including stage tasks, crop-specific irrigation advice, plot area used/remaining, and harvest/archive lifecycle. |
 | Location and language | Supports Bengali/English, location search, GPS-aware location context, travel mode, and ten regional presets. |
 | Model transparency | Exposes model metadata and synthetic evaluation metrics through an interactive model card and FastAPI OpenAPI docs. |
 
@@ -138,8 +138,10 @@ The backend image trains the local ML artifacts during its build.
 | `POST` | `/api/v1/auth/register` · `/api/v1/auth/login` | Account registration and sign-in |
 | `GET` · `PUT` | `/api/v1/profile/dashboard` · `/api/v1/profile/farm` | Personalized dashboard and saved farm profile |
 | `GET` · `POST` | `/api/v1/plots` | List a farmer's saved plots or register a new plot |
-| `PUT` | `/api/v1/plots/{plot_id}/default` | Choose which saved plot drives farm-location irrigation advice |
-| `GET` · `POST` | `/api/v1/sensors` | List or register the signed-in farmer's soil sensors |
+| `PUT` | `/api/v1/plots/{plot_id}/default` | Choose the default plot in new crop-allocation workflows |
+| `POST` | `/api/v1/profile/active-crop/start` | Start an independently tracked crop on a named plot section |
+| `PUT` · `DELETE` | `/api/v1/profile/active-crop/{id}/allocation` · `/api/v1/profile/active-crop/{id}` | Edit or archive an active allocation and release its area |
+| `GET` · `POST` | `/api/v1/sensors` | List sensors or register one against an active crop allocation |
 | `PUT` · `DELETE` | `/api/v1/sensors/{sensor_id}/calibration` · `/api/v1/sensors/{sensor_id}` | Calibrate or deactivate a farmer-owned sensor |
 | `POST` | `/api/v1/iot/soil-sensors/{device_uid}/readings` | Ingest a device reading using its `X-Sensor-Key` |
 | `GET` | `/api/v1/weather/advisory` | Forecast-driven irrigation, spray, and pest-weather guidance |
@@ -150,11 +152,14 @@ The backend image trains the local ML artifacts during its build.
 
 ### Soil sensor setup
 
-1. In the signed-in farm workspace, save a plot under **Soil Sensors** if it is not already listed. Add each sensor from the sensor modal by searching for and selecting its plot, then entering the sensor's installation zone. Existing sensors and zones are shown before registration. Completed farm profiles are migrated to a default plot, and legacy sensors are assigned to it.
-2. Save the API key shown after registration. The key is displayed once and stored only as a hash.
-3. Connect a sensor or gateway to the displayed HTTPS endpoint. Send JSON such as `{"moisture_pct": 28.4}` with `X-Sensor-Key: <device-key>`. A sample request is provided in the UI.
-4. Configure each probe with measured raw readings for dry soil and field capacity. The app maps that device-specific range to a 0–100 calibrated moisture index; do not use air or water readings as soil calibration.
-5. The UI polls readings every 15 seconds. A reading older than 30 minutes is stale. Only fresh, calibrated readings on the plot selected for irrigation advice affect the saved home-farm decision; the driest calibrated reading on that plot is used. Home sensors are deliberately excluded in Travel Mode so they cannot influence advice for another location.
+1. In **Crop Advisor**, start a crop on a saved plot by selecting a searchable crop and defining its field section, allocated area, terrain, and (for haor) optional flood months. Active allocations are normalized across bigha, acre, and hectare; the API rejects allocations that exceed plot capacity and returns used/remaining area.
+2. In **Soil Sensors**, select the active crop section before adding a sensor, then enter its installation zone. Existing sensors and zones for that crop section are shown. A sensor cannot be assigned only to a whole plot because irrigation decisions are crop-section-specific.
+3. Save the API key shown after registration. The key is displayed once and stored only as a hash.
+4. Connect a sensor or gateway to the displayed HTTPS endpoint. Send JSON such as `{"moisture_pct": 28.4}` with `X-Sensor-Key: <device-key>`. A sample request is provided in the UI.
+5. Configure each probe with measured raw readings for dry soil and field capacity. The app maps that device-specific range to a 0–100 calibrated moisture index; do not use air or water readings as soil calibration.
+6. The UI polls readings every 15 seconds. A reading older than 30 minutes is stale. Only fresh, calibrated readings attached to that crop section affect its irrigation advice; the driest reading in that section is used. Home sensors are excluded in Travel Mode.
+
+Crop allocations can be edited before adding another crop to free capacity, or archived after harvest to return the area to the plot's available balance. Each crop has a separate follow-up checklist and irrigation calculation. High/low terrain currently adds field-check guidance; haor flood months show a warning but do not automatically block planting or irrigation because water depth and variety suitability require local verification.
 
 Use an HTTPS-reachable deployment for real devices; a `localhost` endpoint is only reachable from the machine running the app. Follow the probe manufacturer's installation guidance and verify the field before acting on irrigation advice. This feature provides decision support and does not switch pumps or valves.
 
@@ -195,4 +200,8 @@ frontend/
 - Market prices, storage fill, and regional area changes are illustrative catalog inputs. No live commodity-price source is connected.
 - Currency conversions are fixed indicative values, not live exchange rates.
 - Open-Meteo provides forecasts, not farm-gate observations. Without a fresh calibrated sensor, soil moisture remains a generic 3–9 cm modeled index. Sensor calibration depends on the probe and soil; it does not replace agronomic field checks.
+- Crop water-demand values are configured catalog estimates, not locally validated irrigation thresholds. Terrain and haor flood windows are farmer-entered context; flood warnings are informational rather than automatic crop or irrigation controls.
+- Crop follow-up items are field-check reminders, not validated fertilizer/pesticide prescriptions. They do not claim fixed yield or cash benefits; use soil-test results, registered product labels, and local extension guidance.
+- Previewing a later crop stage is temporary and does not change the recorded sowing date or crop age. Archiving an allocation deactivates sensors linked to that crop.
+- Pytest uses a temporary SQLite database so test runs cannot change the local demo farmer records.
 - Validate the models on time- and location-separated real observations before using them for operational decisions.

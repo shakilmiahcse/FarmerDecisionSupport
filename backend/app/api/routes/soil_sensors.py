@@ -39,7 +39,7 @@ def add_sensor(
 ) -> dict:
     sensor = create_soil_sensor(
         user_id=current_user["id"],
-        plot_id=payload.plot_id,
+        active_crop_id=payload.active_crop_id,
         name=payload.name,
         zone_name=payload.zone_name,
         depth_cm=payload.depth_cm,
@@ -49,7 +49,7 @@ def add_sensor(
     if sensor is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Farm plot not found for this account.",
+            detail="Active crop allocation not found for this account.",
         )
     return sensor
 

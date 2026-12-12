@@ -8,13 +8,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.config import CROP_CATALOG, REGIONS, get_country_currency
 from app.db.database import (
     add_decision_log,
-    advance_active_crop_days,
+    archive_active_crop,
     get_active_crop,
     get_fresh_soil_sensor_moisture,
     get_farm_profile,
+    list_active_crops,
     list_decision_logs,
+    list_farm_plots,
     start_active_crop,
     toggle_active_crop_task,
+    update_active_crop_allocation,
     upsert_farm_profile,
 )
 from app.ml.inference import ml_engine
@@ -22,6 +25,7 @@ from app.schemas.auth_profile import (
     ActiveCropFollowUp,
     AdvanceCropDaysRequest,
     AutoSeasonInfo,
+    CropAllocationUpdateRequest,
     DecisionLogCreate,
     DecisionLogItem,
     FarmProfileData,
@@ -50,6 +54,33 @@ from app.services.market_cobweb import build_market_radar
 from app.services.weather_service import fetch_72h_forecast
 
 router = APIRouter(prefix="/api/v1", tags=["Public Overview & Personalized Farmer DSS"])
+
+
+async def _build_crop_followup(
+    active: dict, user_id: int, farm: dict
+) -> ActiveCropFollowUp:
+    live_ok, source, hourly = await fetch_72h_forecast(
+        region_id=farm["region_id"],
+        simulate_rain=False,
+        lat=farm["home_lat"],
+        lon=farm["home_lon"],
+    )
+    sensor = get_fresh_soil_sensor_moisture(user_id, int(active["id"]))
+    weather = build_weather_advisory(
+        region_id=farm["region_id"],
+        crop_id=active["crop_id"],
+        land_area=float(active.get("allocated_area") or farm["land_area"]),
+        area_unit=active.get("area_unit") or farm["area_unit"],
+        live_connected=live_ok,
+        data_source=source,
+        hourly=hourly,
+        sensor_moisture_pct=sensor["moisture_pct"] if sensor else None,
+        sensor_readings_used=sensor["reading_count"] if sensor else 0,
+        sensor_latest_reading_at=sensor["latest_reading_at"] if sensor else None,
+    )
+    return ActiveCropFollowUp(
+        **build_active_crop_followup(active, weather, active["completed_tasks"])
+    )
 
 
 @router.get("/public/overview", response_model=PublicOverviewResponse)
@@ -189,13 +220,25 @@ def update_my_farm_profile(
         estimated_impact_bdt=0.0,
     )
 
-    if data.get("start_tracking_crop") or not get_active_crop(current_user["id"]):
+    existing_crops = list_active_crops(current_user["id"])
+    should_track_selected_crop = data.get("start_tracking_crop") and not any(
+        crop["crop_id"] == data["current_crop_id"] for crop in existing_crops
+    )
+    if not existing_crops or should_track_selected_crop:
         crop = CROP_CATALOG.get(data["current_crop_id"], CROP_CATALOG["tomato"])
-        start_active_crop(
-            user_id=current_user["id"],
-            crop_id=crop.id,
-            notes="Initialized from My Farm setup",
-        )
+        plots = list_farm_plots(current_user["id"])
+        default_plot = next((plot for plot in plots if plot["is_default"]), None)
+        if default_plot and default_plot["remaining_area"] > 0:
+            start_active_crop(
+                user_id=current_user["id"],
+                crop_id=crop.id,
+                plot_id=default_plot["id"],
+                section_name="Main field",
+                allocated_area=default_plot["remaining_area"],
+                area_unit=default_plot["area_unit"],
+                terrain_type="plain",
+                notes="Initialized from My Farm setup",
+            )
 
     return FarmProfileResponse(**updated)
 
@@ -210,12 +253,24 @@ async def start_growing_crop(
         raise HTTPException(status_code=400, detail="Unsupported crop_id")
 
     crop = CROP_CATALOG[payload.crop_id]
-    active = start_active_crop(
-        user_id=current_user["id"],
-        crop_id=crop.id,
-        sowing_date=payload.sowing_date,
-        notes=payload.notes or "Started from AgriPulse ML recommendation",
-    )
+    try:
+        active = start_active_crop(
+            user_id=current_user["id"],
+            crop_id=crop.id,
+            plot_id=payload.plot_id,
+            section_name=payload.section_name,
+            allocated_area=payload.allocated_area,
+            area_unit=payload.area_unit,
+            terrain_type=payload.terrain_type,
+            sowing_date=payload.sowing_date,
+            notes=payload.notes or "Started from AgriPulse crop allocation",
+            flooded_start_month=payload.flooded_start_month,
+            flooded_end_month=payload.flooded_end_month,
+        )
+    except ValueError as exc:
+        detail = str(exc)
+        status_code = 404 if detail.startswith("Farm plot not found") else 409
+        raise HTTPException(status_code=status_code, detail=detail) from exc
 
     add_decision_log(
         user_id=current_user["id"],
@@ -227,23 +282,44 @@ async def start_growing_crop(
         estimated_impact_bdt=0.0,
     )
 
-    farm = get_farm_profile(current_user["id"])
-    live_ok, source, hourly = await fetch_72h_forecast(
-        region_id=farm["region_id"],
-        simulate_rain=False,
-        lat=farm["home_lat"],
-        lon=farm["home_lon"],
-    )
-    weather = build_weather_advisory(
-        region_id=farm["region_id"],
-        crop_id=crop.id,
-        land_area=farm["land_area"],
-        area_unit=farm["area_unit"],
-        live_connected=live_ok,
-        data_source=source,
-        hourly=hourly,
-    )
-    return ActiveCropFollowUp(**build_active_crop_followup(active, weather, active["completed_tasks"]))
+    return await _build_crop_followup(active, current_user["id"], get_farm_profile(current_user["id"]))
+
+
+@router.put(
+    "/profile/active-crop/{active_crop_id}/allocation",
+    response_model=ActiveCropFollowUp,
+)
+async def edit_crop_allocation(
+    active_crop_id: int,
+    payload: CropAllocationUpdateRequest,
+    current_user: dict = Depends(get_current_user),
+) -> ActiveCropFollowUp:
+    try:
+        active = update_active_crop_allocation(
+            user_id=current_user["id"],
+            active_crop_id=active_crop_id,
+            allocated_area=payload.allocated_area,
+            area_unit=payload.area_unit,
+            section_name=payload.section_name,
+            terrain_type=payload.terrain_type,
+            flooded_start_month=payload.flooded_start_month,
+            flooded_end_month=payload.flooded_end_month,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if active is None:
+        raise HTTPException(status_code=404, detail="Active crop allocation not found.")
+    return await _build_crop_followup(active, current_user["id"], get_farm_profile(current_user["id"]))
+
+
+@router.delete("/profile/active-crop/{active_crop_id}")
+def finish_active_crop(
+    active_crop_id: int,
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    if not archive_active_crop(current_user["id"], active_crop_id):
+        raise HTTPException(status_code=404, detail="Active crop allocation not found.")
+    return {"archived": True}
 
 
 @router.post("/profile/active-crop/task", response_model=ActiveCropFollowUp)
@@ -251,7 +327,9 @@ async def complete_care_task(
     payload: ToggleCareTaskRequest,
     current_user: dict = Depends(get_current_user),
 ) -> ActiveCropFollowUp:
-    active = toggle_active_crop_task(current_user["id"], payload.task_id, payload.completed)
+    active = toggle_active_crop_task(
+        current_user["id"], payload.active_crop_id, payload.task_id, payload.completed
+    )
     if not active:
         raise HTTPException(status_code=404, detail="No active crop found")
 
@@ -263,26 +341,10 @@ async def complete_care_task(
             title_en=payload.title_en or f"Completed care task ({payload.task_id})",
             title_bn=payload.title_bn or f"ফসলের পরিচর্যা সম্পন্ন হয়েছে ({payload.task_id})",
             notes="Logged from Active Crop Follow-Up",
-            estimated_impact_bdt=payload.impact_bdt,
+            estimated_impact_bdt=0.0,
         )
 
-    farm = get_farm_profile(current_user["id"])
-    live_ok, source, hourly = await fetch_72h_forecast(
-        region_id=farm["region_id"],
-        simulate_rain=False,
-        lat=farm["home_lat"],
-        lon=farm["home_lon"],
-    )
-    weather = build_weather_advisory(
-        region_id=farm["region_id"],
-        crop_id=active["crop_id"],
-        land_area=farm["land_area"],
-        area_unit=farm["area_unit"],
-        live_connected=live_ok,
-        data_source=source,
-        hourly=hourly,
-    )
-    return ActiveCropFollowUp(**build_active_crop_followup(active, weather, active["completed_tasks"]))
+    return await _build_crop_followup(active, current_user["id"], get_farm_profile(current_user["id"]))
 
 
 @router.post("/profile/active-crop/advance-days", response_model=ActiveCropFollowUp)
@@ -290,28 +352,15 @@ async def advance_crop_stage_preview(
     payload: AdvanceCropDaysRequest,
     current_user: dict = Depends(get_current_user),
 ) -> ActiveCropFollowUp:
-    """Preview upcoming stage follow-up suggestions by advancing elapsed days."""
-    active = advance_active_crop_days(current_user["id"], payload.add_days)
+    """Preview upcoming stage suggestions without changing the recorded crop age."""
+    active = get_active_crop(current_user["id"], payload.active_crop_id)
     if not active:
         raise HTTPException(status_code=404, detail="No active crop found")
+    active["simulated_day_offset"] = min(
+        140, int(active.get("simulated_day_offset", 0)) + payload.add_days
+    )
 
-    farm = get_farm_profile(current_user["id"])
-    live_ok, source, hourly = await fetch_72h_forecast(
-        region_id=farm["region_id"],
-        simulate_rain=False,
-        lat=farm["home_lat"],
-        lon=farm["home_lon"],
-    )
-    weather = build_weather_advisory(
-        region_id=farm["region_id"],
-        crop_id=active["crop_id"],
-        land_area=farm["land_area"],
-        area_unit=farm["area_unit"],
-        live_connected=live_ok,
-        data_source=source,
-        hourly=hourly,
-    )
-    return ActiveCropFollowUp(**build_active_crop_followup(active, weather, active["completed_tasks"]))
+    return await _build_crop_followup(active, current_user["id"], get_farm_profile(current_user["id"]))
 
 
 @router.get("/profile/decisions", response_model=List[DecisionLogItem])
@@ -373,7 +422,8 @@ async def get_personalized_dashboard(
     season_info = detect_current_season(eff_lat, eff_lon)
     auto_season = AutoSeasonInfo(**season_info)
 
-    active_crop_row = get_active_crop(current_user["id"])
+    active_crop_rows = list_active_crops(current_user["id"])
+    active_crop_row = active_crop_rows[0] if active_crop_rows else None
     eff_crop_id = active_crop_row["crop_id"] if active_crop_row else farm["current_crop_id"]
 
     live_ok, source, hourly = await fetch_72h_forecast(
@@ -382,12 +432,26 @@ async def get_personalized_dashboard(
         lat=eff_lat,
         lon=eff_lon,
     )
-    sensor_moisture = None if is_travel else get_fresh_soil_sensor_moisture(current_user["id"])
+    weather_area = (
+        float(active_crop_row.get("allocated_area") or farm["land_area"])
+        if active_crop_row and not is_travel
+        else eff_area
+    )
+    weather_area_unit = (
+        active_crop_row.get("area_unit") or farm["area_unit"]
+        if active_crop_row and not is_travel
+        else farm["area_unit"]
+    )
+    sensor_moisture = (
+        None
+        if is_travel or not active_crop_row
+        else get_fresh_soil_sensor_moisture(current_user["id"], int(active_crop_row["id"]))
+    )
     weather = build_weather_advisory(
         region_id=eff_region_id,
         crop_id=eff_crop_id,
-        land_area=eff_area,
-        area_unit=farm["area_unit"],
+        land_area=weather_area,
+        area_unit=weather_area_unit,
         live_connected=live_ok,
         data_source=source,
         hourly=hourly,
@@ -430,15 +494,33 @@ async def get_personalized_dashboard(
         )
     )
 
-    active_followup = (
-        ActiveCropFollowUp(
-            **build_active_crop_followup(
-                active_crop_row, weather, active_crop_row.get("completed_tasks", [])
+    active_followups = []
+    for crop_row in active_crop_rows:
+        crop_sensor = (
+            None
+            if is_travel
+            else get_fresh_soil_sensor_moisture(current_user["id"], int(crop_row["id"]))
+        )
+        crop_weather = build_weather_advisory(
+            region_id=eff_region_id,
+            crop_id=crop_row["crop_id"],
+            land_area=float(crop_row.get("allocated_area") or farm["land_area"]),
+            area_unit=crop_row.get("area_unit") or farm["area_unit"],
+            live_connected=live_ok,
+            data_source=source,
+            hourly=hourly,
+            sensor_moisture_pct=crop_sensor["moisture_pct"] if crop_sensor else None,
+            sensor_readings_used=crop_sensor["reading_count"] if crop_sensor else 0,
+            sensor_latest_reading_at=crop_sensor["latest_reading_at"] if crop_sensor else None,
+        )
+        active_followups.append(
+            ActiveCropFollowUp(
+                **build_active_crop_followup(
+                    crop_row, crop_weather, crop_row.get("completed_tasks", [])
+                )
             )
         )
-        if active_crop_row
-        else None
-    )
+    active_followup = active_followups[0] if active_followups else None
 
     recommended_econ = next((s for s in economics.strategies if s.recommended), economics.strategies[0])
     budget = float(farm["budget_bdt"])
@@ -510,6 +592,7 @@ async def get_personalized_dashboard(
             home_location_name=farm["location_name"],
         ),
         active_crop_followup=active_followup,
+        active_crop_followups=active_followups,
         insight=insight,
         weather=weather,
         crop_advisor=advisor,

@@ -1,9 +1,8 @@
 """Active Crop Lifecycle & Stage-by-Stage Follow-Up Care Engine.
 
-Once a farmer starts growing a recommended crop (e.g., Tomato, Mustard, Potato),
-this engine tracks days since sowing, computes the current phenological growth stage,
-and generates tailored profit-maximizing care, fertilizer split, irrigation, pest,
-and harvest-timing follow-up actions.
+Once a farmer records a crop, this engine tracks days since sowing and shows
+stage-based field checks. It avoids prescribing fertilizer or pesticides without
+crop-specific, locally validated recommendations.
 """
 
 from __future__ import annotations
@@ -25,7 +24,6 @@ def _build_stage_plan(crop_id: str, duration: int) -> List[Dict]:
 
     is_vegetable = crop.category in ("vegetable", "spice")
     is_tuber = crop.category == "tuber"
-    is_pulse_oil = crop.category in ("pulse", "oilseed")
 
     return [
         {
@@ -34,33 +32,31 @@ def _build_stage_plan(crop_id: str, duration: int) -> List[Dict]:
             "day_end": d1,
             "name": BilingualText(en="Seedling & Establishment", bn="চারা গজানো ও শিকড় স্থাপন"),
             "goal": BilingualText(
-                en="Uniform germination, basal organic compost moisture, and cutworm protection.",
-                bn="সুষম চারা গজানো, গোড়ার রস ধরে রাখা এবং কাটুই পোকা প্রতিরোধ।",
+                en="Check crop establishment and keep the seedbed suitable without waterlogging.",
+                bn="চারা/বীজের স্থাপনা যাচাই করুন এবং জলাবদ্ধতা ছাড়া উপযুক্ত রস বজায় রাখুন।",
             ),
             "tasks": [
                 {
                     "id": "basal_moisture",
                     "title": BilingualText(
-                        en="Verify light root-zone moisture (avoid waterlogging seedlings)",
-                        bn="চারার গোড়ায় হালকা রস রাখুন (জলাবদ্ধতা এড়িয়ে চলুন)",
+                        en="Check seedling stand and root-zone moisture",
+                        bn="চারার অবস্থা ও শিকড়ের এলাকার আর্দ্রতা যাচাই করুন",
                     ),
                     "detail": BilingualText(
-                        en=f"Keep top 5 cm moist for {crop.name_en} germination; apply light mulch to save 25% water.",
-                        bn=f"{crop.name_bn} চারা সুস্থ রাখতে হালকা মাল্চিং দিন—এতে ২৫% সেচ খরচ বাঁচবে।",
+                        en=f"Follow the seed supplier's depth and moisture guidance for {crop.name_en}; avoid standing water unless locally recommended.",
+                        bn=f"{crop.name_bn} ফসলের বীজ/চারার গভীরতা ও আর্দ্রতার জন্য সরবরাহকারী বা স্থানীয় কৃষি নির্দেশনা অনুসরণ করুন; পরামর্শ ছাড়া পানি জমতে দেবেন না।",
                     ),
-                    "impact_bdt": 1200,
                 },
                 {
                     "id": "gap_filling",
                     "title": BilingualText(
-                        en="Gap-filling & early weeding at Day 10–14",
-                        bn="১০–১৪ দিনে ফাঁকা জায়গায় চারা পূরণ ও প্রথম আগাছা দমন",
+                        en="Check plant stand and remove competing weeds when appropriate",
+                        bn="গাছের সংখ্যা যাচাই করুন এবং উপযুক্ত সময়ে প্রতিযোগী আগাছা দমন করুন",
                     ),
                     "detail": BilingualText(
-                        en="Early weeding prevents 18% yield loss from nutrient competition.",
-                        bn="শুরুতেই আগাছা পরিষ্কার করলে সারের অপচয় ও ১৮% ফলন ঘাটতি রোধ হয়।",
+                        en="Record gaps and follow the crop's recommended replanting and weed-control timing.",
+                        bn="ফাঁকা স্থান নথিভুক্ত করে ফসলভিত্তিক পুনরায় রোপণ ও আগাছা দমনের সময় অনুসরণ করুন।",
                     ),
-                    "impact_bdt": 2400,
                 },
             ],
         },
@@ -70,45 +66,43 @@ def _build_stage_plan(crop_id: str, duration: int) -> List[Dict]:
             "day_end": d2,
             "name": BilingualText(en="Vegetative Growth & Canopy Build", bn="গাছের বৃদ্ধি ও শাখা-প্রশাখা বিস্তার"),
             "goal": BilingualText(
-                en="First split nitrogen top-dressing, earthing-up/staking, and sucking-pest scouting.",
-                bn="প্রথম কিস্তি উপরি সার প্রয়োগ, গোড়ায় মাটি দেওয়া এবং শোষক পোকা দমন।",
+                en="Check crop-specific nutrient timing, weeds, and plant structure.",
+                bn="ফসলভিত্তিক পুষ্টি প্রয়োগের সময়, আগাছা ও গাছের গঠন যাচাই করুন।",
             ),
             "tasks": [
                 {
                     "id": "first_topdress",
                     "title": BilingualText(
-                        en="Apply 1st Split Nitrogen + Vermicompost Side-Dress",
-                        bn="প্রথম কিস্তি ইউরিয়া + ভার্মিকম্পোস্ট উপরি প্রয়োগ করুন",
+                        en="Check whether crop-specific fertilizer is due",
+                        bn="ফসলভিত্তিক সার প্রয়োগের সময় হয়েছে কি না যাচাই করুন",
                     ),
                     "detail": BilingualText(
-                        en="Apply only when 24h rain forecast is <5mm so fertilizer is absorbed, not washed out.",
-                        bn="২৪ ঘণ্টায় ভারী বৃষ্টি না থাকলে উপরি সার দিন—নাহলে ৩৫% সার ধুয়ে নষ্ট হয়।",
+                        en="Use soil-test results or local extension guidance; do not apply a generic dose or schedule.",
+                        bn="মাটি পরীক্ষার ফল বা স্থানীয় কৃষি সম্প্রসারণের নির্দেশনা অনুসরণ করুন; সাধারণ মাত্রা বা সময়সূচি ধরে সার দেবেন না।",
                     ),
-                    "impact_bdt": 2800,
                 },
                 {
                     "id": "structural_care",
                     "title": BilingualText(
                         en=(
-                            "Install bamboo staking & prune lower sucker shoots"
+                            "Check whether this crop needs support or selective pruning"
                             if is_vegetable
-                            else "Earth-up ridges to protect developing tubers"
+                            else "Check ridge and earthing-up condition for tubers"
                             if is_tuber
-                            else "Install yellow sticky traps & scout leaf health"
+                            else "Inspect crop rows, weeds, and plant health"
                         ),
                         bn=(
-                            "গাছে খুঁটি (বাঁশের মাচা) দিন ও নিচের অপ্রয়োজনীয় ডাল ছাঁটাই করুন"
+                            "এই ফসলে খুঁটি বা বাছাই করা ছাঁটাই প্রয়োজন কি না যাচাই করুন"
                             if is_vegetable
-                            else "সারির গোড়ায় মাটি তুলে দিন যাতে আলু রোদে সবুজ না হয়"
+                            else "কন্দজাত ফসলে সারি ও গোড়ায় মাটি দেওয়ার অবস্থা যাচাই করুন"
                             if is_tuber
-                            else "হলুদ আঠালো ফাঁদ বসান ও পাতার সুস্থতা পর্যবেক্ষণ করুন"
+                            else "সারি, আগাছা ও গাছের স্বাস্থ্য পর্যবেক্ষণ করুন"
                         ),
                     ),
                     "detail": BilingualText(
-                        en="Boosts marketable Grade-A produce share by 15–22% at farmgate.",
-                        bn="এ-গ্রেড মানের ফসল ১৫–২২% বাড়ে, ফলে বাজারে বেশি দাম পাওয়া যায়।",
+                        en="Carry out only operations recommended for this crop and growth stage.",
+                        bn="এই ফসল ও বৃদ্ধির ধাপের জন্য সুপারিশকৃত কাজই কেবল করুন।",
                     ),
-                    "impact_bdt": 4500,
                 },
             ],
         },
@@ -118,37 +112,31 @@ def _build_stage_plan(crop_id: str, duration: int) -> List[Dict]:
             "day_end": d3,
             "name": BilingualText(en="Flowering, Fruit/Grain Set (Critical)", bn="ফুল ও ফল/দানা ধারণ (সবচেয়ে গুরুত্বপূর্ণ ধাপ)"),
             "goal": BilingualText(
-                en="Prevent flower drop with Boron/Potash foliar spray & guard against fungal blight.",
-                bn="বোরন ও পটাশ দিয়ে ফুল ঝরা রোধ এবং ছত্রাক/মড়ক থেকে ফসল সুরক্ষা।",
+                en="Observe crop-specific flowering, grain, pod, or tuber development.",
+                bn="ফসল অনুযায়ী ফুল, দানা, শুঁটি বা কন্দের বিকাশ পর্যবেক্ষণ করুন।",
             ),
             "tasks": [
                 {
                     "id": "potash_boron",
                     "title": BilingualText(
-                        en="Apply 2nd Split Potash + Foliar Boron (Stops Flower Drop)",
-                        bn="দ্বিতীয় কিস্তি পটাশ ও বোরন স্প্রে (ফুল ঝরা বন্ধ ও ফল বড় করা)",
+                        en="Verify nutrient needs before applying anything",
+                        bn="কোনো পুষ্টি উপাদান প্রয়োগের আগে প্রয়োজন যাচাই করুন",
                     ),
                     "detail": BilingualText(
-                        en=(
-                            "Avoid spraying midday or before rain; boosts fruit/pod weight and shine."
-                            if not is_pulse_oil
-                            else "Boosts oil/pod filling density significantly with minimal input cost."
-                        ),
-                        bn="বিকেলে বা শান্ত আবহাওয়ায় স্প্রে করুন—ফলের ওজন ও বাজারমান বাড়বে।",
+                        en="Use a soil test or crop-specific local recommendation; no universal foliar dose is assumed.",
+                        bn="মাটি পরীক্ষা বা স্থানীয় ফসলভিত্তিক সুপারিশ অনুসরণ করুন; সবার জন্য এক মাত্রার পাতায়-স্প্রে ধরে নেওয়া হয়নি।",
                     ),
-                    "impact_bdt": 5200,
                 },
                 {
                     "id": "blight_defense",
                     "title": BilingualText(
-                        en="Preventive Fungal & Borer Scouting (High-Humidity Alert)",
-                        bn="ছত্রাক/লেট ব্লাইট ও ফল ছিদ্রকারী পোকার প্রতিরোধমূলক ব্যবস্থা",
+                        en="Scout for pests and disease; confirm symptoms before treatment",
+                        bn="পোকা ও রোগ পর্যবেক্ষণ করুন; ব্যবস্থা নেওয়ার আগে লক্ষণ নিশ্চিত করুন",
                     ),
                     "detail": BilingualText(
-                        en="Check underside of lower leaves every 3 days; use pheromone trap + bio-fungicide first.",
-                        bn="৩ দিন পরপর পাতার নিচ পরীক্ষা করুন; সেক্স ফেরোমন ফাঁদ ও জৈব ছত্রাকনাশক আগে ব্যবহার করুন।",
+                        en="Use integrated pest management and follow the registered product label and pre-harvest interval.",
+                        bn="সমন্বিত বালাই ব্যবস্থাপনা অনুসরণ করুন; নিবন্ধিত পণ্যের লেবেল ও ফসল তোলার আগের বিরতি মেনে চলুন।",
                     ),
-                    "impact_bdt": 6500,
                 },
             ],
         },
@@ -158,33 +146,31 @@ def _build_stage_plan(crop_id: str, duration: int) -> List[Dict]:
             "day_end": d4,
             "name": BilingualText(en="Maturation & Quality Enhancement", bn="ফসল পরিপক্কতা ও গুণমান বৃদ্ধি"),
             "goal": BilingualText(
-                en="Taper irrigation to concentrate flavor/shelf-life and stop chemical sprays before harvest.",
-                bn="সেচ কমিয়ে ফসলের সংরক্ষণ ক্ষমতা বাড়ান এবং নিরাপদ ফসলের জন্য রাসায়নিক স্প্রে বন্ধ রাখুন।",
+                en="Base late-season water and crop-protection decisions on the crop and actual field conditions.",
+                bn="মৌসুমের শেষভাগে পানি ও বালাই ব্যবস্থাপনা ফসল ও মাঠের বাস্তব অবস্থা অনুযায়ী করুন।",
             ),
             "tasks": [
                 {
                     "id": "stop_spray",
                     "title": BilingualText(
-                        en="Observe Pre-Harvest Interval (Zero Chemical Spray 14 Days Prior)",
-                        bn="হার্ভেস্টের ১৪ দিন আগে থেকে সব রাসায়নিক স্প্রে বন্ধ রাখুন",
+                        en="Check the pre-harvest interval for any product used",
+                        bn="ব্যবহৃত প্রতিটি বালাইনাশকের ফসল তোলার আগের বিরতি যাচাই করুন",
                     ),
                     "detail": BilingualText(
-                        en="Qualifies produce for safe/organic buyer premium (+12–18% price).",
-                        bn="নিরাপদ ফসল হিসেবে বিক্রি করলে বাজারে ১২–১৮% বেশি দাম পাওয়া যায়।",
+                        en="There is no universal waiting period; follow the product label and local regulations.",
+                        bn="সব পণ্যের জন্য এক অপেক্ষার সময় নেই; পণ্যের লেবেল ও স্থানীয় বিধি অনুসরণ করুন।",
                     ),
-                    "impact_bdt": 4800,
                 },
                 {
                     "id": "taper_irrigation",
                     "title": BilingualText(
-                        en="Reduce irrigation frequency to prevent fruit cracking / rot",
-                        bn="অতিরিক্ত সেচ কমিয়ে দিন যাতে ফল ফাটা বা পচন না ধরে",
+                        en="Check soil moisture and crop-stage water needs before irrigation",
+                        bn="সেচের আগে মাটির আর্দ্রতা ও ফসলের ধাপভিত্তিক পানির প্রয়োজন যাচাই করুন",
                     ),
                     "detail": BilingualText(
-                        en="Dry soil finish extends post-harvest transport durability by 4–6 days.",
-                        bn="মাটি সামান্য শুষ্ক রাখলে ফসল পরিবহনে পচবে না এবং ৪–৬ দিন বেশি টিকবে।",
+                        en="Do not reduce or increase water on a fixed schedule without checking field conditions.",
+                        bn="মাঠের অবস্থা না দেখে নির্দিষ্ট সময়সূচিতে সেচ কমাবেন বা বাড়াবেন না।",
                     ),
-                    "impact_bdt": 3200,
                 },
             ],
         },
@@ -194,33 +180,31 @@ def _build_stage_plan(crop_id: str, duration: int) -> List[Dict]:
             "day_end": duration + 30,
             "name": BilingualText(en="Harvest, Grading & Smart Market Selling", bn="ফসল সংগ্রহ, গ্রেডিং ও লাভজনক বিক্রি"),
             "goal": BilingualText(
-                en="Harvest during cool morning hours, sort Grade-A vs Grade-B, and time market sale to dodge gluts.",
-                bn="ভোরের ঠান্ডায় ফসল তুলুন, গ্রেডিং করুন এবং বাজারদর বুঝে বিক্রি/সংরক্ষণ করুন।",
+                en="Confirm crop-specific maturity and record actual harvest and sale information.",
+                bn="ফসলভিত্তিক পরিপক্বতা নিশ্চিত করুন এবং প্রকৃত ফলন ও বিক্রির তথ্য লিখে রাখুন।",
             ),
             "tasks": [
                 {
                     "id": "grade_sorting",
                     "title": BilingualText(
-                        en="Sort into Grade-A & Grade-B before wholesale transport",
-                        bn="আড়তে নেওয়ার আগেই এ-গ্রেড ও বি-গ্রেড আলাদা করে বাছাই করুন",
+                        en="Harvest and handle produce using crop-appropriate maturity and handling guidance",
+                        bn="ফসলভিত্তিক পরিপক্বতা ও সংগ্রহোত্তর নির্দেশনা মেনে ফসল তুলুন ও সংরক্ষণ করুন",
                     ),
                     "detail": BilingualText(
-                        en="Mixed lots lose 15% wholesale price; graded crates command top mandi bids.",
-                        bn="মিশ্রিত ফসলে দাম ১৫% কমে যায়; আলাদা বাছাই করলে আড়তে সর্বোচ্চ দাম পাওয়া যায়।",
+                        en="Record harvested quantity, grade if relevant, and any damaged produce.",
+                        bn="সংগৃহীত পরিমাণ, প্রযোজ্য হলে গ্রেড এবং নষ্ট ফসলের পরিমাণ লিখুন।",
                     ),
-                    "impact_bdt": 7500,
                 },
                 {
                     "id": "smart_sell",
                     "title": BilingualText(
-                        en="Stagger sales or book storage if local arrivals spike",
-                        bn="বাজারে জোগান বেশি থাকলে ধাপে ধাপে বিক্রি বা সংরক্ষণ করুন",
+                        en="Record actual sale price and compare it with a verified local market quote",
+                        bn="প্রকৃত বিক্রয়মূল্য লিখে যাচাইকৃত স্থানীয় বাজারদরের সঙ্গে তুলনা করুন",
                     ),
                     "detail": BilingualText(
-                        en="Avoid peak-glut morning distress sales; monitor regional Cobweb price radar.",
-                        bn="ভরা মৌসুমের একদম শুরুতে কম দামে সব বিক্রি না করে বাজারদর দেখে সিদ্ধান্ত নিন।",
+                        en="Treat catalog prices and modelled market-risk estimates as scenarios, not live prices.",
+                        bn="ক্যাটালগ মূল্য ও মডেল করা বাজারঝুঁকিকে সম্ভাব্য দৃশ্যপট হিসেবে নিন, লাইভ দাম হিসেবে নয়।",
                     ),
-                    "impact_bdt": 8000,
                 },
             ],
         },
@@ -268,6 +252,38 @@ def build_active_crop_followup(
             bn=f"আবহাওয়া ফলো-আপ: আজ {crop.name_bn} ফসলের পরিচর্যার জন্য অনুকূল আবহাওয়া ({weather.current_temp_c}°C, মাটির রস {weather.current_soil_moisture_pct}%)।",
         )
 
+    flood_start = active_crop.get("flooded_start_month")
+    flood_end = active_crop.get("flooded_end_month")
+    current_month = datetime.now(timezone.utc).month
+    flood_period_active = False
+    if active_crop.get("terrain_type") == "haor" and flood_start and flood_end:
+        flood_period_active = (
+            int(flood_start) <= current_month <= int(flood_end)
+            if int(flood_start) <= int(flood_end)
+            else current_month >= int(flood_start) or current_month <= int(flood_end)
+        )
+    if flood_period_active:
+        weather_followup = BilingualText(
+            en=(
+                f"{weather_followup.en} Seasonal haor flooding is recorded for this field; "
+                "verify actual water depth and crop suitability locally. Irrigation is not automatically blocked."
+            ),
+            bn=(
+                f"{weather_followup.bn} এই হাওর জমির জন্য প্লাবনকাল নথিভুক্ত আছে; "
+                "বাস্তব পানির গভীরতা ও ফসলের উপযোগিতা স্থানীয়ভাবে যাচাই করুন। সেচ স্বয়ংক্রিয়ভাবে বন্ধ করা হয়নি।"
+            ),
+        )
+    elif active_crop.get("terrain_type") == "high":
+        weather_followup = BilingualText(
+            en=f"{weather_followup.en} Higher ground may drain faster; verify root-zone moisture before acting.",
+            bn=f"{weather_followup.bn} উঁচু জমিতে পানি দ্রুত নেমে যেতে পারে; সিদ্ধান্তের আগে শিকড়ের এলাকার আর্দ্রতা যাচাই করুন।",
+        )
+    elif active_crop.get("terrain_type") == "low":
+        weather_followup = BilingualText(
+            en=f"{weather_followup.en} Lower ground may retain water longer; check standing water and drainage.",
+            bn=f"{weather_followup.bn} নিচু জমিতে পানি বেশি সময় থাকতে পারে; সেচের আগে জমে থাকা পানি ও নিষ্কাশন যাচাই করুন।",
+        )
+
     tasks_out = []
     for t in current_stage["tasks"]:
         full_id = f"{current_stage['key']}:{t['id']}"
@@ -276,7 +292,7 @@ def build_active_crop_followup(
                 "task_id": full_id,
                 "title": t["title"],
                 "detail": t["detail"],
-                "impact_bdt": t["impact_bdt"],
+                "impact_bdt": 0.0,
                 "completed": full_id in completed_task_ids,
             }
         )
@@ -295,6 +311,20 @@ def build_active_crop_followup(
         "id": active_crop["id"],
         "crop_id": crop.id,
         "crop_name": BilingualText(en=crop.name_en, bn=crop.name_bn),
+        "plot_id": active_crop.get("plot_id"),
+        "plot_name": active_crop.get("plot_name"),
+        "plot_area": float(active_crop.get("plot_area") or 0),
+        "plot_area_unit": active_crop.get("plot_area_unit") or "bigha",
+        "plot_used_area": float(active_crop.get("plot_used_area") or 0),
+        "plot_remaining_area": float(active_crop.get("plot_remaining_area") or 0),
+        "section_name": active_crop.get("section_name") or "Main field",
+        "allocated_area": float(active_crop.get("allocated_area") or 0),
+        "area_unit": active_crop.get("area_unit") or "bigha",
+        "terrain_type": active_crop.get("terrain_type") or "plain",
+        "flooded_start_month": flood_start,
+        "flooded_end_month": flood_end,
+        "flood_period_active": flood_period_active,
+        "irrigation": weather.irrigation,
         "sowing_date": active_crop["sowing_date"][:10],
         "days_elapsed": days_elapsed,
         "total_duration_days": crop.duration_days,

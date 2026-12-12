@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
-from pydantic import BaseModel, Field
+from datetime import date
+from typing import List, Literal, Optional
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.models import (
     AreaUnit,
@@ -11,6 +12,7 @@ from app.schemas.models import (
     CropAdvisorResponse,
     EconomicsResponse,
     FertilizerStrategy,
+    IrrigationDecision,
     MarketRadarResponse,
     SeasonType,
     WeatherAdvisoryResponse,
@@ -95,11 +97,60 @@ class FarmProfileResponse(BaseModel):
 
 class StartActiveCropRequest(BaseModel):
     crop_id: str
+    plot_id: int = Field(..., gt=0)
+    section_name: str = Field(..., min_length=1, max_length=100)
+    allocated_area: float = Field(..., gt=0.0, le=10000.0, allow_inf_nan=False)
+    area_unit: AreaUnit
+    terrain_type: Literal["high", "plain", "low", "haor"] = "plain"
     sowing_date: Optional[str] = None
     notes: str = ""
+    flooded_start_month: Optional[int] = Field(None, ge=1, le=12)
+    flooded_end_month: Optional[int] = Field(None, ge=1, le=12)
+
+    @field_validator("sowing_date")
+    @classmethod
+    def validate_sowing_date(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None:
+            try:
+                parsed = date.fromisoformat(value)
+            except ValueError as exc:
+                raise ValueError("Sowing date must be a valid ISO date (YYYY-MM-DD).") from exc
+            if parsed.isoformat() != value:
+                raise ValueError("Sowing date must use YYYY-MM-DD format.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_flood_window(self) -> "StartActiveCropRequest":
+        if (self.flooded_start_month is None) != (self.flooded_end_month is None):
+            raise ValueError("Provide both start and end months for a seasonal flood window.")
+        if self.terrain_type != "haor" and self.flooded_start_month is not None:
+            raise ValueError("Flood months can only be set for haor terrain.")
+        if not self.section_name.strip():
+            raise ValueError("Field section name must not be blank.")
+        return self
+
+
+class CropAllocationUpdateRequest(BaseModel):
+    allocated_area: float = Field(..., gt=0.0, le=10000.0, allow_inf_nan=False)
+    area_unit: AreaUnit
+    section_name: str = Field(..., min_length=1, max_length=100)
+    terrain_type: Literal["high", "plain", "low", "haor"] = "plain"
+    flooded_start_month: Optional[int] = Field(None, ge=1, le=12)
+    flooded_end_month: Optional[int] = Field(None, ge=1, le=12)
+
+    @model_validator(mode="after")
+    def validate_flood_window(self) -> "CropAllocationUpdateRequest":
+        if (self.flooded_start_month is None) != (self.flooded_end_month is None):
+            raise ValueError("Provide both start and end months for a seasonal flood window.")
+        if self.terrain_type != "haor" and self.flooded_start_month is not None:
+            raise ValueError("Flood months can only be set for haor terrain.")
+        if not self.section_name.strip():
+            raise ValueError("Field section name must not be blank.")
+        return self
 
 
 class ToggleCareTaskRequest(BaseModel):
+    active_crop_id: int = Field(..., gt=0)
     task_id: str
     completed: bool
     title_en: str = ""
@@ -108,6 +159,7 @@ class ToggleCareTaskRequest(BaseModel):
 
 
 class AdvanceCropDaysRequest(BaseModel):
+    active_crop_id: int = Field(..., gt=0)
     add_days: int = Field(15, ge=1, le=60)
 
 
@@ -130,6 +182,20 @@ class ActiveCropFollowUp(BaseModel):
     id: int
     crop_id: str
     crop_name: BilingualText
+    plot_id: Optional[int] = None
+    plot_name: Optional[str] = None
+    plot_area: float = 0.0
+    plot_area_unit: AreaUnit = "bigha"
+    plot_used_area: float = 0.0
+    plot_remaining_area: float = 0.0
+    section_name: str = "Main field"
+    allocated_area: float = 0.0
+    area_unit: AreaUnit = "bigha"
+    terrain_type: str = "plain"
+    flooded_start_month: Optional[int] = None
+    flooded_end_month: Optional[int] = None
+    flood_period_active: bool = False
+    irrigation: IrrigationDecision
     sowing_date: str
     days_elapsed: int
     total_duration_days: int
@@ -222,6 +288,7 @@ class PersonalizedDashboardResponse(BaseModel):
     auto_season: AutoSeasonInfo
     location_context: TravelLocationContext
     active_crop_followup: Optional[ActiveCropFollowUp] = None
+    active_crop_followups: List[ActiveCropFollowUp] = Field(default_factory=list)
     insight: PersonalizedInsight
     weather: WeatherAdvisoryResponse
     crop_advisor: CropAdvisorResponse

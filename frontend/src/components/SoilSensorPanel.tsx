@@ -16,11 +16,19 @@ import {
   X,
 } from 'lucide-react';
 import { api, getApiBaseUrl } from '../services/api';
-import type { AreaUnit, FarmPlot, Lang, SoilSensorCreated, SoilSensorView } from '../types/api';
+import type {
+  ActiveCropFollowUp,
+  AreaUnit,
+  FarmPlot,
+  Lang,
+  SoilSensorCreated,
+  SoilSensorView,
+} from '../types/api';
 
 interface Props {
   lang: Lang;
   isTravelMode: boolean;
+  activeCropPlans: ActiveCropFollowUp[];
   readingsUsedInAdvice: number;
   defaultLocationName: string;
   onRefreshDecision: () => Promise<void>;
@@ -92,6 +100,7 @@ const ModalFrame: React.FC<ModalFrameProps> = ({ titleId, onClose, children }) =
 export const SoilSensorPanel: React.FC<Props> = ({
   lang,
   isTravelMode,
+  activeCropPlans,
   readingsUsedInAdvice,
   defaultLocationName,
   onRefreshDecision,
@@ -102,17 +111,15 @@ export const SoilSensorPanel: React.FC<Props> = ({
   const [plotDraft, setPlotDraft] = useState({ name: '', area: '', areaUnit: 'bigha' as AreaUnit, locationName: '' });
   const [calibrationInputs, setCalibrationInputs] = useState<Record<number, { dry: string; wet: string }>>({});
   const [newSensor, setNewSensor] = useState<SoilSensorCreated | null>(null);
-  const [selectedPlotId, setSelectedPlotId] = useState<number | null>(null);
-  const [plotSearch, setPlotSearch] = useState('');
-  const [plotDropdownOpen, setPlotDropdownOpen] = useState(false);
-  const [selectionInitialized, setSelectionInitialized] = useState(false);
+  const [selectedCropPlanId, setSelectedCropPlanId] = useState<number | null>(null);
+  const [cropPlanSearch, setCropPlanSearch] = useState('');
+  const [cropPlanDropdownOpen, setCropPlanDropdownOpen] = useState(false);
   const [sensorModalOpen, setSensorModalOpen] = useState(false);
   const [plotModalOpen, setPlotModalOpen] = useState(false);
   const [returnToSensorAfterPlot, setReturnToSensorAfterPlot] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingPlot, setSavingPlot] = useState(false);
-  const [settingAdvicePlotId, setSettingAdvicePlotId] = useState<number | null>(null);
   const [refreshingDecision, setRefreshingDecision] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -147,26 +154,19 @@ export const SoilSensorPanel: React.FC<Props> = ({
     return () => window.clearInterval(timer);
   }, [refreshPlots, refreshSensors]);
 
-  useEffect(() => {
-    if (selectionInitialized) return;
-    const preferredPlot = plots.find((plot) => plot.is_default) ?? plots[0];
-    if (!preferredPlot) return;
-    setSelectedPlotId(preferredPlot.id);
-    setPlotSearch(preferredPlot.name);
-    setSelectionInitialized(true);
-  }, [plots, selectionInitialized]);
-
-  const selectedPlot = plots.find((plot) => plot.id === selectedPlotId) ?? null;
-  const plotSensors = useMemo(
-    () => sensors.filter((sensor) => sensor.plot_id === selectedPlotId),
-    [sensors, selectedPlotId],
+  const selectedCropPlan = activeCropPlans.find((plan) => plan.id === selectedCropPlanId) ?? null;
+  const cropPlanSensors = useMemo(
+    () => sensors.filter((sensor) => sensor.active_crop_id === selectedCropPlanId),
+    [sensors, selectedCropPlanId],
   );
-  const matchingPlots = useMemo(() => {
-    const query = plotSearch.trim().toLocaleLowerCase();
-    return plots.filter((plot) =>
-      `${plot.name} ${plot.location_name}`.toLocaleLowerCase().includes(query),
+  const matchingCropPlans = useMemo(() => {
+    const query = cropPlanSearch.trim().toLocaleLowerCase();
+    return activeCropPlans.filter((plan) =>
+      `${plan.crop_name.en} ${plan.crop_name.bn} ${plan.plot_name ?? ''} ${plan.section_name}`
+        .toLocaleLowerCase()
+        .includes(query),
     );
-  }, [plotSearch, plots]);
+  }, [activeCropPlans, cropPlanSearch]);
 
   const openPlotModal = (fromSensorModal = false) => {
     setError(null);
@@ -200,10 +200,6 @@ export const SoilSensorPanel: React.FC<Props> = ({
         if (a.is_default !== b.is_default) return a.is_default ? -1 : 1;
         return a.name.localeCompare(b.name);
       }));
-      setSelectedPlotId(created.id);
-      setPlotSearch(created.name);
-      setPlotDropdownOpen(false);
-      setSelectionInitialized(true);
       setPlotDraft({ name: '', area: '', areaUnit: 'bigha', locationName: defaultLocationName });
       setPlotModalOpen(false);
       if (returnToSensorAfterPlot) setSensorModalOpen(true);
@@ -216,32 +212,14 @@ export const SoilSensorPanel: React.FC<Props> = ({
     }
   };
 
-  const handleSetAdvicePlot = async (plot: FarmPlot) => {
-    if (plot.is_default) return;
-    setError(null);
-    setSettingAdvicePlotId(plot.id);
-    try {
-      await api.setDefaultFarmPlot(plot.id);
-      setPlots((current) =>
-        current.map((item) => ({ ...item, is_default: item.id === plot.id })),
-      );
-      await refreshPlots();
-      await onRefreshDecision();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update the irrigation plot.');
-    } finally {
-      setSettingAdvicePlotId(null);
-    }
-  };
-
   const handleCreateSensor = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
-    if (!selectedPlotId) {
+    if (!selectedCropPlanId || !selectedCropPlan) {
       setError(
         lang === 'bn'
-          ? 'সেন্সর যোগ করার আগে একটি জমি নির্বাচন বা নতুন জমি যোগ করুন।'
-          : 'Select an existing plot or add a new plot before registering a sensor.',
+          ? 'সেন্সর যোগ করার আগে একটি চলমান ফসলের জমির অংশ নির্বাচন করুন।'
+          : 'Select an active crop allocation before registering a sensor.',
       );
       return;
     }
@@ -259,7 +237,7 @@ export const SoilSensorPanel: React.FC<Props> = ({
     setSaving(true);
     try {
       const created = await api.createSoilSensor({
-        plot_id: selectedPlotId,
+        active_crop_id: selectedCropPlanId,
         name: draft.name,
         zone_name: draft.zoneName,
         depth_cm: draft.depthCm ? Number(draft.depthCm) : null,
@@ -355,7 +333,7 @@ export const SoilSensorPanel: React.FC<Props> = ({
   const activeSensorCount = sensors.filter((sensor) => sensor.is_active).length;
   const sensorsUsedInAdvice = isTravelMode ? 0 : readingsUsedInAdvice;
   const existingZoneNames = new Set(
-    plotSensors
+    cropPlanSensors
       .filter((sensor) => sensor.is_active)
       .map((sensor) => sensor.zone_name.trim().toLocaleLowerCase()),
   );
@@ -390,8 +368,8 @@ export const SoilSensorPanel: React.FC<Props> = ({
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
               {lang === 'bn'
-                ? 'আগে থেকে সংরক্ষিত জমি বেছে নিয়ে নির্দিষ্ট অংশে সেন্সর বসান। রিডিং ১৫ সেকেন্ড পরপর দেখা হয়; শুধু গত ৩০ মিনিটের ক্যালিব্রেটেড রিডিং সেচ-পরামর্শে ব্যবহৃত হবে।'
-                : 'Choose a saved plot and define the exact installation zone. Readings refresh every 15 seconds; only fresh, calibrated readings influence irrigation advice.'}
+                ? 'প্রতিটি সেন্সর চলমান ফসলের নির্দিষ্ট অংশের সঙ্গে যুক্ত থাকবে। রিডিং ১৫ সেকেন্ড পরপর দেখা হয়; শুধু গত ৩০ মিনিটের ক্যালিব্রেটেড রিডিং সেই ফসলের সেচ-পরামর্শে ব্যবহৃত হবে।'
+                : 'Each sensor is linked to an active crop section. Readings refresh every 15 seconds; only fresh, calibrated readings affect that crop’s irrigation advice.'}
             </p>
             {isTravelMode && (
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
@@ -456,9 +434,27 @@ export const SoilSensorPanel: React.FC<Props> = ({
           </div>
           <div className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900 sm:col-span-1">
             {lang === 'bn'
-              ? 'সেচ-পরামর্শের জন্য নির্ধারিত জমির fresh সেন্সরের মধ্যে সবচেয়ে কম calibrated index ব্যবহার হয়।'
-              : 'Advice uses the driest fresh calibrated sensor on the plot selected for irrigation decisions.'}
+              ? 'প্রতি ফসলের অংশে fresh calibrated সেন্সরের মধ্যে সবচেয়ে কম index সেই ফসলের সিদ্ধান্তে ব্যবহৃত হয়।'
+              : 'For each crop section, the driest fresh calibrated sensor informs that crop’s advice.'}
           </div>
+        </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {plots.map((plot) => (
+            <div key={plot.id} className="rounded-xl border border-slate-200 bg-white p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-sm font-bold text-slate-900">{plot.name}</span>
+                <span className="text-[10px] font-bold text-emerald-800">{plot.utilization_pct}%</span>
+              </div>
+              <div className="mt-1 text-[11px] text-slate-600">
+                {lang === 'bn' ? 'ব্যবহৃত' : 'Used'} {plot.used_area.toFixed(2)} / {plot.area} {formatAreaUnit(plot.area_unit, lang)}
+                {' · '}
+                {lang === 'bn' ? 'বাকি' : 'Free'} {plot.remaining_area.toFixed(2)}
+              </div>
+              <div className="mt-2 h-1.5 rounded-full bg-slate-100">
+                <div className="h-full rounded-full bg-emerald-600" style={{ width: `${plot.utilization_pct}%` }} />
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -570,6 +566,7 @@ export const SoilSensorPanel: React.FC<Props> = ({
                       <p className="mt-0.5 text-xs text-slate-500">
                         <span className="font-semibold text-slate-700">{sensor.plot_name}</span>
                         {' · '}
+                        {sensor.crop_id ? `${sensor.crop_id} · ${sensor.section_name ?? ''} · ` : ''}
                         {sensor.zone_name}
                         {sensor.depth_cm ? ` · ${sensor.depth_cm} cm` : ''}
                         {' · ID '}
@@ -701,8 +698,8 @@ export const SoilSensorPanel: React.FC<Props> = ({
               </h3>
               <p className="mt-1 text-xs text-slate-500">
                 {lang === 'bn'
-                  ? 'জমি নির্বাচন করুন, তারপর সেন্সরের ইনস্টল করা অংশ নির্দিষ্ট করুন।'
-                  : 'Choose the saved plot, then identify the exact installation zone.'}
+                  ? 'ফসল ও জমির নির্দিষ্ট অংশ নির্বাচন করুন; সেন্সর সেই ফসলের সেচ-পরামর্শেই ব্যবহৃত হবে।'
+                  : 'Choose the crop allocation and field section; sensor readings will inform that crop’s irrigation advice.'}
               </p>
             </div>
             <button
@@ -722,171 +719,106 @@ export const SoilSensorPanel: React.FC<Props> = ({
             )}
 
             <div>
-              <label htmlFor="sensor-plot-search" className="mb-1.5 block text-xs font-bold text-slate-700">
-                {lang === 'bn' ? 'জমি খুঁজুন ও নির্বাচন করুন *' : 'Search and select a plot *'}
+              <label htmlFor="sensor-crop-search" className="mb-1.5 block text-xs font-bold text-slate-700">
+                {lang === 'bn' ? 'চলমান ফসলের জমির অংশ খুঁজুন *' : 'Search active crop section *'}
               </label>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
-                  id="sensor-plot-search"
+                  id="sensor-crop-search"
                   type="search"
                   role="combobox"
                   autoFocus
-                  aria-expanded={plotDropdownOpen}
-                  aria-controls="sensor-plot-options"
+                  aria-expanded={cropPlanDropdownOpen}
+                  aria-controls="sensor-crop-options"
                   aria-autocomplete="list"
                   autoComplete="off"
-                  value={plotSearch}
-                  onFocus={() => setPlotDropdownOpen(true)}
-                  onBlur={() => {
-                    window.setTimeout(() => setPlotDropdownOpen(false), 100);
+                  value={selectedCropPlan ? `${selectedCropPlan.crop_name[lang]} · ${selectedCropPlan.section_name}` : cropPlanSearch}
+                  onFocus={() => {
+                    setCropPlanSearch('');
+                    setSelectedCropPlanId(null);
+                    setCropPlanDropdownOpen(true);
                   }}
+                  onBlur={() => window.setTimeout(() => setCropPlanDropdownOpen(false), 100)}
                   onChange={(event) => {
-                    setPlotSearch(event.target.value);
-                    setSelectedPlotId(null);
-                    setPlotDropdownOpen(true);
+                    setCropPlanSearch(event.target.value);
+                    setSelectedCropPlanId(null);
+                    setCropPlanDropdownOpen(true);
                   }}
-                  placeholder={lang === 'bn' ? 'জমির নাম বা লোকেশন লিখুন...' : 'Search by plot name or location...'}
+                  placeholder={lang === 'bn' ? 'ফসল, জমি বা অংশের নাম লিখুন...' : 'Search crop, plot, or section...'}
                   className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
                 />
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                {plotDropdownOpen && (
+                {cropPlanDropdownOpen && (
                   <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-                    <div
-                      id="sensor-plot-options"
-                      role="listbox"
-                      className="max-h-56 overflow-y-auto p-1"
-                    >
-                      {matchingPlots.map((plot) => {
-                        const installed = sensors.filter((sensor) => sensor.plot_id === plot.id);
-                        const zones = [...new Set(installed.map((sensor) => sensor.zone_name))];
+                    <div id="sensor-crop-options" role="listbox" className="max-h-56 overflow-y-auto p-1">
+                      {matchingCropPlans.map((plan) => {
+                        const zones = sensors
+                          .filter((sensor) => sensor.active_crop_id === plan.id)
+                          .map((sensor) => sensor.zone_name);
                         return (
                           <button
-                            key={plot.id}
+                            key={plan.id}
                             type="button"
                             role="option"
-                            aria-selected={selectedPlotId === plot.id}
+                            aria-selected={selectedCropPlanId === plan.id}
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => {
-                              setSelectedPlotId(plot.id);
-                              setPlotSearch(plot.name);
-                              setPlotDropdownOpen(false);
+                              setSelectedCropPlanId(plan.id);
+                              setCropPlanSearch('');
+                              setCropPlanDropdownOpen(false);
                             }}
-                            className={`w-full rounded-lg px-3 py-2.5 text-left hover:bg-emerald-50 ${
-                              selectedPlotId === plot.id ? 'bg-emerald-50' : ''
-                            }`}
+                            className="w-full rounded-lg px-3 py-2.5 text-left hover:bg-emerald-50"
                           >
                             <span className="flex items-center justify-between gap-3">
-                              <span className="font-semibold text-slate-900">{plot.name}</span>
-                              <span className="flex shrink-0 items-center gap-2">
-                                {plot.is_default && (
-                                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-900">
-                                    {lang === 'bn' ? 'সেচের জমি' : 'ADVICE PLOT'}
-                                  </span>
-                                )}
-                                <span className="text-[11px] text-slate-500">
-                                  {plot.area} {formatAreaUnit(plot.area_unit, lang)}
-                                </span>
-                              </span>
+                              <span className="font-semibold text-slate-900">{plan.crop_name[lang]} · {plan.section_name}</span>
+                              <span className="text-[11px] text-slate-500">{plan.allocated_area} {formatAreaUnit(plan.area_unit, lang)}</span>
                             </span>
-                            <span className="mt-0.5 block text-[11px] text-slate-500">
-                              {plot.location_name || (lang === 'bn' ? 'লোকেশন উল্লেখ নেই' : 'Location not set')}
-                            </span>
+                            <span className="mt-0.5 block text-[11px] text-slate-500">{plan.plot_name}</span>
                             <span className="mt-1 block text-[11px] font-medium text-amber-800">
                               {zones.length > 0
-                                ? `${lang === 'bn' ? 'সেন্সর আছে:' : 'Sensors installed:'} ${zones.join(' · ')}`
-                                : lang === 'bn' ? 'এখনও কোনো অংশে সেন্সর নেই' : 'No sensor zones yet'}
+                                ? `${lang === 'bn' ? 'আগের সেন্সর জোন:' : 'Existing sensor zones:'} ${zones.join(' · ')}`
+                                : lang === 'bn' ? 'এই অংশে এখনো সেন্সর নেই' : 'No sensors on this crop section yet'}
                             </span>
                           </button>
                         );
                       })}
-                      {matchingPlots.length === 0 && (
+                      {matchingCropPlans.length === 0 && (
                         <p className="px-3 py-3 text-xs text-slate-500">
-                          {plots.length === 0
-                            ? lang === 'bn' ? 'এখনও জমি যোগ করা হয়নি। আগে জমি যোগ করুন।' : 'No saved plots yet. Add a plot first.'
-                            : lang === 'bn' ? 'এই নামে কোনো জমি পাওয়া যায়নি।' : 'No plot matches this search.'}
+                          {activeCropPlans.length === 0
+                            ? lang === 'bn' ? 'সেন্সর যোগের আগে ফসল নির্বাচন পেজে ফসল ও জমির অংশ যোগ করুন।' : 'Add a crop allocation from the Crop Advisor before registering its sensor.'
+                            : lang === 'bn' ? 'কোনো ফসলের অংশ মেলেনি।' : 'No crop section matches this search.'}
                         </p>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => openPlotModal(true)}
-                      className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-xs font-bold text-emerald-800 hover:bg-emerald-50"
-                    >
-                      <Plus className="h-4 w-4" />
-                      {lang === 'bn' ? 'নতুন জমি যোগ করুন' : 'Add a new plot'}
-                    </button>
                   </div>
                 )}
               </div>
-              {selectedPlot && (
+              {selectedCropPlan && (
                 <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex items-start gap-2">
-                      <MapPin className="mt-0.5 h-4 w-4 text-emerald-800" />
-                      <div>
-                        <div className="text-sm font-bold text-emerald-950">{selectedPlot.name}</div>
-                        <div className="text-[11px] text-emerald-800">
-                          {selectedPlot.area} {formatAreaUnit(selectedPlot.area_unit, lang)}
-                          {selectedPlot.location_name ? ` · ${selectedPlot.location_name}` : ''}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-emerald-900">
-                      {selectedPlot.is_default
-                        ? lang === 'bn' ? 'সেচের জন্য নির্বাচিত জমি' : 'Selected for irrigation advice'
-                        : lang === 'bn' ? 'সেচের জমি নয়' : 'Not the advice plot'}
-                    </span>
+                  <div className="text-sm font-bold text-emerald-950">
+                    {selectedCropPlan.crop_name[lang]} · {selectedCropPlan.section_name}
                   </div>
-                  {!selectedPlot.is_default && (
-                    <button
-                      type="button"
-                      onClick={() => void handleSetAdvicePlot(selectedPlot)}
-                      disabled={settingAdvicePlotId === selectedPlot.id}
-                      className="mt-2 text-[11px] font-bold text-emerald-900 underline underline-offset-2 disabled:opacity-60"
-                    >
-                      {settingAdvicePlotId === selectedPlot.id
-                        ? lang === 'bn' ? 'আপডেট হচ্ছে...' : 'Updating...'
-                        : lang === 'bn' ? 'সেচ-পরামর্শের জমি হিসেবে নির্বাচন করুন' : 'Use this plot for irrigation advice'}
-                    </button>
-                  )}
+                  <div className="text-[11px] text-emerald-800">
+                    {selectedCropPlan.plot_name} · {selectedCropPlan.allocated_area} {formatAreaUnit(selectedCropPlan.area_unit, lang)}
+                  </div>
                   <div className="mt-2 border-t border-emerald-200 pt-2">
                     <div className="text-[10px] font-bold uppercase tracking-wide text-emerald-900">
-                      {lang === 'bn' ? 'এই জমির সেন্সর বসানোর অংশ' : 'Sensor zones on this plot'}
+                      {lang === 'bn' ? 'এই ফসলের অংশে আগে বসানো সেন্সর' : 'Sensors already installed on this crop section'}
                     </div>
-                    {plotSensors.length > 0 ? (
+                    {cropPlanSensors.length > 0 ? (
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {plotSensors.map((sensor) => (
-                          <span
-                            key={sensor.id}
-                            className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
-                              sensor.is_active ? 'bg-white text-emerald-900' : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {sensor.zone_name} · {sensor.is_active
-                              ? sensor.reading_is_fresh ? lang === 'bn' ? 'লাইভ' : 'LIVE' : lang === 'bn' ? 'অপেক্ষমাণ' : 'WAITING'
-                              : lang === 'bn' ? 'নিষ্ক্রিয়' : 'INACTIVE'}
+                        {cropPlanSensors.map((sensor) => (
+                          <span key={sensor.id} className="rounded-full bg-white px-2 py-1 text-[10px] font-semibold text-emerald-900">
+                            {sensor.zone_name}{sensor.is_active ? '' : ` · ${lang === 'bn' ? 'নিষ্ক্রিয়' : 'inactive'}`}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <p className="mt-1 text-xs text-emerald-800">
-                        {lang === 'bn' ? 'এ জমিতে এখনো সেন্সর বসানো হয়নি।' : 'No sensors have been placed on this plot yet.'}
-                      </p>
+                      <p className="mt-1 text-xs text-emerald-800">{lang === 'bn' ? 'এ অংশে এখনো সেন্সর নেই।' : 'No sensor has been installed on this section yet.'}</p>
                     )}
                   </div>
                 </div>
-              )}
-              {!selectedPlot && plots.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => openPlotModal(true)}
-                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 underline underline-offset-2"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {lang === 'bn' ? 'আগে জমি যোগ করুন' : 'Add a plot first'}
-                </button>
               )}
             </div>
 
@@ -984,7 +916,7 @@ export const SoilSensorPanel: React.FC<Props> = ({
               </button>
               <button
                 type="submit"
-                disabled={saving || !selectedPlotId}
+                disabled={saving || !selectedCropPlanId}
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-4 w-4" />

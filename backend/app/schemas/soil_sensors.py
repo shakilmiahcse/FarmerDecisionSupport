@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class SoilSensorCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    plot_id: int = Field(..., gt=0)
+    active_crop_id: int = Field(..., gt=0)
     name: str = Field(..., min_length=1, max_length=80)
     zone_name: str = Field(..., min_length=1, max_length=80)
     depth_cm: Optional[float] = Field(None, ge=1.0, le=200.0, allow_inf_nan=False)
@@ -50,6 +50,9 @@ class SoilSensorView(BaseModel):
     device_uid: str
     plot_id: int
     plot_name: str
+    active_crop_id: Optional[int] = None
+    crop_id: Optional[str] = None
+    section_name: Optional[str] = None
     name: str
     zone_name: str
     depth_cm: Optional[float] = None

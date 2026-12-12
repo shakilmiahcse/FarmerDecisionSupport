@@ -24,6 +24,7 @@ import type {
   TravelOverrideInputs,
   WeatherAdvisoryResponse,
 } from '../types/api';
+import type { CropAllocationPayload } from '../components/CropAllocationModal';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 const TOKEN_KEY = 'agripulse_token';
@@ -154,7 +155,7 @@ export const api = {
     requestJson<SoilSensorView[]>('/api/v1/sensors', undefined, true),
 
   createSoilSensor: (body: {
-    plot_id: number;
+    active_crop_id: number;
     name: string;
     zone_name: string;
     depth_cm: number | null;
@@ -208,7 +209,7 @@ export const api = {
     );
   },
 
-  startActiveCrop: (body: { crop_id: string; notes?: string }) =>
+  startActiveCrop: (body: CropAllocationPayload) =>
     requestJson<ActiveCropFollowUp>(
       '/api/v1/profile/active-crop/start',
       { method: 'POST', body: JSON.stringify(body) },
@@ -216,6 +217,7 @@ export const api = {
     ),
 
   toggleCareTask: (body: {
+    active_crop_id: number;
     task_id: string;
     completed: boolean;
     title_en: string;
@@ -228,10 +230,27 @@ export const api = {
       true
     ),
 
-  advanceCropDays: (add_days = 15) =>
+  advanceCropDays: (active_crop_id: number, add_days = 15) =>
     requestJson<ActiveCropFollowUp>(
       '/api/v1/profile/active-crop/advance-days',
-      { method: 'POST', body: JSON.stringify({ add_days }) },
+      { method: 'POST', body: JSON.stringify({ active_crop_id, add_days }) },
+      true
+    ),
+
+  updateCropAllocation: (
+    activeCropId: number,
+    body: Omit<CropAllocationPayload, 'crop_id' | 'plot_id' | 'sowing_date'>
+  ) =>
+    requestJson<ActiveCropFollowUp>(
+      `/api/v1/profile/active-crop/${activeCropId}/allocation`,
+      { method: 'PUT', body: JSON.stringify(body) },
+      true
+    ),
+
+  archiveActiveCrop: (activeCropId: number) =>
+    requestJson<{ archived: boolean }>(
+      `/api/v1/profile/active-crop/${activeCropId}`,
+      { method: 'DELETE' },
       true
     ),
 

@@ -298,6 +298,9 @@ export interface SoilSensorView {
   device_uid: string;
   plot_id: number;
   plot_name: string;
+  active_crop_id: number | null;
+  crop_id: string | null;
+  section_name: string | null;
   name: string;
   zone_name: string;
   depth_cm: number | null;
@@ -324,6 +327,9 @@ export interface FarmPlot {
   is_default: boolean;
   created_at: string;
   sensor_count: number;
+  used_area: number;
+  remaining_area: number;
+  utilization_pct: number;
 }
 
 export interface FarmProfileData {
@@ -374,6 +380,20 @@ export interface ActiveCropFollowUp {
   id: number;
   crop_id: string;
   crop_name: BilingualText;
+  plot_id: number | null;
+  plot_name: string | null;
+  plot_area: number;
+  plot_area_unit: AreaUnit;
+  plot_used_area: number;
+  plot_remaining_area: number;
+  section_name: string;
+  allocated_area: number;
+  area_unit: AreaUnit;
+  terrain_type: 'high' | 'plain' | 'low' | 'haor';
+  flooded_start_month: number | null;
+  flooded_end_month: number | null;
+  flood_period_active: boolean;
+  irrigation: IrrigationDecision;
   sowing_date: string;
   days_elapsed: number;
   total_duration_days: number;
@@ -457,6 +477,7 @@ export interface PersonalizedDashboardResponse {
   auto_season: AutoSeasonInfo;
   location_context: TravelLocationContext;
   active_crop_followup: ActiveCropFollowUp | null;
+  active_crop_followups: ActiveCropFollowUp[];
   insight: PersonalizedInsight;
   weather: WeatherAdvisoryResponse;
   crop_advisor: CropAdvisorResponse;

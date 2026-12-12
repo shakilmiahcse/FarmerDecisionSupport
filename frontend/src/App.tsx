@@ -35,6 +35,7 @@ import { AuthPage } from './components/AuthPage';
 import { FarmOnboardingModal } from './components/FarmOnboardingModal';
 import { TravelLocationModal } from './components/TravelLocationModal';
 import { ActiveCropFollowUpPanel } from './components/ActiveCropFollowUpPanel';
+import { CropAllocationModal, type CropAllocationPayload } from './components/CropAllocationModal';
 import { MyFarmAndLogsPanel } from './components/MyFarmAndLogsPanel';
 import { SmartIrrigationPanel } from './components/SmartIrrigationPanel';
 import { CropAdvisorPanel } from './components/CropAdvisorPanel';
@@ -87,6 +88,9 @@ export default function App() {
   const [modelCardOpen, setModelCardOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [travelModalOpen, setTravelModalOpen] = useState(false);
+  const [cropAllocationOpen, setCropAllocationOpen] = useState(false);
+  const [allocationCropId, setAllocationCropId] = useState<string | null>(null);
+  const [allocationEditing, setAllocationEditing] = useState<ActiveCropFollowUp | null>(null);
 
   // Auth & Persistent User State
   const [authChecking, setAuthChecking] = useState(true);
@@ -128,7 +132,8 @@ export default function App() {
   const [catalog, setCatalog] = useState<CatalogMetaResponse | null>(null);
   const [modelCard, setModelCard] = useState<ModelCardResponse | null>(null);
   const [insight, setInsight] = useState<PersonalizedInsight | null>(null);
-  const [activeFollowup, setActiveFollowup] = useState<ActiveCropFollowUp | null>(null);
+  const [activeFollowups, setActiveFollowups] = useState<ActiveCropFollowUp[]>([]);
+  const [selectedActiveCropId, setSelectedActiveCropId] = useState<number | null>(null);
   const [decisionLogs, setDecisionLogs] = useState<DecisionLogItem[]>([]);
   const [totalSavedBdt, setTotalSavedBdt] = useState(0);
 
@@ -140,6 +145,10 @@ export default function App() {
   const [followupBusy, setFollowupBusy] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
+  const activeFollowup =
+    activeFollowups.find((item) => item.id === selectedActiveCropId) ??
+    activeFollowups[0] ??
+    null;
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -174,7 +183,13 @@ export default function App() {
         syncProfileIntoWorkspace(dash.farm_profile, travel);
         setAutoSeason(dash.auto_season);
         setLocationCtx(dash.location_context);
-        setActiveFollowup(dash.active_crop_followup);
+        const followups = dash.active_crop_followups ?? (dash.active_crop_followup ? [dash.active_crop_followup] : []);
+        setActiveFollowups(followups);
+        setSelectedActiveCropId((current) =>
+          current && followups.some((item) => item.id === current)
+            ? current
+            : followups[0]?.id ?? null,
+        );
         setInsight(dash.insight);
         setWeatherData(dash.weather);
         setAdvisorData(dash.crop_advisor);
@@ -362,7 +377,8 @@ export default function App() {
     setFarmProfile(null);
     setTravelOverride(null);
     setLocationCtx(null);
-    setActiveFollowup(null);
+    setActiveFollowups([]);
+    setSelectedActiveCropId(null);
     setInsight(null);
     setDecisionLogs([]);
     setTotalSavedBdt(0);
@@ -410,35 +426,63 @@ export default function App() {
     showToast(lang === 'bn' ? 'হোম খামারের লোকেশন আপডেট হয়েছে!' : 'Home farm location updated!');
   };
 
-  const handleStartGrowingCrop = async (cropId: string) => {
+  const handleStartGrowingCrop = (cropId: string) => {
+    setAllocationCropId(cropId);
+    setAllocationEditing(null);
+    setCropAllocationOpen(true);
+  };
+
+  const handleSaveCropAllocation = async (payload: CropAllocationPayload) => {
     setFollowupBusy(true);
     try {
-      const fup = await api.startActiveCrop({ crop_id: cropId });
-      setActiveFollowup(fup);
-      setSelectedCropId(cropId);
+      const fup = allocationEditing
+        ? await api.updateCropAllocation(allocationEditing.id, {
+            section_name: payload.section_name,
+            allocated_area: payload.allocated_area,
+            area_unit: payload.area_unit,
+            terrain_type: payload.terrain_type,
+            flooded_start_month: payload.flooded_start_month,
+            flooded_end_month: payload.flooded_end_month,
+          })
+        : await api.startActiveCrop(payload);
+      setActiveFollowups((current) =>
+        allocationEditing
+          ? current.map((item) => item.id === fup.id ? fup : item)
+          : [fup, ...current],
+      );
+      setSelectedActiveCropId(fup.id);
+      setSelectedCropId(fup.crop_id);
       setPage('followup');
+      setCropAllocationOpen(false);
+      setAllocationEditing(null);
       await loadPersonalizedDashboard(simulateRain, travelOverride);
+      setSelectedActiveCropId(fup.id);
       showToast(
         lang === 'bn'
-          ? `${fup.crop_name.bn} চাষ শুরু ও ফলো-আপ চালু হয়েছে!`
-          : `Started growing ${fup.crop_name.en} — Follow-up tracker active!`
+          ? allocationEditing
+            ? `${fup.crop_name.bn} ফসলের জমি বরাদ্দ আপডেট হয়েছে।`
+            : `${fup.crop_name.bn} চাষ শুরু ও ফলো-আপ চালু হয়েছে!`
+          : allocationEditing
+            ? `Updated land allocation for ${fup.crop_name.en}.`
+            : `Started growing ${fup.crop_name.en} — Follow-up tracker active!`
       );
     } finally {
       setFollowupBusy(false);
     }
   };
 
-  const handleToggleCareTask = async (task: CareTaskItem) => {
+  const handleToggleCareTask = async (activeCropId: number, task: CareTaskItem) => {
     setFollowupBusy(true);
     try {
       const updated = await api.toggleCareTask({
+        active_crop_id: activeCropId,
         task_id: task.task_id,
         completed: !task.completed,
         title_en: task.title.en,
         title_bn: task.title.bn,
         impact_bdt: task.impact_bdt,
       });
-      setActiveFollowup(updated);
+      setActiveFollowups((current) => current.map((item) => item.id === updated.id ? updated : item));
       const me = await api.getMe();
       setDecisionLogs(me.decision_logs);
       setTotalSavedBdt(me.total_estimated_savings_bdt);
@@ -447,11 +491,30 @@ export default function App() {
     }
   };
 
-  const handleAdvanceCropDays = async () => {
+  const handleAdvanceCropDays = async (activeCropId: number) => {
     setFollowupBusy(true);
     try {
-      const updated = await api.advanceCropDays(15);
-      setActiveFollowup(updated);
+      const updated = await api.advanceCropDays(activeCropId, 15);
+      setActiveFollowups((current) => current.map((item) => item.id === updated.id ? updated : item));
+    } finally {
+      setFollowupBusy(false);
+    }
+  };
+
+  const handleArchiveCrop = async (activeCropId: number) => {
+    const confirmed = window.confirm(
+      lang === 'bn'
+        ? 'এই ফসলের ফলো-আপ বন্ধ করে জমি অবশিষ্ট হিসেবে ফেরত দেবেন? যুক্ত সেন্সরও নিষ্ক্রিয় হবে।'
+        : 'Archive this crop follow-up, return its area to the available balance, and deactivate its linked sensors?',
+    );
+    if (!confirmed) return;
+    setFollowupBusy(true);
+    try {
+      await api.archiveActiveCrop(activeCropId);
+      const remaining = activeFollowups.filter((item) => item.id !== activeCropId);
+      setActiveFollowups(remaining);
+      setSelectedActiveCropId(remaining[0]?.id ?? null);
+      await loadPersonalizedDashboard(simulateRain, travelOverride);
     } finally {
       setFollowupBusy(false);
     }
@@ -1177,11 +1240,19 @@ export default function App() {
           {/* PAGE 2: ACTIVE CROP FOLLOW-UP */}
           {page === 'followup' && (
             <ActiveCropFollowUpPanel
+              followups={activeFollowups}
               followup={activeFollowup}
               lang={lang}
               busy={followupBusy}
+              onSelectCrop={setSelectedActiveCropId}
               onToggleTask={handleToggleCareTask}
               onAdvanceDays={handleAdvanceCropDays}
+              onEditAllocation={(followup) => {
+                setAllocationEditing(followup);
+                setAllocationCropId(followup.crop_id);
+                setCropAllocationOpen(true);
+              }}
+              onArchiveCrop={handleArchiveCrop}
               onGoToAdvisor={() => setPage('advisor')}
             />
           )}
@@ -1256,6 +1327,7 @@ export default function App() {
               lang={lang}
               isTravelMode={isTravelMode}
               defaultLocationName={farmProfile?.location_name ?? ''}
+              activeCropPlans={activeFollowups}
               readingsUsedInAdvice={
                 weatherData?.soil_moisture_source === 'sensor'
                   ? weatherData.soil_sensor_readings_used ?? 0
@@ -1264,6 +1336,22 @@ export default function App() {
               onRefreshDecision={() => loadPersonalizedDashboard(simulateRain, travelOverride)}
             />
           )}
+
+          <CropAllocationModal
+            open={cropAllocationOpen}
+            cropId={allocationCropId}
+            editing={allocationEditing}
+            crops={catalog?.crops ?? []}
+            lang={lang}
+            saving={followupBusy}
+            onClose={() => {
+              if (!followupBusy) {
+                setCropAllocationOpen(false);
+                setAllocationEditing(null);
+              }
+            }}
+            onSubmit={handleSaveCropAllocation}
+          />
 
           {/* PAGE 6: COST & PROFIT LAB */}
           {page === 'economics' && (

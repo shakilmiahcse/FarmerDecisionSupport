@@ -231,17 +231,42 @@ def test_auto_season_location_search_and_crop_followup_and_travel_mode():
     assert login.status_code == 200
     headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
 
-    # Start growing Tomato explicitly -> logs activity and initializes stage-by-stage care plan
+    initial = client.get("/api/v1/profile/dashboard", headers=headers).json()
+    existing = initial["active_crop_followups"][0]
+    allocation_update = client.put(
+        f"/api/v1/profile/active-crop/{existing['id']}/allocation",
+        headers=headers,
+        json={
+            "allocated_area": 2.0,
+            "area_unit": "bigha",
+            "section_name": existing["section_name"],
+            "terrain_type": "plain",
+        },
+    )
+    assert allocation_update.status_code == 200
+
+    # Start a second field allocation and keep the first crop active.
     started = client.post(
         "/api/v1/profile/active-crop/start",
         headers=headers,
-        json={"crop_id": "tomato", "notes": "Started tomato from ML advice"},
+        json={
+            "crop_id": "tomato",
+            "plot_id": existing["plot_id"],
+            "section_name": "South beds",
+            "allocated_area": 1.0,
+            "area_unit": "bigha",
+            "terrain_type": "high",
+            "notes": "Started tomato from ML advice",
+        },
     )
     assert started.status_code == 200
     fup = started.json()
     assert fup["crop_id"] == "tomato"
     assert len(fup["tasks"]) >= 2
     assert len(fup["timeline"]) == 5
+    assert fup["section_name"] == "South beds"
+    assert fup["plot_remaining_area"] == 0.0
+    assert len(client.get("/api/v1/profile/dashboard", headers=headers).json()["active_crop_followups"]) == 2
 
     # Complete first care task -> persisted and logged
     task_id = fup["tasks"][0]["task_id"]
@@ -249,6 +274,7 @@ def test_auto_season_location_search_and_crop_followup_and_travel_mode():
         "/api/v1/profile/active-crop/task",
         headers=headers,
         json={
+            "active_crop_id": fup["id"],
             "task_id": task_id,
             "completed": True,
             "title_en": "Completed seedling moisture check",
@@ -260,13 +286,26 @@ def test_auto_season_location_search_and_crop_followup_and_travel_mode():
     assert any(t["task_id"] == task_id and t["completed"] for t in toggled.json()["tasks"])
 
     # Advance 35 days -> shifts stage to vegetative/flowering follow-up suggestions
+    before_preview = client.get("/api/v1/profile/dashboard", headers=headers).json()
+    actual_days_before = next(
+        item["days_elapsed"]
+        for item in before_preview["active_crop_followups"]
+        if item["id"] == fup["id"]
+    )
     adv = client.post(
         "/api/v1/profile/active-crop/advance-days",
         headers=headers,
-        json={"add_days": 35},
+        json={"active_crop_id": fup["id"], "add_days": 35},
     )
     assert adv.status_code == 200
-    assert adv.json()["days_elapsed"] >= 35
+    assert adv.json()["days_elapsed"] >= actual_days_before + 35
+    after_preview = client.get("/api/v1/profile/dashboard", headers=headers).json()
+    actual_days_after = next(
+        item["days_elapsed"]
+        for item in after_preview["active_crop_followups"]
+        if item["id"] == fup["id"]
+    )
+    assert actual_days_after == actual_days_before
 
     # Travel Mode: check dashboard from Rajshahi (~95km away from Bogura home farm)
     travel = client.get(

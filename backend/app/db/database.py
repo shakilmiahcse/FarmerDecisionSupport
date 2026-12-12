@@ -12,7 +12,7 @@ import secrets
 import sqlite3
 from typing import Any, Dict, List, Optional
 
-from app.config import REGIONS
+from app.config import ACRE_PER_HECTARE, BIGHA_PER_HECTARE, REGIONS
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 DB_PATH = Path(os.getenv("AGRIPULSE_DB_PATH", str(DATA_DIR / "agripulse.db")))
@@ -45,6 +45,22 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) 
     cols = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
     if column not in cols:
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
+def _area_to_hectares(area: float, unit: str) -> float:
+    if unit == "bigha":
+        return area / BIGHA_PER_HECTARE
+    if unit == "acre":
+        return area / ACRE_PER_HECTARE
+    return area
+
+
+def _hectares_to_area(area: float, unit: str) -> float:
+    if unit == "bigha":
+        return area * BIGHA_PER_HECTARE
+    if unit == "acre":
+        return area * ACRE_PER_HECTARE
+    return area
 
 
 def _ensure_default_farm_plot(
@@ -191,6 +207,13 @@ def init_db() -> None:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
                 crop_id TEXT NOT NULL,
+                plot_id INTEGER,
+                section_name TEXT NOT NULL DEFAULT 'Main field',
+                allocated_area REAL,
+                area_unit TEXT NOT NULL DEFAULT 'bigha',
+                terrain_type TEXT NOT NULL DEFAULT 'plain',
+                flooded_start_month INTEGER,
+                flooded_end_month INTEGER,
                 sowing_date TEXT NOT NULL,
                 simulated_day_offset INTEGER NOT NULL DEFAULT 0,
                 completed_tasks_json TEXT NOT NULL DEFAULT '[]',
@@ -235,6 +258,7 @@ def init_db() -> None:
                 device_uid TEXT NOT NULL UNIQUE,
                 user_id INTEGER NOT NULL,
                 plot_id INTEGER,
+                active_crop_id INTEGER,
                 api_key_hash TEXT NOT NULL,
                 name TEXT NOT NULL,
                 zone_name TEXT NOT NULL,
@@ -244,7 +268,8 @@ def init_db() -> None:
                 is_active INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL,
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-                FOREIGN KEY (plot_id) REFERENCES farm_plots(id) ON DELETE SET NULL
+                FOREIGN KEY (plot_id) REFERENCES farm_plots(id) ON DELETE SET NULL,
+                FOREIGN KEY (active_crop_id) REFERENCES active_crops(id) ON DELETE SET NULL
             );
 
             CREATE TABLE IF NOT EXISTS soil_sensor_readings (
@@ -265,6 +290,19 @@ def init_db() -> None:
         _ensure_column(conn, "farm_profiles", "home_lat", "REAL NOT NULL DEFAULT 24.8465")
         _ensure_column(conn, "farm_profiles", "home_lon", "REAL NOT NULL DEFAULT 89.3773")
         _ensure_column(conn, "soil_sensors", "plot_id", "INTEGER")
+        _ensure_column(conn, "soil_sensors", "active_crop_id", "INTEGER")
+        _ensure_column(conn, "active_crops", "plot_id", "INTEGER")
+        _ensure_column(conn, "active_crops", "section_name", "TEXT NOT NULL DEFAULT 'Main field'")
+        _ensure_column(conn, "active_crops", "allocated_area", "REAL")
+        _ensure_column(conn, "active_crops", "area_unit", "TEXT NOT NULL DEFAULT 'bigha'")
+        _ensure_column(conn, "active_crops", "terrain_type", "TEXT NOT NULL DEFAULT 'plain'")
+        _ensure_column(conn, "active_crops", "flooded_start_month", "INTEGER")
+        _ensure_column(conn, "active_crops", "flooded_end_month", "INTEGER")
+
+        # Older stage previews persisted simulated days; they are not real crop age.
+        conn.execute(
+            "UPDATE active_crops SET simulated_day_offset = 0 WHERE simulated_day_offset != 0"
+        )
 
         now_dt = datetime.now(timezone.utc)
         now = now_dt.isoformat()
@@ -432,7 +470,50 @@ def init_db() -> None:
             _ensure_demo_decision_history(conn, uid, profile["region_id"], now_dt)
         profiles = conn.execute("SELECT user_id FROM farm_profiles").fetchall()
         for profile in profiles:
-            _ensure_default_farm_plot(conn, int(profile["user_id"]), now)
+            user_id = int(profile["user_id"])
+            plot_id = _ensure_default_farm_plot(conn, user_id, now)
+            if plot_id is None:
+                continue
+            farm = conn.execute(
+                "SELECT land_area, area_unit FROM farm_profiles WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+            conn.execute(
+                """
+                UPDATE active_crops
+                SET plot_id = ?, section_name = 'Main field', allocated_area = ?,
+                    area_unit = ?, terrain_type = 'plain'
+                WHERE user_id = ? AND status = 'active' AND plot_id IS NULL
+                """,
+                (plot_id, farm["land_area"], farm["area_unit"], user_id),
+            )
+            conn.execute(
+                """
+                UPDATE soil_sensors
+                SET active_crop_id = (
+                    SELECT ac.id FROM active_crops ac
+                    WHERE ac.user_id = soil_sensors.user_id
+                      AND ac.plot_id = soil_sensors.plot_id
+                      AND ac.status = 'active'
+                    ORDER BY ac.id DESC LIMIT 1
+                )
+                WHERE user_id = ? AND plot_id = ? AND active_crop_id IS NULL
+                """,
+                (user_id, plot_id),
+            )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_active_crops_user_status ON active_crops(user_id, status, id)"
+        )
+        conn.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_active_crop_section_per_plot
+            ON active_crops(user_id, plot_id, lower(section_name))
+            WHERE status = 'active' AND plot_id IS NOT NULL
+            """
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_soil_sensors_crop ON soil_sensors(active_crop_id, is_active)"
+        )
         conn.commit()
 
 
@@ -547,53 +628,154 @@ def upsert_farm_profile(user_id: int, updates: Dict[str, Any]) -> Dict[str, Any]
     return get_farm_profile(user_id)  # type: ignore[return-value]
 
 
-def get_active_crop(user_id: int) -> Optional[Dict[str, Any]]:
+def _active_crop_from_row(row: Optional[sqlite3.Row]) -> Optional[Dict[str, Any]]:
+    data = row_to_dict(row)
+    if data:
+        try:
+            data["completed_tasks"] = json.loads(data.get("completed_tasks_json") or "[]")
+        except Exception:
+            data["completed_tasks"] = []
+    return data
+
+
+def _enrich_active_crop(user_id: int, data: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    if data and data.get("plot_id") is not None:
+        plot = next(
+            (item for item in list_farm_plots(user_id) if item["id"] == data["plot_id"]),
+            None,
+        )
+        if plot:
+            data.update(
+                plot_area=plot["area"],
+                plot_area_unit=plot["area_unit"],
+                plot_used_area=plot["used_area"],
+                plot_remaining_area=plot["remaining_area"],
+            )
+    return data
+
+
+def get_active_crop(user_id: int, active_crop_id: Optional[int] = None) -> Optional[Dict[str, Any]]:
     with get_connection() as conn:
-        row = conn.execute(
-            "SELECT * FROM active_crops WHERE user_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1",
+        if active_crop_id is None:
+            row = conn.execute(
+                """
+                SELECT ac.*, p.name AS plot_name
+                FROM active_crops ac LEFT JOIN farm_plots p ON p.id = ac.plot_id
+                WHERE ac.user_id = ? AND ac.status = 'active'
+                ORDER BY ac.id DESC LIMIT 1
+                """,
+                (user_id,),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                """
+                SELECT ac.*, p.name AS plot_name
+                FROM active_crops ac LEFT JOIN farm_plots p ON p.id = ac.plot_id
+                WHERE ac.user_id = ? AND ac.id = ? AND ac.status = 'active'
+                """,
+                (user_id, active_crop_id),
+            ).fetchone()
+        data = _active_crop_from_row(row)
+    return _enrich_active_crop(user_id, data)
+
+
+def list_active_crops(user_id: int) -> List[Dict[str, Any]]:
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT ac.*, p.name AS plot_name
+            FROM active_crops ac
+            LEFT JOIN farm_plots p ON p.id = ac.plot_id
+            WHERE ac.user_id = ? AND ac.status = 'active'
+            ORDER BY ac.id DESC
+            """,
             (user_id,),
-        ).fetchone()
-        data = row_to_dict(row)
-        if data:
-            try:
-                data["completed_tasks"] = json.loads(data.get("completed_tasks_json") or "[]")
-            except Exception:
-                data["completed_tasks"] = []
-        return data
+        ).fetchall()
+        crops = [crop for row in rows if (crop := _active_crop_from_row(row)) is not None]
+    return [
+        enriched
+        for crop in crops
+        if (enriched := _enrich_active_crop(user_id, crop)) is not None
+    ]
 
 
 def start_active_crop(
     user_id: int,
     crop_id: str,
+    plot_id: int,
+    section_name: str,
+    allocated_area: float,
+    area_unit: str,
+    terrain_type: str,
     sowing_date: Optional[str] = None,
     notes: str = "",
+    flooded_start_month: Optional[int] = None,
+    flooded_end_month: Optional[int] = None,
 ) -> Dict[str, Any]:
     now = datetime.now(timezone.utc).isoformat()
     sow_iso = sowing_date or now
     with get_connection() as conn:
-        conn.execute(
-            "UPDATE active_crops SET status = 'archived', updated_at = ? WHERE user_id = ? AND status = 'active'",
-            (now, user_id),
+        conn.execute("BEGIN IMMEDIATE")
+        plot = conn.execute(
+            "SELECT area, area_unit FROM farm_plots WHERE id = ? AND user_id = ?",
+            (plot_id, user_id),
+        ).fetchone()
+        if plot is None:
+            raise ValueError("Farm plot not found for this account.")
+        existing_section = conn.execute(
+            """
+            SELECT 1 FROM active_crops
+            WHERE user_id = ? AND plot_id = ? AND status = 'active'
+              AND lower(section_name) = lower(?)
+            LIMIT 1
+            """,
+            (user_id, plot_id, section_name.strip()),
+        ).fetchone()
+        if existing_section:
+            raise ValueError("This field section already has an active crop allocation.")
+        active_rows = conn.execute(
+            """
+            SELECT allocated_area, area_unit FROM active_crops
+            WHERE user_id = ? AND plot_id = ? AND status = 'active'
+            """,
+            (user_id, plot_id),
+        ).fetchall()
+        used_ha = sum(
+            _area_to_hectares(float(row["allocated_area"] or 0), row["area_unit"])
+            for row in active_rows
         )
-        conn.execute(
+        requested_ha = _area_to_hectares(allocated_area, area_unit)
+        capacity_ha = _area_to_hectares(float(plot["area"]), plot["area_unit"])
+        if used_ha + requested_ha > capacity_ha + 1e-8:
+            remaining = max(0.0, capacity_ha - used_ha)
+            raise ValueError(
+                f"Allocation exceeds remaining plot area ({_hectares_to_area(remaining, plot['area_unit']):.3f} {plot['area_unit']} available)."
+            )
+        cursor = conn.execute(
             """
             INSERT INTO active_crops (
-                user_id, crop_id, sowing_date, simulated_day_offset,
-                completed_tasks_json, status, notes, created_at, updated_at
-            ) VALUES (?, ?, ?, 0, '[]', 'active', ?, ?, ?)
+                user_id, crop_id, plot_id, section_name, allocated_area, area_unit,
+                terrain_type, flooded_start_month, flooded_end_month, sowing_date,
+                simulated_day_offset, completed_tasks_json, status, notes, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '[]', 'active', ?, ?, ?)
             """,
-            (user_id, crop_id, sow_iso, notes, now, now),
+            (
+                user_id, crop_id, plot_id, section_name.strip(), allocated_area, area_unit,
+                terrain_type, flooded_start_month, flooded_end_month, sow_iso, notes, now, now,
+            ),
         )
         conn.execute(
             "UPDATE farm_profiles SET current_crop_id = ?, updated_at = ? WHERE user_id = ?",
             (crop_id, now, user_id),
         )
         conn.commit()
-    return get_active_crop(user_id)  # type: ignore[return-value]
+    return get_active_crop(user_id, int(cursor.lastrowid))  # type: ignore[return-value]
 
 
-def toggle_active_crop_task(user_id: int, task_id: str, completed: bool) -> Optional[Dict[str, Any]]:
-    active = get_active_crop(user_id)
+def toggle_active_crop_task(
+    user_id: int, active_crop_id: int, task_id: str, completed: bool
+) -> Optional[Dict[str, Any]]:
+    active = get_active_crop(user_id, active_crop_id)
     if not active:
         return None
     tasks = set(active.get("completed_tasks", []))
@@ -608,22 +790,92 @@ def toggle_active_crop_task(user_id: int, task_id: str, completed: bool) -> Opti
             (json.dumps(sorted(tasks)), now, active["id"]),
         )
         conn.commit()
-    return get_active_crop(user_id)
+    return get_active_crop(user_id, active_crop_id)
 
 
-def advance_active_crop_days(user_id: int, add_days: int) -> Optional[Dict[str, Any]]:
-    active = get_active_crop(user_id)
-    if not active:
-        return None
-    new_offset = max(0, min(140, int(active.get("simulated_day_offset", 0)) + add_days))
+def update_active_crop_allocation(
+    user_id: int,
+    active_crop_id: int,
+    allocated_area: float,
+    area_unit: str,
+    section_name: str,
+    terrain_type: str,
+    flooded_start_month: Optional[int],
+    flooded_end_month: Optional[int],
+) -> Optional[Dict[str, Any]]:
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        active = conn.execute(
+            "SELECT plot_id FROM active_crops WHERE id = ? AND user_id = ? AND status = 'active'",
+            (active_crop_id, user_id),
+        ).fetchone()
+        if active is None:
+            return None
+        existing_section = conn.execute(
+            """
+            SELECT 1 FROM active_crops
+            WHERE user_id = ? AND plot_id = ? AND status = 'active' AND id != ?
+              AND lower(section_name) = lower(?)
+            LIMIT 1
+            """,
+            (user_id, active["plot_id"], active_crop_id, section_name.strip()),
+        ).fetchone()
+        if existing_section:
+            raise ValueError("This field section already has an active crop allocation.")
+        plot = conn.execute(
+            "SELECT area, area_unit FROM farm_plots WHERE id = ? AND user_id = ?",
+            (active["plot_id"], user_id),
+        ).fetchone()
+        if plot is None:
+            return None
+        rows = conn.execute(
+            """
+            SELECT id, allocated_area, area_unit FROM active_crops
+            WHERE user_id = ? AND plot_id = ? AND status = 'active' AND id != ?
+            """,
+            (user_id, active["plot_id"], active_crop_id),
+        ).fetchall()
+        used_ha = sum(
+            _area_to_hectares(float(row["allocated_area"] or 0), row["area_unit"])
+            for row in rows
+        )
+        capacity_ha = _area_to_hectares(float(plot["area"]), plot["area_unit"])
+        if used_ha + _area_to_hectares(allocated_area, area_unit) > capacity_ha + 1e-8:
+            remaining = max(0.0, capacity_ha - used_ha)
+            raise ValueError(
+                f"Allocation exceeds remaining plot area ({_hectares_to_area(remaining, plot['area_unit']):.3f} {plot['area_unit']} available)."
+            )
         conn.execute(
-            "UPDATE active_crops SET simulated_day_offset = ?, updated_at = ? WHERE id = ?",
-            (new_offset, now, active["id"]),
+            """
+            UPDATE active_crops
+            SET allocated_area = ?, area_unit = ?, section_name = ?, terrain_type = ?,
+                flooded_start_month = ?, flooded_end_month = ?, updated_at = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            (
+                allocated_area, area_unit, section_name.strip(), terrain_type,
+                flooded_start_month, flooded_end_month, now, active_crop_id, user_id,
+            ),
         )
         conn.commit()
-    return get_active_crop(user_id)
+    return get_active_crop(user_id, active_crop_id)
+
+
+def archive_active_crop(user_id: int, active_crop_id: int) -> bool:
+    now = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "UPDATE active_crops SET status = 'archived', updated_at = ? WHERE id = ? AND user_id = ? AND status = 'active'",
+            (now, active_crop_id, user_id),
+        )
+        if cursor.rowcount:
+            conn.execute(
+                "UPDATE soil_sensors SET is_active = 0 WHERE active_crop_id = ? AND is_active = 1",
+                (active_crop_id,),
+            )
+        conn.commit()
+        return cursor.rowcount > 0
 
 
 def list_decision_logs(user_id: int, limit: int = 16) -> List[Dict[str, Any]]:
@@ -676,10 +928,32 @@ def list_farm_plots(user_id: int) -> List[Dict[str, Any]]:
             """,
             (user_id,),
         ).fetchall()
-        return [
-            {**dict(row), "is_default": bool(row["is_default"])}
-            for row in rows
-        ]
+        plots = []
+        for row in rows:
+            plot = dict(row)
+            allocations = conn.execute(
+                """
+                SELECT allocated_area, area_unit FROM active_crops
+                WHERE user_id = ? AND plot_id = ? AND status = 'active'
+                """,
+                (user_id, plot["id"]),
+            ).fetchall()
+            used_ha = sum(
+                _area_to_hectares(float(item["allocated_area"] or 0), item["area_unit"])
+                for item in allocations
+            )
+            capacity_ha = _area_to_hectares(float(plot["area"]), plot["area_unit"])
+            used = _hectares_to_area(used_ha, plot["area_unit"])
+            plot.update(
+                used_area=round(used, 4),
+                remaining_area=round(max(0.0, float(plot["area"]) - used), 4),
+                utilization_pct=round(min(100.0, used_ha / capacity_ha * 100), 1)
+                if capacity_ha
+                else 0.0,
+                is_default=bool(plot["is_default"]),
+            )
+            plots.append(plot)
+        return plots
 
 
 def create_farm_plot(
@@ -712,14 +986,7 @@ def create_farm_plot(
             ),
         )
         conn.commit()
-        plot = conn.execute(
-            """
-            SELECT id, name, area, area_unit, location_name, is_default, created_at, 0 AS sensor_count
-            FROM farm_plots WHERE id = ? AND user_id = ?
-            """,
-            (cursor.lastrowid, user_id),
-        ).fetchone()
-        return {**dict(plot), "is_default": bool(plot["is_default"])}
+    return next(plot for plot in list_farm_plots(user_id) if plot["id"] == cursor.lastrowid)
 
 
 def set_default_farm_plot(user_id: int, plot_id: int) -> Optional[Dict[str, Any]]:
@@ -733,21 +1000,12 @@ def set_default_farm_plot(user_id: int, plot_id: int) -> Optional[Dict[str, Any]
         conn.execute("UPDATE farm_plots SET is_default = 0 WHERE user_id = ?", (user_id,))
         conn.execute("UPDATE farm_plots SET is_default = 1 WHERE id = ?", (plot_id,))
         conn.commit()
-        result = conn.execute(
-            """
-            SELECT id, name, area, area_unit, location_name, is_default, created_at,
-                   (SELECT COUNT(*) FROM soil_sensors s WHERE s.plot_id = farm_plots.id AND s.is_active = 1)
-                       AS sensor_count
-            FROM farm_plots WHERE id = ? AND user_id = ?
-            """,
-            (plot_id, user_id),
-        ).fetchone()
-        return {**dict(result), "is_default": bool(result["is_default"])}
+    return next(plot for plot in list_farm_plots(user_id) if plot["id"] == plot_id)
 
 
 def create_soil_sensor(
     user_id: int,
-    plot_id: int,
+    active_crop_id: int,
     name: str,
     zone_name: str,
     depth_cm: Optional[float],
@@ -758,23 +1016,27 @@ def create_soil_sensor(
     api_key = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as conn:
-        plot = conn.execute(
-            "SELECT id FROM farm_plots WHERE id = ? AND user_id = ?",
-            (plot_id, user_id),
+        crop = conn.execute(
+            """
+            SELECT id, plot_id FROM active_crops
+            WHERE id = ? AND user_id = ? AND status = 'active' AND plot_id IS NOT NULL
+            """,
+            (active_crop_id, user_id),
         ).fetchone()
-        if plot is None:
+        if crop is None:
             return None
         cur = conn.execute(
             """
             INSERT INTO soil_sensors (
-                device_uid, user_id, plot_id, api_key_hash, name, zone_name, depth_cm,
+                device_uid, user_id, plot_id, active_crop_id, api_key_hash, name, zone_name, depth_cm,
                 dry_reference_pct, wet_reference_pct, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 device_uid,
                 user_id,
-                plot_id,
+                crop["plot_id"],
+                active_crop_id,
                 hashlib.sha256(api_key.encode("utf-8")).hexdigest(),
                 name.strip(),
                 zone_name.strip(),
@@ -797,6 +1059,7 @@ def list_soil_sensors(user_id: int) -> List[Dict[str, Any]]:
         rows = conn.execute(
             """
             SELECT s.id, s.device_uid, s.plot_id, p.name AS plot_name,
+                   s.active_crop_id, ac.crop_id, ac.section_name,
                    p.area AS plot_area, p.area_unit AS plot_area_unit,
                    s.name, s.zone_name, s.depth_cm,
                    s.dry_reference_pct, s.wet_reference_pct, s.is_active, s.created_at,
@@ -804,6 +1067,7 @@ def list_soil_sensors(user_id: int) -> List[Dict[str, Any]]:
                    r.received_at AS latest_reading_at
             FROM soil_sensors s
             LEFT JOIN farm_plots p ON p.id = s.plot_id
+            LEFT JOIN active_crops ac ON ac.id = s.active_crop_id
             LEFT JOIN soil_sensor_readings r ON r.id = (
                 SELECT sr.id
                 FROM soil_sensor_readings sr
@@ -910,15 +1174,18 @@ def record_soil_sensor_reading(
     return received_at
 
 
-def get_fresh_soil_sensor_moisture(user_id: int) -> Optional[Dict[str, Any]]:
-    plots = list_farm_plots(user_id)
-    default_plot = next((plot for plot in plots if plot["is_default"]), None)
-    if default_plot is None:
+def get_fresh_soil_sensor_moisture(
+    user_id: int, active_crop_id: Optional[int] = None
+) -> Optional[Dict[str, Any]]:
+    if active_crop_id is None:
+        active_crop = get_active_crop(user_id)
+        active_crop_id = int(active_crop["id"]) if active_crop else None
+    if active_crop_id is None:
         return None
     calibrated_readings = [
         sensor
         for sensor in list_soil_sensors(user_id)
-        if sensor["plot_id"] == default_plot["id"]
+        if sensor["active_crop_id"] == active_crop_id
         and sensor["is_active"]
         and sensor["reading_is_fresh"]
         and sensor["calibrated_moisture_pct"] is not None
@@ -931,5 +1198,5 @@ def get_fresh_soil_sensor_moisture(user_id: int) -> Optional[Dict[str, Any]]:
     return {
         "moisture_pct": driest["calibrated_moisture_pct"],
         "reading_count": len(calibrated_readings),
-        "latest_reading_at": max(sensor["latest_reading_at"] for sensor in calibrated_readings),
+        "latest_reading_at": driest["latest_reading_at"],
     }

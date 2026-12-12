@@ -5,30 +5,39 @@ import {
   Circle,
   CloudRain,
   FastForward,
+  MapPin,
+  Pencil,
   Sprout,
+  Archive,
 } from 'lucide-react';
-import { formatBDT, tText } from '../i18n/translations';
-import { useCurrency } from '../i18n/CurrencyContext';
+import { tText } from '../i18n/translations';
 import type { ActiveCropFollowUp, CareTaskItem, Lang } from '../types/api';
 
 interface Props {
+  followups: ActiveCropFollowUp[];
   followup: ActiveCropFollowUp | null;
   lang: Lang;
   busy: boolean;
-  onToggleTask: (task: CareTaskItem) => void;
-  onAdvanceDays: () => void;
+  onSelectCrop: (activeCropId: number) => void;
+  onToggleTask: (activeCropId: number, task: CareTaskItem) => void;
+  onAdvanceDays: (activeCropId: number) => void;
+  onEditAllocation: (followup: ActiveCropFollowUp) => void;
+  onArchiveCrop: (activeCropId: number) => void;
   onGoToAdvisor: () => void;
 }
 
 export const ActiveCropFollowUpPanel: React.FC<Props> = ({
+  followups,
   followup,
   lang,
   busy,
+  onSelectCrop,
   onToggleTask,
   onAdvanceDays,
+  onEditAllocation,
+  onArchiveCrop,
   onGoToAdvisor,
 }) => {
-  const currency = useCurrency();
   if (!followup) {
     return (
       <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center space-y-4 shadow-xs">
@@ -55,6 +64,51 @@ export const ActiveCropFollowUpPanel: React.FC<Props> = ({
 
   return (
     <div className="space-y-6">
+      {followups.length > 1 && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-extrabold text-slate-900">
+              {lang === 'bn' ? 'আমার সব ফসলের ফলো-আপ' : 'Follow-up for every active crop'}
+            </h2>
+            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-900">
+              {followups.length} {lang === 'bn' ? 'টি ফসল' : 'crops'}
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {followups.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                onClick={() => onSelectCrop(item.id)}
+                className={`rounded-xl border p-3 text-left transition ${
+                  item.id === followup.id
+                    ? 'border-emerald-500 bg-emerald-50'
+                    : 'border-slate-200 bg-white hover:border-emerald-300'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-bold text-slate-900">{tText(item.crop_name, lang)}</span>
+                  <span className="text-xs font-bold text-emerald-800">{item.progress_pct}%</span>
+                </div>
+                <div className="mt-1 text-xs text-slate-600">
+                  {item.plot_name} · {item.section_name} · {item.allocated_area} {item.area_unit}
+                </div>
+                <div className="mt-1 text-[10px] text-slate-500">
+                  {lang === 'bn' ? 'জমি ব্যবহৃত/অবশিষ্ট: ' : 'Plot used / remaining: '}
+                  {item.plot_used_area.toFixed(2)} / {item.plot_remaining_area.toFixed(2)} {item.plot_area_unit}
+                </div>
+                <div className="mt-2 h-1.5 rounded-full bg-slate-200">
+                  <div className="h-full rounded-full bg-emerald-600" style={{ width: `${Math.max(3, item.progress_pct)}%` }} />
+                </div>
+                <div className="mt-2 text-xs text-slate-600">
+                  {tText(item.current_stage_name, lang)}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Clean Lifecycle Header Card */}
       <div className="rounded-3xl border border-emerald-200 bg-white p-6 shadow-xs space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -72,12 +126,24 @@ export const ActiveCropFollowUpPanel: React.FC<Props> = ({
                 ? `রোপণ তারিখ: ${followup.sowing_date} · দিন ${followup.days_elapsed} / ${followup.total_duration_days}`
                 : `Sown: ${followup.sowing_date} · Day ${followup.days_elapsed} of ${followup.total_duration_days}`}
             </p>
+            <p className="text-xs font-semibold text-slate-600">
+              <MapPin className="mr-1 inline h-3.5 w-3.5" />
+              {followup.plot_name} · {followup.section_name} · {followup.allocated_area} {followup.area_unit}
+              {' · '}
+              {lang === 'bn'
+                ? followup.terrain_type === 'high' ? 'উঁচু জমি' : followup.terrain_type === 'low' ? 'নিচু জমি' : followup.terrain_type === 'haor' ? 'হাওর' : 'সমতল জমি'
+                : followup.terrain_type === 'high' ? 'High land' : followup.terrain_type === 'low' ? 'Low land' : followup.terrain_type === 'haor' ? 'Haor' : 'Plain land'}
+            </p>
+            <p className="text-xs font-semibold text-emerald-800">
+              {lang === 'bn' ? 'জমির মোট/ব্যবহৃত/অবশিষ্ট: ' : 'Plot total / used / remaining: '}
+              {followup.plot_area.toFixed(2)} / {followup.plot_used_area.toFixed(2)} / {followup.plot_remaining_area.toFixed(2)} {followup.plot_area_unit}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               disabled={busy}
-              onClick={onAdvanceDays}
+              onClick={() => onAdvanceDays(followup.id)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer disabled:opacity-60"
             >
               <FastForward className="h-3.5 w-3.5 text-emerald-700" />
@@ -87,7 +153,25 @@ export const ActiveCropFollowUpPanel: React.FC<Props> = ({
               onClick={onGoToAdvisor}
               className="rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-900 transition cursor-pointer"
             >
-              {lang === 'bn' ? 'অন্য ফসল শুরু করুন' : 'Switch Crop'}
+              {lang === 'bn' ? 'আরেকটি ফসল যোগ করুন' : 'Add another crop'}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onEditAllocation(followup)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              {lang === 'bn' ? 'বরাদ্দ সম্পাদনা' : 'Edit allocation'}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onArchiveCrop(followup.id)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+            >
+              <Archive className="h-3.5 w-3.5" />
+              {lang === 'bn' ? 'হার্ভেস্ট/বন্ধ' : 'Harvest / archive'}
             </button>
           </div>
         </div>
@@ -135,14 +219,26 @@ export const ActiveCropFollowUpPanel: React.FC<Props> = ({
           {tText(followup.weather_followup, lang)}
         </div>
       </div>
+      <div className="rounded-2xl border border-emerald-200 bg-white p-4">
+        <div className="text-xs font-extrabold uppercase tracking-wide text-emerald-900">
+          {lang === 'bn' ? 'এই ফসলের সেচ-পরামর্শ' : 'Irrigation advice for this crop'}
+        </div>
+        <div className="mt-1 text-sm font-bold text-slate-900">{tText(followup.irrigation.headline, lang)}</div>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">{tText(followup.irrigation.explanation, lang)}</p>
+      </div>
 
       {/* Stage Care & Profit-Maximizing Checklist */}
       <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs space-y-4">
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1B4332]">
-            {lang === 'bn' ? 'এই ধাপের করণীয় পরিচর্যা ও লাভ বাড়ানোর কৌশল' : 'STAGE FOLLOW-UP CARE & PROFIT CHECKLIST'}
+            {lang === 'bn' ? 'এই ধাপের মাঠ-পর্যবেক্ষণ তালিকা' : 'STAGE FIELD-CHECK LIST'}
           </div>
           <p className="mt-1 text-sm text-slate-600">{tText(followup.stage_goal, lang)}</p>
+          <p className="mt-1 text-xs text-amber-800">
+            {lang === 'bn'
+              ? 'এগুলো সাধারণ পর্যবেক্ষণ-স্মারক; মাটি পরীক্ষা ও স্থানীয় কৃষি নির্দেশনা ছাড়া সার বা বালাইনাশক প্রয়োগ করবেন না।'
+              : 'These are general field-check reminders. Do not apply fertilizer or pesticides without soil-test or local extension guidance.'}
+          </p>
         </div>
 
         <div className="space-y-3">
@@ -151,7 +247,7 @@ export const ActiveCropFollowUpPanel: React.FC<Props> = ({
               key={task.task_id}
               type="button"
               disabled={busy}
-              onClick={() => onToggleTask(task)}
+              onClick={() => onToggleTask(followup.id, task)}
               className={`w-full rounded-2xl border-2 p-4 text-left transition flex items-start gap-3.5 cursor-pointer ${
                 task.completed
                   ? 'border-emerald-300 bg-emerald-50/60'
@@ -172,9 +268,11 @@ export const ActiveCropFollowUpPanel: React.FC<Props> = ({
                   >
                     {tText(task.title, lang)}
                   </h4>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                    +{formatBDT(task.impact_bdt, lang, currency.code, currency.perBdt)} {lang === 'bn' ? 'লাভ/সাশ্রয়' : 'value'}
-                  </span>
+                  {task.impact_bdt > 0 && (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                      {lang === 'bn' ? 'সম্ভাব্য প্রভাব' : 'Potential impact'}
+                    </span>
+                  )}
                 </div>
                 <p className="mt-1 text-xs text-slate-600 leading-relaxed">
                   {tText(task.detail, lang)}
