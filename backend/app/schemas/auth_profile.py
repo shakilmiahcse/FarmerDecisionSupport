@@ -68,6 +68,7 @@ class FarmProfileData(BaseModel):
     budget_bdt: float = Field(150000.0, ge=5000.0, le=50000000.0)
     has_cold_storage: bool = False
     start_tracking_crop: bool = False
+    plot_sections: List[dict] = Field(default_factory=list)
 
 
 class FarmProfileResponse(BaseModel):
@@ -98,6 +99,7 @@ class FarmProfileResponse(BaseModel):
 class StartActiveCropRequest(BaseModel):
     crop_id: str
     plot_id: int = Field(..., gt=0)
+    section_id: Optional[int] = Field(None, gt=0)
     section_name: str = Field(..., min_length=1, max_length=100)
     allocated_area: float = Field(..., gt=0.0, le=10000.0, allow_inf_nan=False)
     area_unit: AreaUnit

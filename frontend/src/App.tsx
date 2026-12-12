@@ -28,6 +28,7 @@ import {
 import { api, getStoredToken, setStoredToken } from './services/api';
 import { formatBDT, tText } from './i18n/translations';
 import { CurrencyProvider } from './i18n/CurrencyContext';
+import Swal from 'sweetalert2';
 import { PublicHomePage } from './components/PublicHomePage';
 import { PublicFooter } from './components/PublicFooter';
 import { PublicMobileNav } from './components/PublicMobileNav';
@@ -152,6 +153,15 @@ export default function App() {
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
+    void Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: msg,
+      showConfirmButton: false,
+      timer: 2800,
+      timerProgressBar: true,
+    });
     setTimeout(() => setToastMsg(null), 3200);
   };
 

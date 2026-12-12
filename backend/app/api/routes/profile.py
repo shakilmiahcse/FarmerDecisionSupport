@@ -15,6 +15,7 @@ from app.db.database import (
     list_active_crops,
     list_decision_logs,
     list_farm_plots,
+    replace_farm_plot_sections,
     start_active_crop,
     toggle_active_crop_task,
     update_active_crop_allocation,
@@ -208,6 +209,19 @@ def update_my_farm_profile(
         data["region_id"] = nearest_region_id(data["home_lat"], data["home_lon"])
 
     updated = upsert_farm_profile(current_user["id"], data)
+    plot_sections = data.get("plot_sections") or []
+    if plot_sections:
+        plots = list_farm_plots(current_user["id"])
+        default_plot = next((plot for plot in plots if plot["is_default"]), None)
+        if default_plot:
+            try:
+                replace_farm_plot_sections(
+                    current_user["id"],
+                    int(default_plot["id"]),
+                    plot_sections,
+                )
+            except ValueError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     # Log farm profile registration/update automatically
     add_decision_log(
@@ -258,6 +272,7 @@ async def start_growing_crop(
             user_id=current_user["id"],
             crop_id=crop.id,
             plot_id=payload.plot_id,
+            section_id=payload.section_id,
             section_name=payload.section_name,
             allocated_area=payload.allocated_area,
             area_unit=payload.area_unit,

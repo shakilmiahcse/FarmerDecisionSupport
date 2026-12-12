@@ -31,7 +31,10 @@ def add_plot(
             area=payload.area,
             area_unit=payload.area_unit,
             location_name=payload.location_name,
+            sections=[section.model_dump() for section in payload.sections],
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except sqlite3.IntegrityError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

@@ -5,8 +5,10 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
+  Plus,
   SlidersHorizontal,
   Sprout,
+  Trash2,
   Wallet,
   X,
 } from 'lucide-react';
@@ -69,6 +71,14 @@ export const FarmOnboardingModal: React.FC<Props> = ({
   const [showLabNpk, setShowLabNpk] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [plotSections, setPlotSections] = useState<Array<{
+    name: string;
+    area: string;
+    terrain_type: 'high' | 'plain' | 'low' | 'haor';
+  }>>([
+    { name: lang === 'bn' ? 'নিচু জমি' : 'Low land', area: String(initialProfile.land_area * 0.3), terrain_type: 'low' },
+    { name: lang === 'bn' ? 'মাঝারি/সমতল জমি' : 'Plain / medium land', area: String(initialProfile.land_area * 0.7), terrain_type: 'plain' },
+  ]);
 
   React.useEffect(() => {
     setForm({
@@ -92,9 +102,32 @@ export const FarmOnboardingModal: React.FC<Props> = ({
       start_tracking_crop: !initialProfile.onboarding_completed,
     });
     setBudgetText(String(initialProfile.budget_bdt));
+    setPlotSections([
+      { name: initialProfile.land_area ? (lang === 'bn' ? 'নিচু জমি' : 'Low land') : '', area: String(initialProfile.land_area * 0.3), terrain_type: 'low' },
+      { name: lang === 'bn' ? 'মাঝারি/সমতল জমি' : 'Plain / medium land', area: String(initialProfile.land_area * 0.7), terrain_type: 'plain' },
+    ]);
     setStep(1);
     setError(null);
   }, [initialProfile, open]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    let active = true;
+    api.getFarmPlots()
+      .then((plots) => {
+        if (!active) return;
+        const sections = plots.find((plot) => plot.is_default)?.sections ?? [];
+        if (sections.length > 0) {
+          setPlotSections(sections.map((section) => ({
+            name: section.name,
+            area: String(section.area),
+            terrain_type: section.terrain_type,
+          })));
+        }
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [open]);
 
   if (!open) return null;
 
@@ -111,8 +144,31 @@ export const FarmOnboardingModal: React.FC<Props> = ({
     setSaving(true);
     setError(null);
     const parsedBudget = Math.min(50000000, Math.max(5000, Number(budgetText) || 50000));
+    const sectionPayload = plotSections.map((section) => ({
+      name: section.name.trim(),
+      area: Number(section.area),
+      terrain_type: section.terrain_type,
+      soil_type: form.soil_type,
+    }));
+    const sectionsTotal = sectionPayload.reduce((sum, section) => sum + (Number.isFinite(section.area) ? section.area : 0), 0);
+    if (
+      sectionPayload.some((section) => !section.name || section.area <= 0) ||
+      Math.abs(sectionsTotal - form.land_area) > 0.001
+    ) {
+      setSaving(false);
+      setError(
+        lang === 'bn'
+          ? `সকল জমির অংশের মোট আয়তন অবশ্যই ${form.land_area} ${form.area_unit}-এর সমান হতে হবে।`
+          : `The named sections must add up to exactly ${form.land_area} ${form.area_unit}.`,
+      );
+      return;
+    }
     try {
-      const updated = await api.updateFarmProfile({ ...form, budget_bdt: parsedBudget });
+      const updated = await api.updateFarmProfile({
+        ...form,
+        budget_bdt: parsedBudget,
+        plot_sections: sectionPayload,
+      });
       onSaved(updated);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save farm profile');
@@ -264,7 +320,17 @@ export const FarmOnboardingModal: React.FC<Props> = ({
                       step={0.5}
                       value={form.land_area}
                       onChange={(e) =>
-                        setForm({ ...form, land_area: Math.max(0.5, Number(e.target.value) || 1) })
+                        {
+                          const nextArea = Math.max(0.5, Number(e.target.value) || 1);
+                          setForm({ ...form, land_area: nextArea });
+                          setPlotSections((current) => {
+                            if (current.length !== 2) return current;
+                            return current.map((section, index) => ({
+                              ...section,
+                              area: String(Number((nextArea * (index === 0 ? 0.3 : 0.7)).toFixed(3))),
+                            }));
+                          });
+                        }
                       }
                       className="w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold"
                     />
@@ -297,6 +363,97 @@ export const FarmOnboardingModal: React.FC<Props> = ({
                       </option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-bold text-slate-800">
+                      {lang === 'bn' ? 'জমির আলাদা অংশের নাম দিন' : 'Divide the farm into named sections'}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      {lang === 'bn'
+                        ? 'প্রতিটি অংশের জমির আয়তন নির্দিষ্ট করুন। মোট অংশ অবশ্যই পুরো জমির সমান হবে।'
+                        : 'Name each field and enter its area. All sections must equal the total farm area.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPlotSections((current) => [
+                      ...current,
+                      {
+                        name: lang === 'bn' ? `জমির অংশ ${current.length + 1}` : `Field section ${current.length + 1}`,
+                        area: '0',
+                        terrain_type: 'plain',
+                      },
+                    ])}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800"
+                  >
+                    <Plus className="h-3 w-3" />
+                    {lang === 'bn' ? 'অংশ যোগ' : 'Add section'}
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {plotSections.map((section, index) => (
+                    <div key={index} className="grid gap-2 rounded-xl border border-slate-200 bg-white p-2 sm:grid-cols-[1fr_100px_130px_32px]">
+                      <input
+                        value={section.name}
+                        onChange={(event) => setPlotSections((current) =>
+                          current.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item),
+                        )}
+                        placeholder={lang === 'bn' ? 'যেমন: উত্তর পাশের জমি' : 'e.g. North field'}
+                        className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold outline-none focus:border-emerald-600"
+                      />
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={section.area}
+                        onChange={(event) => setPlotSections((current) =>
+                          current.map((item, itemIndex) => itemIndex === index ? { ...item, area: event.target.value } : item),
+                        )}
+                        className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-bold"
+                      />
+                      <select
+                        value={section.terrain_type}
+                        onChange={(event) => setPlotSections((current) =>
+                          current.map((item, itemIndex) => itemIndex === index
+                            ? { ...item, terrain_type: event.target.value as typeof item.terrain_type }
+                            : item),
+                        )}
+                        className="rounded-lg border border-slate-200 px-2 py-2 text-xs font-semibold"
+                      >
+                        <option value="low">{lang === 'bn' ? 'নিচু' : 'Low land'}</option>
+                        <option value="plain">{lang === 'bn' ? 'মাঝারি/সমতল' : 'Plain / medium'}</option>
+                        <option value="high">{lang === 'bn' ? 'উঁচু' : 'High land'}</option>
+                        <option value="haor">{lang === 'bn' ? 'হাওর' : 'Haor'}</option>
+                      </select>
+                      <button
+                        type="button"
+                        aria-label={lang === 'bn' ? 'অংশ মুছুন' : 'Remove section'}
+                        disabled={plotSections.length <= 1}
+                        onClick={() => setPlotSections((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                        className="flex items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] font-bold">
+                  <span className="text-slate-500">
+                    {lang === 'bn' ? 'অংশভুক্ত আয়তন' : 'Sections total'}
+                  </span>
+                  <span className={
+                    Math.abs(plotSections.reduce((sum, section) => sum + (Number(section.area) || 0), 0) - form.land_area) < 0.001
+                      ? 'text-emerald-700'
+                      : 'text-rose-700'
+                  }>
+                    {plotSections.reduce((sum, section) => sum + (Number(section.area) || 0), 0).toFixed(2)} / {form.land_area} {form.area_unit}
+                  </span>
                 </div>
               </div>
 

@@ -330,6 +330,20 @@ export interface FarmPlot {
   used_area: number;
   remaining_area: number;
   utilization_pct: number;
+  sections: FarmPlotSection[];
+}
+
+export interface FarmPlotSection {
+  id: number;
+  plot_id: number;
+  name: string;
+  area: number;
+  area_unit: AreaUnit;
+  terrain_type: 'high' | 'plain' | 'low' | 'haor';
+  soil_type: string;
+  used_area: number;
+  remaining_area: number;
+  utilization_pct: number;
 }
 
 export interface FarmProfileData {
@@ -351,6 +365,12 @@ export interface FarmProfileData {
   budget_bdt: number;
   has_cold_storage: boolean;
   start_tracking_crop?: boolean;
+  plot_sections?: Array<{
+    name: string;
+    area: number;
+    terrain_type: 'high' | 'plain' | 'low' | 'haor';
+    soil_type: string;
+  }>;
 }
 
 export interface FarmProfileResponse extends FarmProfileData {

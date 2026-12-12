@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, MapPin, Search, Settings2, ShieldCheck, Wallet } from 'lucide-react';
+import { CheckCircle2, MapPin, Search, Settings2, ShieldCheck, Sprout, Wallet } from 'lucide-react';
 import { formatBDT, SOIL_LABELS, tText, UNIT_LABELS } from '../i18n/translations';
 import { useCurrency } from '../i18n/CurrencyContext';
 import { PaginationControls } from './PaginationControls';
-import type { DecisionLogItem, FarmProfileResponse, Lang, UserPublic } from '../types/api';
+import { api } from '../services/api';
+import type { DecisionLogItem, FarmPlot, FarmProfileResponse, Lang, UserPublic } from '../types/api';
 
 interface Props {
   lang: Lang;
@@ -27,6 +28,14 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
   const [typeFilter, setTypeFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [plots, setPlots] = useState<FarmPlot[]>([]);
+  useEffect(() => {
+    let active = true;
+    api.getFarmPlots()
+      .then((items) => active && setPlots(items))
+      .catch(() => active && setPlots([]));
+    return () => { active = false; };
+  }, [profile.updated_at]);
   const decisionTypes = useMemo(
     () => [...new Set(logs.map((log) => log.decision_type))].sort(),
     [logs],
@@ -127,6 +136,68 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wide text-emerald-700">
+              {lang === 'bn' ? 'জমির ধরনভিত্তিক কনফিগারেশন' : 'Land Section Configuration'}
+            </div>
+            <h3 className="mt-1 text-base font-extrabold text-slate-900">
+              {lang === 'bn' ? 'প্রতিটি অংশের ধরন ও বাকি জমি' : 'Type and remaining area for each field'}
+            </h3>
+          </div>
+          <button
+            onClick={onEditProfile}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-white"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            {lang === 'bn' ? 'কনফিগার করুন' : 'Configure'}
+          </button>
+        </div>
+
+        {plots.flatMap((plot) => plot.sections ?? []).length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600">
+            {lang === 'bn'
+              ? 'এখনও আলাদা জমির অংশ যোগ করা হয়নি। “কনফিগার করুন” থেকে জমির ধরন ও নাম দিন।'
+              : 'No named sections yet. Use Configure to add each field type and area.'}
+          </div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {plots.flatMap((plot) => (plot.sections ?? []).map((section) => (
+              <div key={section.id} className="rounded-2xl border border-slate-200 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                      <Sprout className="h-4 w-4 text-emerald-700" />
+                      {section.name}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">
+                      {section.terrain_type === 'low'
+                        ? (lang === 'bn' ? 'নিচু জমি' : 'Low land')
+                        : section.terrain_type === 'high'
+                        ? (lang === 'bn' ? 'উঁচু জমি' : 'High land')
+                        : section.terrain_type === 'haor'
+                        ? (lang === 'bn' ? 'হাওর' : 'Haor')
+                        : (lang === 'bn' ? 'মাঝারি/সমতল জমি' : 'Plain / medium land')}
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-800">
+                    {section.remaining_area.toFixed(2)} / {section.area.toFixed(2)} {tText(UNIT_LABELS[section.area_unit], lang)}
+                  </span>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-emerald-600" style={{ width: `${section.utilization_pct}%` }} />
+                </div>
+                <div className="mt-1.5 flex justify-between text-[11px] text-slate-500">
+                  <span>{lang === 'bn' ? 'চাষ শুরু' : 'In use'} {section.used_area.toFixed(2)}</span>
+                  <span>{section.utilization_pct}%</span>
+                </div>
+              </div>
+            )))}
+          </div>
+        )}
       </div>
 
       {/* Complete Activity & Decision Log */}

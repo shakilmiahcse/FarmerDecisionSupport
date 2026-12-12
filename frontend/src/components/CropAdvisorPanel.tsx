@@ -5,6 +5,7 @@ import {
   Award,
   CalendarCheck,
   Eye,
+  MapPin,
   Play,
   Search,
   SlidersHorizontal,
@@ -22,6 +23,7 @@ import {
 } from '../i18n/translations';
 import { useCurrency } from '../i18n/CurrencyContext';
 import { PaginationControls } from './PaginationControls';
+import { api } from '../services/api';
 import type {
   AreaUnit,
   AutoSeasonInfo,
@@ -29,6 +31,7 @@ import type {
   CropRecommendationItem,
   FertilizerStrategy,
   Lang,
+  FarmPlot,
 } from '../types/api';
 
 interface FarmInputs {
@@ -79,6 +82,15 @@ export const CropAdvisorPanel: React.FC<Props> = ({
   const [sortMode, setSortMode] = useState<'priority' | 'profit' | 'fit'>('priority');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [plots, setPlots] = useState<FarmPlot[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    api.getFarmPlots()
+      .then((items) => active && setPlots(items))
+      .catch(() => active && setPlots([]));
+    return () => { active = false; };
+  }, []);
 
   const filteredCrops = useMemo(() => {
     const query = cropQuery.trim().toLocaleLowerCase();
@@ -111,6 +123,27 @@ export const CropAdvisorPanel: React.FC<Props> = ({
   }, [cropQuery, pageSize, riskFilter, seasonFilter, sortMode]);
 
   const visibleCrops = filteredCrops.slice((page - 1) * pageSize, page * pageSize);
+  const sectionList = plots.flatMap((plot) => (plot.sections ?? []).map((section) => ({ plot, section })));
+  const rankSectionCrops = (terrain: 'high' | 'plain' | 'low' | 'haor') =>
+    [...(data?.recommendations ?? [])]
+      .map((crop) => {
+        const text = `${crop.crop_id} ${crop.category} ${crop.name.en} ${crop.name.bn}`.toLowerCase();
+        let fitBonus = 0;
+        if (terrain === 'low' || terrain === 'haor') {
+          if (/rice|jute|sugarcane|কলা|ধান|পাট/.test(text)) fitBonus = 14;
+          if (/tomato|potato|maize|টমেটো|আলু|ভুট্টা/.test(text)) fitBonus = -8;
+        }
+        if (terrain === 'high') {
+          if (/potato|maize|sesame|groundnut|আলু|ভুট্টা|তিল/.test(text)) fitBonus = 12;
+          if (/rice|jute|ধান|পাট/.test(text)) fitBonus = -8;
+        }
+        if (terrain === 'plain') {
+          if (/vegetable|tomato|onion|tomato|সবজি|পেঁয়াজ|টমেটো/.test(text)) fitBonus = 8;
+        }
+        return { crop, sectionScore: crop.decision_score + fitBonus };
+      })
+      .sort((a, b) => b.sectionScore - a.sectionScore)
+      .slice(0, 3);
 
   return (
     <div className="space-y-6">
@@ -235,6 +268,63 @@ export const CropAdvisorPanel: React.FC<Props> = ({
           </div>
         )}
       </div>
+
+      {sectionList.length > 0 && data && (
+        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wide text-emerald-700">
+              {lang === 'bn' ? 'জমির অংশ অনুযায়ী সাজেশন তুলনা' : 'Crop comparison by land section'}
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              {lang === 'bn'
+                ? 'প্রতিটি অংশের বাকি জমি ও জমির ধরন অনুসারে বাজার ঝুঁকি ও মডেল স্কোর তুলনা করা হয়েছে।'
+                : 'The cards compare remaining area, terrain fit, market risk, and model score.'}
+            </p>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+            {sectionList.map(({ plot, section }) => {
+              const ranked = rankSectionCrops(section.terrain_type);
+              return (
+                <div key={section.id} className="rounded-2xl border border-slate-200 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                        <MapPin className="h-4 w-4 text-emerald-700" />
+                        {section.name}
+                      </div>
+                      <div className="mt-1 text-[11px] text-slate-500">
+                        {plot.name} · {section.remaining_area.toFixed(2)} / {section.area.toFixed(2)} {tText(UNIT_LABELS[section.area_unit], lang)} {lang === 'bn' ? 'বাকি' : 'remaining'}
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">
+                      {section.utilization_pct}% {lang === 'bn' ? 'চাষ' : 'used'}
+                    </span>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {ranked.map(({ crop, sectionScore }, index) => (
+                      <button
+                        key={crop.crop_id}
+                        type="button"
+                        onClick={() => onStartGrowing(crop.crop_id)}
+                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-left hover:border-emerald-300 hover:bg-emerald-50"
+                      >
+                        <span className="min-w-0">
+                          <span className="mr-1.5 text-[10px] font-black text-emerald-700">#{index + 1}</span>
+                          <span className="text-xs font-bold text-slate-900">{tText(crop.name, lang)}</span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className="block text-xs font-extrabold text-emerald-700">{sectionScore.toFixed(0)}</span>
+                          <span className="block text-[9px] text-slate-500">{lang === 'bn' ? 'সিদ্ধান্ত স্কোর' : 'decision score'}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {loading && !data && (
         <div className="rounded-2xl bg-white p-10 text-center text-sm text-slate-500 border border-slate-200">

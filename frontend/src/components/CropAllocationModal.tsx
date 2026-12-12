@@ -12,6 +12,7 @@ import type {
 export interface CropAllocationPayload {
   crop_id: string;
   plot_id: number;
+  section_id?: number;
   section_name: string;
   allocated_area: number;
   area_unit: AreaUnit;
@@ -58,6 +59,7 @@ export const CropAllocationModal: React.FC<Props> = ({
 }) => {
   const [plots, setPlots] = useState<FarmPlot[]>([]);
   const [plotId, setPlotId] = useState<number | null>(null);
+  const [sectionId, setSectionId] = useState<number | null>(null);
   const [plotQuery, setPlotQuery] = useState('');
   const [plotPickerOpen, setPlotPickerOpen] = useState(false);
   const [cropQuery, setCropQuery] = useState('');
@@ -108,6 +110,7 @@ export const CropAllocationModal: React.FC<Props> = ({
     setAllocatedArea(editing?.allocated_area.toString() ?? '');
     setPlotId(editing?.plot_id ?? null);
     setPlotQuery(editing?.plot_name ?? '');
+    setSectionId(null);
     setCropQuery('');
     return () => {
       active = false;
@@ -115,14 +118,16 @@ export const CropAllocationModal: React.FC<Props> = ({
   }, [open, cropId, editing]);
 
   const selectedPlot = plots.find((plot) => plot.id === plotId) ?? null;
+  const selectedSection = selectedPlot?.sections?.find((section) => section.id === sectionId) ?? null;
   const selectedCrop = crops.find((crop) => crop.id === selectedCropId) ?? null;
   const availableArea = useMemo(() => {
     if (!selectedPlot) return 0;
+    if (selectedSection) return selectedSection.remaining_area;
     const currentAllocation = editing?.plot_id === selectedPlot.id
       ? hectaresToArea(areaToHectares(editing.allocated_area, editing.area_unit), selectedPlot.area_unit)
       : 0;
     return selectedPlot.remaining_area + currentAllocation;
-  }, [editing, selectedPlot]);
+  }, [editing, selectedPlot, selectedSection]);
   const matchingPlots = plots.filter((plot) =>
     `${plot.name} ${plot.location_name}`.toLocaleLowerCase().includes(plotQuery.trim().toLocaleLowerCase()),
   );
@@ -136,7 +141,11 @@ export const CropAllocationModal: React.FC<Props> = ({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedCropId || !selectedPlot || !sectionName.trim()) {
+    if (!selectedCropId || !selectedPlot || (!editing && !selectedSection)) {
+      setError(lang === 'bn' ? 'ফসল ও জমির নির্দিষ্ট অংশ নির্বাচন করুন।' : 'Choose a crop and a named field section.');
+      return;
+    }
+    if (!sectionName.trim()) {
       setError(lang === 'bn' ? 'ফসল, জমি ও জমির অংশ নির্বাচন করুন।' : 'Choose a crop, plot, and field section.');
       return;
     }
@@ -158,7 +167,8 @@ export const CropAllocationModal: React.FC<Props> = ({
       await onSubmit({
         crop_id: selectedCropId,
         plot_id: selectedPlot.id,
-        section_name: sectionName.trim(),
+        section_id: selectedSection?.id,
+        section_name: selectedSection?.name ?? sectionName.trim(),
         allocated_area: area,
         area_unit: selectedPlot.area_unit,
         terrain_type: terrain,
@@ -307,7 +317,28 @@ export const CropAllocationModal: React.FC<Props> = ({
               </div>
               <label className="text-xs font-bold text-slate-700">
                 {lang === 'bn' ? 'জমির নির্দিষ্ট অংশ/সেকশন' : 'Field section'}
-                <input required maxLength={100} value={sectionName} onChange={(event) => setSectionName(event.target.value)} placeholder={lang === 'bn' ? 'যেমন: উত্তর পাশের বেড' : 'e.g. North beds'} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm font-normal outline-none focus:border-emerald-600" />
+                {editing ? (
+                  <input required maxLength={100} value={sectionName} onChange={(event) => setSectionName(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm font-normal outline-none focus:border-emerald-600" />
+                ) : (
+                  <select
+                    value={sectionId ?? ''}
+                    onChange={(event) => {
+                      const id = Number(event.target.value);
+                      const section = selectedPlot.sections?.find((item) => item.id === id);
+                      setSectionId(id || null);
+                      setSectionName(section?.name ?? '');
+                      setTerrain(section?.terrain_type ?? 'plain');
+                    }}
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm font-normal"
+                  >
+                    <option value="">নির্বাচন করুন / Select section</option>
+                    {selectedPlot.sections?.map((section) => (
+                      <option key={section.id} value={section.id}>
+                        {section.name} · {section.remaining_area.toFixed(2)} {unitLabel(section.area_unit, lang)} {lang === 'bn' ? 'বাকি' : 'free'}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </label>
               <label className="text-xs font-bold text-slate-700">
                 {lang === 'bn' ? `আয়তন (${unitLabel(selectedPlot.area_unit, lang)})` : `Area (${unitLabel(selectedPlot.area_unit, lang)})`}

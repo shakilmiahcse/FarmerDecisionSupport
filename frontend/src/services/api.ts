@@ -141,6 +141,12 @@ export const api = {
     area: number;
     area_unit: AreaUnit;
     location_name: string;
+    sections?: Array<{
+      name: string;
+      area: number;
+      terrain_type: 'high' | 'plain' | 'low' | 'haor';
+      soil_type: string;
+    }>;
   }) =>
     requestJson<FarmPlot>(
       '/api/v1/plots',
