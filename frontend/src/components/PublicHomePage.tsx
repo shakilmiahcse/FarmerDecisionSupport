@@ -235,22 +235,23 @@ export const PublicHomePage: React.FC<Props> = ({
   ];
 
   return (
-    <div className="space-y-20 pb-20 pt-8 sm:space-y-24 sm:pt-12">
+    <div className="pb-20">
       {/* ===================================================================== */}
-      {/* 1. UNIFIED LIGHT/DARK MODERN SAAS HERO + HERITAGE FIELD ANIMATION     */}
+      {/* 1. FULL-WIDTH MODERN SAAS HERO + HERITAGE FIELD ANIMATION             */}
       {/* ===================================================================== */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-[0_18px_50px_-24px_rgba(15,23,42,0.1)] transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-10 lg:p-12">
+      <section className="relative w-full overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white via-emerald-50/35 to-white transition-colors dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
         <div className="saas-grid-bg pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
         <div
-          className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-emerald-400/12 blur-3xl dark:bg-emerald-500/10"
+          className="pointer-events-none absolute -right-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-emerald-400/14 blur-3xl dark:bg-emerald-500/12"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -bottom-28 left-1/3 h-80 w-80 rounded-full bg-amber-300/12 blur-3xl dark:bg-teal-500/10"
+          className="pointer-events-none absolute -bottom-28 left-1/4 h-96 w-96 rounded-full bg-amber-300/14 blur-3xl dark:bg-teal-500/10"
           aria-hidden="true"
         />
 
-        <div className="relative grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:py-16">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left: Clear Value Proposition & Instant Demo CTAs */}
           <div className="fade-up space-y-6 lg:col-span-6">
             <div className="flex flex-wrap items-center gap-2">
@@ -491,9 +492,11 @@ export const PublicHomePage: React.FC<Props> = ({
               </div>
             </div>
           </div>
+          </div>
         </div>
       </section>
 
+      <div className="mx-auto max-w-7xl space-y-20 px-4 pt-14 sm:space-y-24 sm:px-6 sm:pt-16">
       {/* ===================================================================== */}
       {/* 1B. POSITIVE NATURAL BANGLADESHI AGRICULTURE PHOTO SHOWCASE           */}
       {/* ===================================================================== */}
@@ -911,6 +914,7 @@ export const PublicHomePage: React.FC<Props> = ({
           </div>
         </div>
       </section>
+      </div>
     </div>
   );
 };

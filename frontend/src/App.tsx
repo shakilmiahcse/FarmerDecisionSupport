@@ -746,7 +746,7 @@ export default function App() {
           </div>
         </header>
 
-        <main id="public-home" className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6">
+        <main id="public-home" className="w-full flex-1">
           {authChecking ? (
             <div className="py-24 text-center text-sm text-slate-400">
               {lang === 'bn' ? 'লোড হচ্ছে...' : 'Loading AgriPulse DSS...'}

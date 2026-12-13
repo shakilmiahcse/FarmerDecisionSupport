@@ -395,16 +395,16 @@ export const FarmerStoryPage: React.FC<Props> = ({
   onOpenDashboard,
 }) => {
   return (
-    <div className="space-y-16 py-8 sm:space-y-20 sm:py-12">
+    <div className="pb-16 sm:pb-20">
       {/* ===================================================================== */}
-      {/* 1. STORY HERO & CHAPTER JUMP NAVIGATION                               */}
+      {/* 1. FULL-WIDTH STORY HERO & CHAPTER JUMP NAVIGATION                    */}
       {/* ===================================================================== */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-10 lg:p-12">
-        <div className="pointer-events-none absolute inset-0 bg-grid-subtle opacity-60" />
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-emerald-400/15 blur-3xl dark:bg-emerald-500/10" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-amber-300/15 blur-3xl dark:bg-amber-500/10" />
+      <section className="relative w-full overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white via-emerald-50/40 to-white transition-colors dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
+        <div className="saas-grid-bg pointer-events-none absolute inset-0 opacity-65" aria-hidden="true" />
+        <div className="pointer-events-none absolute -right-24 -top-24 h-[26rem] w-[26rem] rounded-full bg-emerald-400/15 blur-3xl dark:bg-emerald-500/12" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/4 h-80 w-80 rounded-full bg-amber-300/15 blur-3xl dark:bg-teal-500/10" aria-hidden="true" />
 
-        <div className="relative space-y-6">
+        <div className="relative mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 sm:py-14 lg:py-16">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
@@ -466,6 +466,7 @@ export const FarmerStoryPage: React.FC<Props> = ({
         </div>
       </section>
 
+      <div className="mx-auto max-w-7xl space-y-16 px-4 pt-12 sm:space-y-20 sm:px-6 sm:pt-16">
       {/* ===================================================================== */}
       {/* 2. SIX ALTERNATING SIDE-BY-SIDE VISUAL STORY CHAPTERS                 */}
       {/* ===================================================================== */}
@@ -718,6 +719,7 @@ export const FarmerStoryPage: React.FC<Props> = ({
           </div>
         </div>
       </section>
+      </div>
     </div>
   );
 };
