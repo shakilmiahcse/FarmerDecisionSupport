@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Compass, Home, MapPin, Navigation, X } from 'lucide-react';
 import { SOIL_LABELS, tText } from '../i18n/translations';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SmartLocationPicker, type SelectedLocation } from './SmartLocationPicker';
 import type { FarmProfileResponse, Lang, TravelOverrideInputs } from '../types/api';
 
@@ -47,14 +49,25 @@ export const TravelLocationModal: React.FC<Props> = ({
   const [travelArea, setTravelArea] = useState(activeTravel?.land_area ?? homeProfile.land_area);
   const [travelWage, setTravelWage] = useState(activeTravel?.labor_wage ?? homeProfile.labor_wage_bdt);
 
+  useBodyScrollLock(open);
+
   if (!open) return null;
 
   const distKm = calcDistanceKm(homeProfile.home_lat, homeProfile.home_lon, picked.lat, picked.lon);
   const isAway = distKm >= 15;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain bg-slate-950/60 p-4 backdrop-blur-xs"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl border border-slate-200"
+      >
         <div className="flex items-center justify-between bg-slate-900 px-6 py-4 text-white">
           <div className="flex items-center gap-2.5">
             <Navigation className="h-5 w-5 text-emerald-400" />
@@ -225,6 +238,7 @@ export const TravelLocationModal: React.FC<Props> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

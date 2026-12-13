@@ -7,8 +7,13 @@ from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.db.database import create_farm_plot, list_farm_plots, set_default_farm_plot
-from app.schemas.farm_plots import FarmPlotCreate, FarmPlotView
+from app.db.database import (
+    create_farm_plot,
+    list_farm_plots,
+    replace_farm_plot_sections,
+    set_default_farm_plot,
+)
+from app.schemas.farm_plots import FarmPlotCreate, FarmPlotSectionsUpdate, FarmPlotView
 from app.services.auth_service import get_current_user
 
 router = APIRouter(prefix="/api/v1/plots", tags=["Farm Plots"])
@@ -57,3 +62,21 @@ def choose_default_plot(
             detail="Farm plot not found for this account.",
         )
     return plot
+
+
+@router.put("/{plot_id}/sections", response_model=FarmPlotView)
+def update_plot_sections(
+    plot_id: int,
+    payload: FarmPlotSectionsUpdate,
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    try:
+        return replace_farm_plot_sections(
+            user_id=current_user["id"],
+            plot_id=plot_id,
+            sections=[section.model_dump() for section in payload.sections],
+        )
+    except ValueError as exc:
+        msg = str(exc)
+        code = status.HTTP_404_NOT_FOUND if "not found" in msg.lower() else status.HTTP_409_CONFLICT
+        raise HTTPException(status_code=code, detail=msg) from exc

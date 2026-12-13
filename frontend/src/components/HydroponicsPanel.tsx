@@ -19,6 +19,8 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { showErrorAlert, showSuccessToast } from '../utils/sweetAlert';
 import { formatBDT } from '../i18n/translations';
 import { useCurrency } from '../i18n/CurrencyContext';
 import type {
@@ -132,6 +134,8 @@ const ModalDialog: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
 }> = ({ title, subtitle, onClose, children }) => {
+  useBodyScrollLock(true);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -142,7 +146,7 @@ const ModalDialog: React.FC<{
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain bg-slate-950/55 p-4 backdrop-blur-xs"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -150,7 +154,7 @@ const ModalDialog: React.FC<{
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200/80 bg-white px-5 py-4">
           <div>
@@ -386,9 +390,12 @@ export const HydroponicsPanel: React.FC<Props> = ({ lang, crops }) => {
       await fn();
       if (closeModal) setModal(null);
       setNotice(successMsg);
+      showSuccessToast(successMsg);
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Operation failed');
+      const msg = err instanceof Error ? err.message : 'Operation failed';
+      setError(msg);
+      void showErrorAlert(lang === 'bn' ? 'কাজটি সম্পন্ন হয়নি' : 'Action failed', msg);
     } finally {
       setBusy(false);
     }

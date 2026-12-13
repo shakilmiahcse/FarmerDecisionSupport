@@ -9,6 +9,8 @@ interface Props {
   onOpenRegister: () => void;
   onOpenDashboard: () => void;
   onOpenModelCard: () => void;
+  onOpenStory: () => void;
+  onOpenHome: () => void;
 }
 
 export const PublicFooter: React.FC<Props> = ({
@@ -18,12 +20,14 @@ export const PublicFooter: React.FC<Props> = ({
   onOpenRegister,
   onOpenDashboard,
   onOpenModelCard,
+  onOpenStory,
+  onOpenHome,
 }) => (
   <footer className="border-t border-slate-200 bg-white text-slate-600 transition-colors dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
     <div className="public-footer-content mx-auto max-w-7xl px-4 py-12 sm:px-6">
       <div className="grid gap-10 border-b border-slate-200/80 pb-10 dark:border-slate-800 md:grid-cols-12">
         <div className="space-y-4 md:col-span-5">
-          <a href="#public-home" className="inline-flex items-center gap-2.5">
+          <button type="button" onClick={onOpenHome} className="inline-flex items-center gap-2.5 text-left cursor-pointer">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-xs dark:bg-emerald-600">
               <Sprout className="h-5 w-5" />
             </span>
@@ -35,7 +39,7 @@ export const PublicFooter: React.FC<Props> = ({
                 {lang === 'bn' ? 'প্রিসিশন কৃষি ও হাইড্রোপনিক প্ল্যাটফর্ম' : 'Precision Agronomy & Hydroponics Platform'}
               </span>
             </div>
-          </a>
+          </button>
           <p className="max-w-sm text-sm leading-relaxed text-slate-500 dark:text-slate-400">
             {lang === 'bn'
               ? 'মাটি ও হাইড্রোপনিক খামারের জন্য লাইভ আবহাওয়া, IoT সেন্সর, ML বিশ্লেষণ ও ইউনিট লাভ ট্র্যাকিং।'
@@ -65,6 +69,10 @@ export const PublicFooter: React.FC<Props> = ({
                 </button>
               </>
             )}
+            <button type="button" onClick={onOpenStory} className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer">
+              {lang === 'bn' ? 'কৃষকের গল্প (কেন AgriPulse?)' : 'Farmer Story (Why AgriPulse?)'}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
             <button type="button" onClick={onOpenModelCard} className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-400 cursor-pointer">
               {lang === 'bn' ? 'ML মডেল কার্ড ও বেঞ্চমার্ক' : 'ML Model Card'}
               <ArrowRight className="h-3.5 w-3.5" />

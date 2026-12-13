@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CalendarCheck,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { SOIL_LABELS, tText, UNIT_LABELS } from '../i18n/translations';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { api } from '../services/api';
 import { SmartLocationPicker } from './SmartLocationPicker';
 import type {
@@ -134,6 +136,8 @@ export const FarmOnboardingModal: React.FC<Props> = ({
     return () => { active = false; };
   }, [open]);
 
+  useBodyScrollLock(open);
+
   if (!open) return null;
 
   const handleSoilChange = (soil: string) => {
@@ -182,9 +186,18 @@ export const FarmOnboardingModal: React.FC<Props> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-xl rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain bg-slate-950/60 p-4 backdrop-blur-xs"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && canDismiss && !saving) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl border border-slate-200"
+      >
         <div className="bg-emerald-950 px-6 py-4 text-white flex items-center justify-between">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-300">
@@ -697,6 +710,7 @@ export const FarmOnboardingModal: React.FC<Props> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

@@ -389,3 +389,24 @@ html.dark [role="dialog"] textarea {
   border-color: #334155;
   color: #f8fafc;
 }
+
+/* Prevent background page scroll whenever any modal dialog is open */
+html:has([role="dialog"][aria-modal="true"]),
+body:has([role="dialog"][aria-modal="true"]) {
+  overflow: hidden !important;
+}
+
+/* SweetAlert2 modern AgriPulse styling */
+.agripulse-swal-popup {
+  border-radius: 1.25rem !important;
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Bengali', system-ui, sans-serif !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25) !important;
+}
+
+.agripulse-swal-toast {
+  border-radius: 0.9rem !important;
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Bengali', system-ui, sans-serif !important;
+  border: 1px solid rgba(16, 185, 129, 0.28) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16) !important;
+}

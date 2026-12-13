@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertOctagon,
   ArrowRight,
@@ -23,6 +24,7 @@ import {
 } from '../i18n/translations';
 import { useCurrency } from '../i18n/CurrencyContext';
 import { PaginationControls } from './PaginationControls';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { api } from '../services/api';
 import type {
   AreaUnit,
@@ -76,6 +78,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
   const [showFilters, setShowFilters] = useState(false);
   const currency = useCurrency();
   const [detailCrop, setDetailCrop] = useState<CropRecommendationItem | null>(null);
+  useBodyScrollLock(Boolean(detailCrop));
   const [cropQuery, setCropQuery] = useState('');
   const [seasonFilter, setSeasonFilter] = useState<'all' | 'in-season' | 'off-season'>('all');
   const [riskFilter, setRiskFilter] = useState<'all' | 'high' | 'moderate-low'>('all');
@@ -548,9 +551,19 @@ export const CropAdvisorPanel: React.FC<Props> = ({
       )}
 
       {/* Clean Crop Detail Modal (Keeps Main Page Uncluttered!) */}
-      {detailCrop && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white shadow-2xl border border-slate-200">
+      {detailCrop &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain bg-slate-950/60 p-4 backdrop-blur-xs"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setDetailCrop(null);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl border border-slate-200"
+            >
             <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
               <div>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -699,8 +712,9 @@ export const CropAdvisorPanel: React.FC<Props> = ({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 };

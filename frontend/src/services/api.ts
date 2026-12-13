@@ -3,6 +3,7 @@ import type {
   AreaUnit,
   AuthResponse,
   AutoSeasonInfo,
+  BighaStandard,
   CatalogMetaResponse,
   CropAdvisorResponse,
   DecisionLogItem,
@@ -37,6 +38,7 @@ import type {
   MeResponse,
   ModelCardResponse,
   PersonalizedDashboardResponse,
+  ProductionMethod,
   PublicOverviewResponse,
   ReverseGeocodeResponse,
   SoilSensorCreated,
@@ -161,6 +163,9 @@ export const api = {
     name: string;
     area: number;
     area_unit: AreaUnit;
+    bigha_standard?: BighaStandard;
+    custom_bigha_sqm?: number | null;
+    production_method?: ProductionMethod;
     location_name: string;
     sections?: Array<{
       name: string;
@@ -172,6 +177,21 @@ export const api = {
     requestJson<FarmPlot>(
       '/api/v1/plots',
       { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  updateFarmPlotSections: (
+    plotId: number,
+    sections: Array<{
+      name: string;
+      area: number;
+      terrain_type: 'high' | 'plain' | 'low' | 'haor';
+      soil_type: string;
+    }>,
+  ) =>
+    requestJson<FarmPlot>(
+      `/api/v1/plots/${plotId}/sections`,
+      { method: 'PUT', body: JSON.stringify({ sections }) },
       true
     ),
 

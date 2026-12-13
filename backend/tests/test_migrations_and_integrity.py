@@ -342,3 +342,59 @@ def test_task_normalization_sensor_metadata_timestamps_and_decision_pagination()
         },
     )
     assert bad_dec.status_code == 422
+
+
+def test_update_plot_sections_and_auto_inherit_terrain():
+    user = _register("plotcfg")
+    headers = {"Authorization": f"Bearer {user['access_token']}"}
+
+    created = client.post(
+        "/api/v1/plots",
+        headers=headers,
+        json={
+            "name": "North Block",
+            "area": 3.0,
+            "area_unit": "bigha",
+            "location_name": "Bogura",
+            "sections": [
+                {"name": "Main", "area": 3.0, "terrain_type": "plain", "soil_type": "loamy"},
+            ],
+        },
+    )
+    assert created.status_code == 201
+    plot_id = created.json()["id"]
+
+    # Update sections via PUT /api/v1/plots/{plot_id}/sections
+    updated = client.put(
+        f"/api/v1/plots/{plot_id}/sections",
+        headers=headers,
+        json={
+            "sections": [
+                {"name": "Low South", "area": 1.0, "terrain_type": "low", "soil_type": "clay_loam"},
+                {"name": "High North", "area": 2.0, "terrain_type": "high", "soil_type": "sandy_loam"},
+            ],
+        },
+    )
+    assert updated.status_code == 200
+    sections = updated.json()["sections"]
+    assert len(sections) == 2
+    low_sec = next(s for s in sections if s["name"] == "Low South")
+    assert low_sec["terrain_type"] == "low"
+
+    # Allocate crop to "Low South" -> backend inherits section terrain_type ("low")
+    alloc = client.post(
+        "/api/v1/profile/active-crop/start",
+        headers=headers,
+        json={
+            "crop_id": "mustard",
+            "plot_id": plot_id,
+            "section_id": low_sec["id"],
+            "section_name": low_sec["name"],
+            "allocated_area": 0.9,
+            "area_unit": "bigha",
+            "terrain_type": "high",  # even if mismatched, section terrain_type ("low") wins
+        },
+    )
+    assert alloc.status_code == 200
+    assert alloc.json()["terrain_type"] == "low"
+

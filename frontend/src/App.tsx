@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BarChart3,
   Beaker,
+  BookOpen,
   BookmarkCheck,
   BrainCircuit,
   CalendarCheck,
@@ -31,8 +32,10 @@ import {
 import { api, getStoredToken, setStoredToken } from './services/api';
 import { formatBDT, tText } from './i18n/translations';
 import { CurrencyProvider } from './i18n/CurrencyContext';
-import Swal from 'sweetalert2';
+import { useBodyScrollLock } from './hooks/useBodyScrollLock';
+import { showConfirmDialog, showErrorAlert, showSuccessToast } from './utils/sweetAlert';
 import { PublicHomePage } from './components/PublicHomePage';
+import { FarmerStoryPage } from './components/FarmerStoryPage';
 import { PublicFooter } from './components/PublicFooter';
 import { PublicMobileNav } from './components/PublicMobileNav';
 import { AuthPage } from './components/AuthPage';
@@ -108,7 +111,28 @@ export default function App() {
   const [authView, setAuthView] = useState<'none' | 'login' | 'register'>('none');
   const [page, setPage] = useState<WorkspacePage>('overview');
   const [showPublicSite, setShowPublicSite] = useState(false);
+  const [publicPage, setPublicPage] = useState<'home' | 'story'>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#farmer-story' ? 'story' : 'home',
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const openPublicPage = (target: 'home' | 'story', sectionId?: string) => {
+    setPublicPage(target);
+    if (typeof window !== 'undefined') {
+      if (target === 'story') {
+        window.history.replaceState(null, '', '#farmer-story');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (sectionId) {
+        window.history.replaceState(null, '', `#${sectionId}`);
+        window.setTimeout(() => {
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+      } else {
+        window.history.replaceState(null, '', '#public-home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  };
 
   // Modals
   const [modelCardOpen, setModelCardOpen] = useState(false);
@@ -169,25 +193,16 @@ export default function App() {
   const [economicsData, setEconomicsData] = useState<EconomicsResponse | null>(null);
   const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({});
   const [followupBusy, setFollowupBusy] = useState(false);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const activeFollowup =
     activeFollowups.find((item) => item.id === selectedActiveCropId) ??
     activeFollowups[0] ??
     null;
 
+  useBodyScrollLock(mobileMenuOpen);
+
   const showToast = (msg: string) => {
-    setToastMsg(msg);
-    void Swal.fire({
-      toast: true,
-      position: 'top-end',
-      icon: 'success',
-      title: msg,
-      showConfirmButton: false,
-      timer: 2800,
-      timerProgressBar: true,
-    });
-    setTimeout(() => setToastMsg(null), 3200);
+    showSuccessToast(msg);
   };
 
   const syncProfileIntoWorkspace = useCallback(
@@ -537,11 +552,16 @@ export default function App() {
   };
 
   const handleArchiveCrop = async (activeCropId: number) => {
-    const confirmed = window.confirm(
-      lang === 'bn'
-        ? 'এই ফসলের ফলো-আপ বন্ধ করে জমি অবশিষ্ট হিসেবে ফেরত দেবেন? যুক্ত সেন্সরও নিষ্ক্রিয় হবে।'
-        : 'Archive this crop follow-up, return its area to the available balance, and deactivate its linked sensors?',
-    );
+    const confirmed = await showConfirmDialog({
+      title: lang === 'bn' ? 'ফসলের ফলো-আপ বন্ধ করবেন?' : 'Archive crop follow-up?',
+      text:
+        lang === 'bn'
+          ? 'ফলো-আপ বন্ধ করলে বরাদ্দ জমি আবার অবশিষ্ট হিসেবে ফেরত আসবে এবং যুক্ত সেন্সর নিষ্ক্রিয় হবে।'
+          : 'Archiving returns its allocated area to your available balance and deactivates linked sensors.',
+      confirmText: lang === 'bn' ? 'হ্যাঁ, আর্কাইভ করুন' : 'Yes, archive',
+      cancelText: lang === 'bn' ? 'বাতিল' : 'Cancel',
+      danger: true,
+    });
     if (!confirmed) return;
     setFollowupBusy(true);
     try {
@@ -550,6 +570,12 @@ export default function App() {
       setActiveFollowups(remaining);
       setSelectedActiveCropId(remaining[0]?.id ?? null);
       await loadPersonalizedDashboard(simulateRain, travelOverride);
+      showToast(lang === 'bn' ? 'ফসল আর্কাইভ হয়েছে ও জমি মুক্ত হয়েছে।' : 'Crop archived and land returned.');
+    } catch (err) {
+      void showErrorAlert(
+        lang === 'bn' ? 'আর্কাইভ ব্যর্থ' : 'Archive failed',
+        err instanceof Error ? err.message : 'Could not archive crop.',
+      );
     } finally {
       setFollowupBusy(false);
     }
@@ -607,10 +633,11 @@ export default function App() {
       <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
         <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-950/90">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-            <a
-              href="#public-home"
+            <button
+              type="button"
+              onClick={() => openPublicPage('home')}
               aria-label={lang === 'bn' ? 'AgriPulse DSS হোমে যান' : 'Go to AgriPulse DSS home'}
-              className="flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
+              className="flex items-center gap-2.5 rounded-lg text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
             >
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-xs dark:bg-emerald-600">
                 <Sprout className="h-5 w-5" />
@@ -620,16 +647,37 @@ export default function App() {
                   AgriPulse <span className="font-semibold text-emerald-700 dark:text-emerald-400">DSS</span>
                 </span>
               </div>
-            </a>
+            </button>
 
-            <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300">
-              <a href="#capabilities" className="hover:text-emerald-700 dark:hover:text-emerald-400 transition">
-                {lang === 'bn' ? 'সুবিধাসমূহ' : 'Capabilities'}
-              </a>
-              <a href="#architecture" className="hover:text-emerald-700 dark:hover:text-emerald-400 transition">
-                {lang === 'bn' ? 'আর্কিটেকচার ও ML' : 'Architecture & ML'}
-              </a>
+            <nav className="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
               <button
+                type="button"
+                onClick={() => openPublicPage('story')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition cursor-pointer ${
+                  publicPage === 'story'
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70'
+                    : 'text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                {lang === 'bn' ? 'কৃষকের গল্প' : 'Farmer Story'}
+              </button>
+              <button
+                type="button"
+                onClick={() => openPublicPage('home', 'capabilities')}
+                className="hover:text-emerald-700 dark:hover:text-emerald-400 transition cursor-pointer"
+              >
+                {lang === 'bn' ? 'সুবিধাসমূহ' : 'Capabilities'}
+              </button>
+              <button
+                type="button"
+                onClick={() => openPublicPage('home', 'architecture')}
+                className="hover:text-emerald-700 dark:hover:text-emerald-400 transition cursor-pointer"
+              >
+                {lang === 'bn' ? 'আর্কিটেকচার ও ML' : 'Architecture & ML'}
+              </button>
+              <button
+                type="button"
                 onClick={() => setModelCardOpen(true)}
                 className="hover:text-emerald-700 dark:hover:text-emerald-400 transition cursor-pointer"
               >
@@ -703,6 +751,17 @@ export default function App() {
             <div className="py-24 text-center text-sm text-slate-400">
               {lang === 'bn' ? 'লোড হচ্ছে...' : 'Loading AgriPulse DSS...'}
             </div>
+          ) : publicPage === 'story' ? (
+            <FarmerStoryPage
+              lang={lang}
+              isAuthenticated={Boolean(user)}
+              demoLoading={demoLoading}
+              onBackHome={() => openPublicPage('home')}
+              onOpenRegister={() => setAuthView('register')}
+              onOpenLogin={() => setAuthView('login')}
+              onDemoLogin={handleDemoLogin}
+              onOpenDashboard={() => setShowPublicSite(false)}
+            />
           ) : (
             <PublicHomePage
               lang={lang}
@@ -715,6 +774,7 @@ export default function App() {
               onDemoLogin={handleDemoLogin}
               onOpenDashboard={() => setShowPublicSite(false)}
               onOpenModelCard={() => setModelCardOpen(true)}
+              onOpenStory={() => openPublicPage('story')}
               demoLoading={demoLoading}
             />
           )}
@@ -727,9 +787,14 @@ export default function App() {
           onOpenRegister={() => setAuthView('register')}
           onOpenDashboard={() => setShowPublicSite(false)}
           onOpenModelCard={() => setModelCardOpen(true)}
+          onOpenStory={() => openPublicPage('story')}
+          onOpenHome={() => openPublicPage('home')}
         />
         {!user && <PublicMobileNav
           lang={lang}
+          activePage={publicPage}
+          onOpenHome={() => openPublicPage('home')}
+          onOpenStory={() => openPublicPage('story')}
           onOpenLogin={() => setAuthView('login')}
           onOpenRegister={() => setAuthView('register')}
           onOpenModelCard={() => setModelCardOpen(true)}
@@ -780,10 +845,10 @@ export default function App() {
       ],
     },
     {
-      labelBn: 'খামার ব্যবস্থাপনা',
-      labelEn: 'Farm Settings',
+      labelBn: 'জমি ও খামার ব্যবস্থাপনা',
+      labelEn: 'Land & Farm Setup',
       items: [
-        { id: 'farm', icon: ClipboardList, bn: 'আমার খামার ও লগ', en: 'My Farm & Logs' },
+        { id: 'farm', icon: ClipboardList, bn: 'জমি কনফিগার ও খামার লগ', en: 'Land Config & Logs' },
       ],
     },
   ];
@@ -1094,13 +1159,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Toast & Error */}
-        {toastMsg && (
-          <div className="mx-4 sm:mx-8 mt-4 rounded-2xl bg-emerald-900 px-4 py-2.5 text-xs font-bold text-white flex items-center gap-2 shadow-md">
-            <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-            {toastMsg}
-          </div>
-        )}
+        {/* Error Notice */}
         {apiError && (
           <div className="mx-4 sm:mx-8 mt-4 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-900">
             {apiError}
@@ -1128,6 +1187,13 @@ export default function App() {
                   </h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    onClick={() => setPage('farm')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    <MapPin className="h-4 w-4 text-emerald-700" />
+                    {lang === 'bn' ? 'জমি কনফিগার' : 'Configure Land'}
+                  </button>
                   <button
                     onClick={() => setPage('hydroponics')}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-bold text-teal-800 hover:bg-teal-100 transition cursor-pointer"
@@ -1507,6 +1573,7 @@ export default function App() {
               }
             }}
             onSubmit={handleSaveCropAllocation}
+            onOpenLandConfig={() => setPage('farm')}
           />
 
           {/* PAGE 6: COST & PROFIT LAB */}

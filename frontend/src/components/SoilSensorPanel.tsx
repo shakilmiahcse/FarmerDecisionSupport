@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Activity,
   Check,
@@ -16,6 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import { api, getApiBaseUrl } from '../services/api';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { showConfirmDialog, showErrorAlert, showSuccessToast } from '../utils/sweetAlert';
 import type {
   ActiveCropFollowUp,
   AreaUnit,
@@ -73,6 +76,8 @@ interface ModalFrameProps {
 }
 
 const ModalFrame: React.FC<ModalFrameProps> = ({ titleId, onClose, children }) => {
+  useBodyScrollLock(true);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -81,9 +86,9 @@ const ModalFrame: React.FC<ModalFrameProps> = ({ titleId, onClose, children }) =
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain bg-slate-950/60 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -93,11 +98,12 @@ const ModalFrame: React.FC<ModalFrameProps> = ({ titleId, onClose, children }) =
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="max-h-[min(90vh,900px)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="max-h-[min(90vh,900px)] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
@@ -290,11 +296,16 @@ export const SoilSensorPanel: React.FC<Props> = ({
   };
 
   const handleDeactivate = async (sensor: SoilSensorView) => {
-    const confirmed = window.confirm(
-      lang === 'bn'
-        ? `${sensor.name} সেন্সরটি নিষ্ক্রিয় করবেন? এর API key আর কাজ করবে না।`
-        : `Deactivate ${sensor.name}? Its API key will stop working.`,
-    );
+    const confirmed = await showConfirmDialog({
+      title: lang === 'bn' ? 'সেন্সর নিষ্ক্রিয় করবেন?' : 'Deactivate sensor?',
+      text:
+        lang === 'bn'
+          ? `${sensor.name} সেন্সরটি নিষ্ক্রিয় করলে এর API key আর কাজ করবে না।`
+          : `Deactivating ${sensor.name} will revoke its API key immediately.`,
+      confirmText: lang === 'bn' ? 'হ্যাঁ, নিষ্ক্রিয় করুন' : 'Yes, deactivate',
+      cancelText: lang === 'bn' ? 'বাতিল' : 'Cancel',
+      danger: true,
+    });
     if (!confirmed) return;
 
     setError(null);
@@ -303,8 +314,11 @@ export const SoilSensorPanel: React.FC<Props> = ({
       setNewSensor((current) => current?.id === sensor.id ? null : current);
       await refreshSensors();
       await onRefreshDecision();
+      showSuccessToast(lang === 'bn' ? 'সেন্সর নিষ্ক্রিয় হয়েছে।' : 'Sensor deactivated.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to deactivate sensor.');
+      const msg = err instanceof Error ? err.message : 'Failed to deactivate sensor.';
+      setError(msg);
+      void showErrorAlert(lang === 'bn' ? 'সেন্সর নিষ্ক্রিয় হয়নি' : 'Could not deactivate sensor', msg);
     }
   };
 

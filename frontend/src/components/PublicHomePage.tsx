@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Beaker,
+  BookOpen,
   Calendar,
   CheckCircle2,
   CloudRain,
@@ -18,6 +19,7 @@ import {
   MapPin,
   ShieldCheck,
   Sparkles,
+  Sprout,
   Thermometer,
   TrendingDown,
   Wifi,
@@ -37,6 +39,7 @@ interface Props {
   onDemoLogin: (identifier: string) => void;
   onOpenDashboard: () => void;
   onOpenModelCard: () => void;
+  onOpenStory: () => void;
   demoLoading: boolean;
 }
 
@@ -220,6 +223,7 @@ export const PublicHomePage: React.FC<Props> = ({
   onDemoLogin,
   onOpenDashboard,
   onOpenModelCard,
+  onOpenStory,
   demoLoading,
 }) => {
   const [showLocPicker, setShowLocPicker] = useState(false);
@@ -484,6 +488,142 @@ export const PublicHomePage: React.FC<Props> = ({
                     NFT · DWC · pH / EC / DO · {lang === 'bn' ? 'প্রতি গাছে লাভ' : 'Profit/Plant'}
                   </span>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* 1B. POSITIVE NATURAL BANGLADESHI AGRICULTURE PHOTO SHOWCASE           */}
+      {/* ===================================================================== */}
+      <section aria-label={lang === 'bn' ? 'প্রাকৃতিক কৃষি গ্যালারি' : 'Natural agriculture gallery'} className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl space-y-1.5">
+            <div className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+              {lang === 'bn' ? 'সবুজ বাংলার কৃষি ও সম্ভাবনা' : 'LIVING FIELDS · POSITIVE FARMING'}
+            </div>
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+              {lang === 'bn'
+                ? 'মাটির সুবাস থেকে আধুনিক গ্রিনহাউস—প্রতিটি ফসলে সমৃদ্ধির হাসি'
+                : 'From sunrise paddy fields to sunlit hydroponic greenhouses'}
+            </h2>
+          </div>
+          <p className="max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            {lang === 'bn'
+              ? 'কৃষকের প্রতিদিনের পরিশ্রমকে সহজ ও লাভজনক করতে প্রকৃতি, ঐতিহ্য এবং ডেটা-বিজ্ঞানের সমন্বয়।'
+              : 'Blending agricultural heritage with clear data science so every season starts with confidence.'}
+          </p>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-3">
+          {[
+            {
+              src: '/images/farm-sunrise-paddy.jpg',
+              alt: lang === 'bn' ? 'ভোরের আলোয় বাংলাদেশের সবুজ ধানক্ষেত ও কৃষক' : 'Golden sunrise over lush green paddy fields in Bangladesh with a smiling farmer',
+              tag: lang === 'bn' ? 'সোনালি ধানক্ষেত' : 'Golden Paddy Fields',
+              title: lang === 'bn' ? 'সঠিক সময়ে সেচ, সতেজ ফসল' : 'Timely Irrigation, Thriving Crops',
+              caption: lang === 'bn'
+                ? 'আবহাওয়া ও মাটির রস বুঝে সেচ দিলে জ্বালানি ও শ্রম বাঁচে—প্রতিটি শীষ হয় পুষ্ট ও সমৃদ্ধ।'
+                : 'Weather-aware irrigation saves pump fuel and labor while keeping root zones healthy all season.',
+            },
+            {
+              src: '/images/farm-vegetables-harvest.jpg',
+              alt: lang === 'bn' ? 'তাজা টমেটো ও শীতকালীন সবজির ঝুড়ি হাতে হাসিমুখে কৃষক' : 'Smiling Bangladeshi farmer holding a basket of fresh winter tomatoes and vegetables',
+              tag: lang === 'bn' ? 'সমৃদ্ধ ফলন ও ন্যায্য দাম' : 'Abundant Harvest',
+              title: lang === 'bn' ? 'পরিকল্পিত চাষে নিশ্চিত লাভ' : 'Confident Harvest, Fair Return',
+              caption: lang === 'bn'
+                ? 'বাজারের অতিরিক্ত জোগান আগেই জেনে ফসল বাছাই করলে কৃষকের ঘামের সঠিক মূল্য নিশ্চিত হয়।'
+                : 'Spotting oversupply early helps farmers pick high-demand crops and protect seasonal income.',
+            },
+            {
+              src: '/images/farm-hydroponic-greenhouse.jpg',
+              alt: lang === 'bn' ? 'রোদেলা আধুনিক হাইড্রোপনিক গ্রিনহাউসে সতেজ লেটুস চাষ' : 'Sunlit modern hydroponic greenhouse growing lush green lettuce in NFT channels',
+              tag: lang === 'bn' ? 'আধুনিক হাইড্রোপনিক' : 'Modern Hydroponics',
+              title: lang === 'bn' ? 'অল্প জায়গায় বছরব্যাপী সবুজ চাষ' : 'Year-Round Clean Growing',
+              caption: lang === 'bn'
+                ? 'পানির pH ও EC নিয়ন্ত্রণে রেখে মাটি ছাড়াই কম জায়গায় নিরাপদ ও উচ্চমূল্যের সবজি উৎপাদন।'
+                : 'Controlled pH, EC, and nutrient recipes unlock clean, water-efficient harvests year-round.',
+            },
+          ].map((item) => (
+            <figure
+              key={item.src}
+              className="group overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700 dark:hover:shadow-black/30"
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-emerald-50 dark:bg-slate-800">
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent" />
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-3 py-1 text-[11px] font-bold text-emerald-900 shadow-xs backdrop-blur-xs dark:bg-slate-900/90 dark:text-emerald-300">
+                  <Sprout className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                  {item.tag}
+                </span>
+              </div>
+              <figcaption className="p-4 sm:p-5 space-y-1.5">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">{item.title}</h3>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">{item.caption}</p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        {/* =================================================================== */}
+        {/* FARMER STORY TEASER CARD (DIRECT ENTRY TO VISUAL STORY PAGE)        */}
+        {/* =================================================================== */}
+        <div className="overflow-hidden rounded-3xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/60 shadow-xs dark:border-emerald-900/60 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/35">
+          <div className="grid items-center gap-6 p-5 sm:p-8 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:col-span-5">
+              <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm dark:border-slate-800 dark:bg-slate-800">
+                <img
+                  src="/images/story-3-market-choice.jpg"
+                  alt={lang === 'bn' ? 'সরিষা ও সবজি ক্ষেতের পাশে স্মার্টফোনে পরামর্শ দেখছেন কৃষক রহিম চাচা' : 'Smiling Bangladeshi farmer checking crop advice beside mustard and vegetable fields'}
+                  loading="lazy"
+                  className="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/60 to-transparent" />
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-3 py-1 text-[11px] font-bold text-emerald-900 shadow-xs backdrop-blur-xs dark:bg-slate-900/90 dark:text-emerald-300">
+                  <BookOpen className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  {lang === 'bn' ? '৬ অধ্যায়ের ছবির গল্প · ৩ মিনিট' : '6-Chapter Visual Story · 3 min'}
+                </span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                {lang === 'bn' ? 'গল্পে গল্পে বুঝুন কেন AgriPulse DSS জরুরি' : 'WHY FARMERS LOVE AGRIPULSE DSS'}
+              </div>
+
+              <h3 className="font-display text-2xl font-extrabold leading-snug text-slate-900 dark:text-white sm:text-3xl">
+                {lang === 'bn'
+                  ? 'রহিম চাচার এক মৌসুম: যেভাবে সঠিক তথ্য বাঁচালো খরচ ও বাড়ালো লাভ'
+                  : 'Rahim Chacha’s Season: How One Smart Season Protected His Harvest'}
+              </h3>
+
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {lang === 'bn'
+                  ? 'কঠিন প্রযুক্তিগত ব্যাখ্যা নয়—ছবি আর গল্পে দেখুন কীভাবে বগুড়ার এক কৃষক হুজুগে চাষের দাম-পতন এড়ালেন, বৃষ্টির আগে পাম্প বন্ধ রেখে ২,৮০০+ টাকা বাঁচালেন এবং বাড়ির পাশে আধুনিক হাইড্রোপনিক শুরু করলেন।'
+                  : 'See through six natural-photo chapters how a Bogura farmer avoided a potato market crash, saved ৳2,800+ on a single pre-rain irrigation hold, and expanded into backyard hydroponics.'}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={onOpenStory}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-md shadow-emerald-700/20 hover:bg-emerald-800 transition cursor-pointer dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
+                  <BookOpen className="h-4 w-4" />
+                  {lang === 'bn' ? 'সম্পূর্ণ ছবির গল্পটি পড়ুন' : 'Read the Full Visual Story'}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {lang === 'bn'
+                    ? 'মাটি চাষ · স্মার্ট সেচ · বাজার রাডার · হাইড্রোপনিক'
+                    : 'Soil Plots · Smart Irrigation · Market Radar · Hydroponics'}
+                </span>
               </div>
             </div>
           </div>

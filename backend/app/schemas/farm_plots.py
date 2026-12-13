@@ -62,6 +62,12 @@ class FarmPlotCreate(BaseModel):
         return self
 
 
+class FarmPlotSectionsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sections: list[FarmPlotSectionCreate] = Field(..., min_length=1, max_length=25)
+
+
 class FarmPlotSectionView(BaseModel):
     id: int
     plot_id: int

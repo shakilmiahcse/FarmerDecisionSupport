@@ -1,5 +1,7 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { BrainCircuit, CheckCircle2, Database, ExternalLink, Globe, X } from 'lucide-react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import type { Lang, ModelCardResponse } from '../types/api';
 
 interface Props {
@@ -10,11 +12,22 @@ interface Props {
 }
 
 export const ModelCardDrawer: React.FC<Props> = ({ open, onClose, modelCard, lang }) => {
+  useBodyScrollLock(open);
+
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
-      <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white shadow-2xl border border-slate-200">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain bg-slate-950/55 p-4 backdrop-blur-xs"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl border border-slate-200"
+      >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-900 text-white">
@@ -158,6 +171,7 @@ export const ModelCardDrawer: React.FC<Props> = ({ open, onClose, modelCard, lan
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
