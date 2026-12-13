@@ -1,85 +1,178 @@
-# AgriPulse DSS
+# AgriPulse DSS — Precision Agriculture & Hydroponics Decision Support System
 
-**A bilingual precision-agriculture decision-support prototype for smallholder farmers.**
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?style=flat-square&logo=pydantic&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20Migrations-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-ML%20Pipeline-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-AgriPulse brings plot context, weather forecasts, crop suitability, market-risk scenarios, and cost modelling into one farmer workspace. It combines a React/TypeScript frontend, a FastAPI service, local scikit-learn models, SQLite persistence, and Open-Meteo forecast data.
+**Full-stack, bilingual (English/Bengali) precision-agriculture and controlled-environment hydroponics decision-support platform built with FastAPI, React 19, TypeScript, scikit-learn, IoT telemetry ingestion, and versioned SQLite WAL persistence.**
 
-> **Prototype and data notice:** Model scores are measured on synthetic holdout data, not independent field trials. Market prices, regional planting pressure, and currency conversion are catalog assumptions—not live market feeds. Treat recommendations as decision support, verify local conditions, and consult an agronomist where appropriate.
+AgriPulse DSS unifies **open-field soil farming** and **soilless hydroponic operations (NFT, DWC, Substrate)** in one production-method-aware architecture. It integrates 72-hour live weather forecasts, calibrated IoT sensor pipelines, multi-plot land & regional unit modeling, market-oversupply risk analysis, labor-adjusted ROI simulation, and unit-level hydroponic profitability analytics.
 
-## Product capabilities
+> **Scientific Transparency Notice:** Local ML benchmarks are evaluated on reproducible synthetic holdout datasets rather than independent agronomic field trials. Catalog market prices, regional planting pressure, and FX conversions represent modeling scenarios rather than live commodity feeds. Outputs are designed as decision support and should be verified against local field conditions and extension guidance.
 
-| Area | What it does |
-| --- | --- |
-| Public field overview | Shows location-aware forecast signals, season context, and market-model scenarios before sign-in. |
-| Farm workspace | Saves a farm profile and manages multiple crop allocations by saved plot, named field section, area, terrain, and optional seasonal haor flood window. |
-| Crop advisor | Ranks a 104-crop catalog using agronomic fit, yield estimates, modeled market risk, and risk-adjusted economics. |
-| Weather and irrigation | Uses a 72-hour Open-Meteo forecast for rain, wind, ET₀, and a generic 3–9 cm soil-moisture index; includes irrigation, spray-window, and pest-weather guidance. Offline and demo scenarios are labeled separately from API forecasts. |
-| Soil sensors | Registers multiple HTTPS-connected probes to a specific active crop section, displays incoming readings, supports per-probe dry/field-capacity calibration, and scopes fresh calibrated readings to that crop's irrigation advice. |
-| Market radar | Explores catalog-based harvest-price and oversupply scenarios. The inputs are illustrative and are not current quotations or measured acreage. |
-| Cost and profit lab | Compares chemical, organic, and integrated strategies; estimates cost breakdowns, break-even price, ROI, and a downside-price scenario. |
-| Crop follow-up | Tracks every active crop independently, including stage tasks, crop-specific irrigation advice, plot area used/remaining, and harvest/archive lifecycle. |
-| Location and language | Supports Bengali/English, location search, GPS-aware location context, travel mode, and ten regional presets. |
-| Model transparency | Exposes model metadata and synthetic evaluation metrics through an interactive model card and FastAPI OpenAPI docs. |
+---
 
-## Engineering highlights
+## Executive Highlights (For Engineering Reviewers)
 
-- Typed React components and TypeScript API contracts.
-- FastAPI endpoints with Pydantic request/response schemas.
-- Reproducible local model training with fixed random seeds and persisted Joblib artifacts.
-- A forecast client with location-aware caching and an explicit climatology fallback.
-- API-key-authenticated IoT ingestion for multiple farm-zone soil sensors, with one-time secret display and bounded reading retention.
-- Separated service modules for weather decisions, crop advice, market scenarios, economics, and crop follow-up.
-- Bilingual UI and domain copy for farmer-facing workflows.
-- Backend tests covering API workflows, weather parsing, cache precision, and irrigation thresholds.
+- **Production-Method-Aware Domain Architecture:** Clean separation between open-field soil agriculture and soilless hydroponics (10 dedicated hydroponic tables covering grow zones, bays/channels, reservoirs, versioned nutrient recipes, water-quality telemetry, dosing/refill events, graded harvests, alerts, and cost ledgers) — hydroponic water telemetry is never forced into soil NPK/moisture schemas.
+- **Database Integrity & Transactional Migrations:** Versioned, idempotent SQLite migration engine (`v1`–`v4`) with `WAL` journaling, `busy_timeout`, `PRAGMA foreign_keys = ON`, database-level **same-user and same-plot ownership triggers**, normalized task persistence (`active_crop_tasks`), UTC ISO-8601 timestamp validation, composite query indexes, and pagination.
+- **Secure Multi-Sensor IoT Telemetry:** API-key-authenticated (`X-Sensor-Key`, stored hashed with one-time reveal) HTTPS ingestion for both **soil moisture probes** (dry/field-capacity calibration, 30-min freshness window) and **hydroponic water sensors** (pH, EC, Dissolved Oxygen, water/root-zone temperature, calibration metadata, quality status, and automated threshold alerts).
+- **Regional Agronomic Unit Precision:** Explicit regional *Bigha* standards (`bd_standard_33_decimal = 1335.46 m²`, legacy `bd_33_06_decimal = 1337.80 m²`, `bd_50_decimal`, `west_bengal_20_katha`, `assam`, or custom `m²`) alongside `decimal`, `acre`, `hectare`, and `m²`, with automatic terrain & soil inheritance from configured field sections.
+- **Modern Bilingual UX & Accessibility:** Responsive React 19 + TypeScript + Tailwind CSS v4 interface supporting English & Bengali, strict Light/Dark mode cohesion, 6-chapter visual **Farmer Story** onboarding page, full-viewport portal modals with reference-counted scroll lock, SweetAlert2 notifications, Recharts data visualizations, and 1-click live demo accounts.
+- **Automated Verification:** 24 end-to-end backend `pytest` tests (API workflows, schema migration idempotency, ownership trigger enforcement, IoT calibration, hydroponic alerts & profitability) and strict TypeScript (`tsc -b`) + Vite production builds.
 
-## Architecture
+---
+
+## System Architecture
 
 ```mermaid
 flowchart LR
-    UI["React 19 · TypeScript · Tailwind CSS · Recharts"]
-    API["FastAPI · Pydantic"]
-    DB["SQLite<br/>Farm profiles · Decisions · Logs"]
-    ML["scikit-learn · Joblib<br/>Suitability · Yield · Cobweb scenarios"]
-    WX["Open-Meteo<br/>72-hour forecast"]
-    ENG["Domain services<br/>Weather · Economics · Follow-up"]
+    subgraph Client["Frontend SPA (React 19 · TypeScript · Tailwind v4)"]
+        PUB["Public Overview & Visual Farmer Story"]
+        SOIL_UI["Soil Workspace (Plots · Crops · Irrigation · ML)"]
+        HYDRO_UI["Hydroponics Lab (NFT/DWC · pH/EC/DO · Unit Profit)"]
+    end
 
-    SENSOR["HTTPS sensor / gateway"]
-    UI <--> API
-    SENSOR -->|"X-Sensor-Key · moisture_pct"| API
-    API <--> DB
-    API --> ML
-    API --> WX
-    API --> ENG
+    subgraph IoT["Field & Greenhouse IoT"]
+        SOIL_PROBE["Soil Moisture Probes"]
+        HYDRO_PROBE["Hydro Water Sensors (pH/EC/DO/Temp)"]
+    end
+
+    subgraph Backend["FastAPI + Pydantic v2 Service Layer"]
+        AUTH["PBKDF2 Auth · Bearer Tokens · X-Sensor-Key"]
+        API["Versioned REST & IoT API (/api/v1/*)"]
+        SVC["Domain Services\nIrrigation · ML Advisor · Cobweb · Economics · Hydro Alerts & ROI"]
+        ML["Local ML Engine\nscikit-learn · Joblib Artifacts"]
+    end
+
+    subgraph Storage["Data & External APIs"]
+        DB["SQLite (WAL Mode)\nVersioned Migrations v1–v4\nFKs + Ownership Triggers"]
+        WX["Open-Meteo API\n72h Forecast + Geo Caching"]
+    end
+
+    Client <--> API
+    SOIL_PROBE -->|"HTTPS + X-Sensor-Key"| API
+    HYDRO_PROBE -->|"HTTPS + X-Sensor-Key"| API
+    API --> AUTH
+    API --> SVC
+    SVC <--> DB
+    SVC --> ML
+    SVC --> WX
 ```
 
-## Model evaluation snapshot
+---
 
-These are reproducible **synthetic-data benchmarks**, not evidence of field accuracy. In particular, the 104-class crop classifier has low Top-3 accuracy and should not be treated as a validated recommendation model.
+## Core Product Capabilities
 
-| Model | Evaluation | Current benchmark |
+| Module | Engineering & User Capabilities |
+| --- | --- |
+| **Public Site & Visual Farmer Story** | Live location-aware weather/telemetry preview, traditional animated Bengali agricultural banner, natural agricultural photo gallery, 6-chapter alternating visual **Farmer Story** (`#farmer-story`), and 1-click evaluator demos (`Bogura, BD` & `Iowa, USA`). |
+| **Land & Plot Section Manager** | Multi-plot management (`GET/POST /api/v1/plots`, `PUT /api/v1/plots/{id}/sections`) with regional Bigha presets, capacity enforcement, named field sections, terrain (`high`, `plain`, `low`, `haor`), and soil types—automatically inherited when allocating crops. |
+| **Smart Weather & `>80%` Irrigation** | 72-hour Open-Meteo integration with coordinate-aware caching, climatology fallback, strict `>80%` rain-hold policy, spray-window guidance, pest-weather risk, and calibrated sensor fusion. |
+| **Soil IoT Sensor Pipeline** | Crop-section-scoped HTTPS moisture probes with one-time API key reveal, per-probe dry/wet calibration to a 0–100 index, source/unit/quality metadata, 30-min freshness window, and Travel Mode isolation. |
+| **Hydroponics Operations Lab** | Dedicated workflow for `NFT`, `DWC`, `substrate`, `ebb_and_flow`, `aeroponic`, and `aquaponic` bays: reservoirs, versioned nutrient recipes, dosing/refill logs, pH/EC/DO/temperature telemetry with auto-alerts, harvest grading (`A`/`B`/`reject`), and **net profit per plant, per channel/bed, per m², and per cycle**. |
+| **ML Crop Advisor & Cobweb Radar** | Ranks 104+ crops using soil chemistry, season, budget, and local wage rates; pairs Random Forest yield spread with Cobweb harvest-price oversupply stress scenarios. |
+| **Cost & Profit Lab** | Compares chemical, organic, and integrated fertilizer strategies with break-even price, ROI, labor sensitivity, and downside price stress charts. |
+| **Active Crop Follow-Up & Logs** | Independent stage-by-stage care checklists stored in normalized `active_crop_tasks`, allocation editing, harvest/archive lifecycle, and paginated searchable farm decision logs. |
+
+---
+
+## Database Engineering & Data Integrity
+
+AgriPulse DSS treats SQLite as a strict relational store rather than an unstructured prototype file:
+
+- **Versioned Transactional Migrations (`backend/app/db/migrations.py`):** Tracked in `schema_migrations` (`v1`–`v4`), idempotent on re-run, and safe for existing datasets.
+- **Concurrency & Durability:** Configured with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, and `PRAGMA foreign_keys = ON` on every connection.
+- **Database-Level Ownership Enforcement:** Composite foreign keys plus `BEFORE INSERT` / `BEFORE UPDATE` SQLite triggers guarantee cross-tenant isolation and prevent linking plots, sections, active crops, or sensors across different owners or mismatched plots.
+- **Normalized Task Storage:** Legacy `completed_tasks_json` blobs migrated losslessly into `active_crop_tasks(active_crop_id, task_id, stage_key, completed, completed_at)` with uniqueness and cascade integrity.
+- **Consistent UTC Timestamps & Indexing:** All API timestamps validated as timezone-aware ISO-8601 UTC; composite indexes optimize user/time decision history, active crop lookups, and sensor telemetry time-range queries.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Backend** | Python 3.12, FastAPI 0.115, Pydantic v2, Uvicorn, HTTPX, PBKDF2-HMAC-SHA256 |
+| **Database** | SQLite 3 (WAL mode, Foreign Keys, Triggers, Versioned Migrations `v1`–`v4`, Online Backup API) |
+| **Machine Learning** | scikit-learn, NumPy, Pandas, Joblib (seeded deterministic training & local inference) |
+| **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, Lucide Icons, Recharts, SweetAlert2 |
+| **External Data** | Open-Meteo Forecast API (with location-keyed cache & offline climatology fallback) |
+| **Testing & DevOps** | Pytest (24 automated tests), FastAPI TestClient, Docker & Docker Compose, Nginx |
+
+---
+
+## API Surface Overview
+
+Interactive OpenAPI documentation is served at `http://127.0.0.1:8000/docs`.
+
+### Public, Auth, Profile & Land Management
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| Crop Suitability Classifier | Synthetic holdout; 104 crop classes | Top-1 accuracy **11.68%** · Top-3 accuracy **21.11%** · Macro-F1 **0.1008** · 3-fold CV Macro-F1 **0.0974** |
-| Agronomic Yield Forecaster | Synthetic holdout; kg/ha regression | R² **0.9393** · MAE **654.1 kg/ha** · MAPE **11.3%** |
-| Cobweb Harvest-Price Model | Synthetic holdout; harvest-to-baseline price ratio | R² **0.9143** · MAE **0.0392 ratio** |
+| `GET` | `/health` · `/api/v1/public/overview` · `/api/v1/meta/catalog` | Service health, public telemetry preview, crop/region/unit catalog |
+| `GET` | `/api/v1/location/search` · `/api/v1/location/reverse` · `/api/v1/location/season` | Geocoding & automatic hemisphere/regional season detection |
+| `POST` | `/api/v1/auth/register` · `/api/v1/auth/login` | Account registration & Bearer token authentication |
+| `GET` · `PUT` | `/api/v1/auth/me` · `/api/v1/profile/dashboard` · `/api/v1/profile/farm` | Authenticated user state, personalized dashboard, farm profile & Bigha standard |
+| `GET` · `POST` | `/api/v1/plots` | List or create farm plots with named terrain/soil sections |
+| `PUT` | `/api/v1/plots/{plot_id}/default` · `/api/v1/plots/{plot_id}/sections` | Switch default plot or atomically update plot sections |
+| `POST` · `PUT` · `DELETE` | `/api/v1/profile/active-crop/start` · `/{id}/allocation` · `/{id}` | Start, edit, or archive active soil crop allocations |
+| `POST` · `GET` | `/api/v1/profile/active-crop/task` · `/api/v1/profile/decisions/paged` | Toggle normalized care tasks; query paginated/filtered decision history |
 
-The yield intervals are the 15th–85th percentile of tree predictions (ensemble spread), not calibrated confidence intervals. The market model is trained on generated scenarios; its evaluation does not establish accuracy on real market prices.
+### Soil IoT Sensors, Weather, ML & Economics
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` · `POST` | `/api/v1/sensors` · `/api/v1/sensors/{sensor_id}/readings` | Register crop-scoped soil probes; query paginated calibrated readings |
+| `PUT` · `DELETE` | `/api/v1/sensors/{sensor_id}/calibration` · `/api/v1/sensors/{sensor_id}` | Save dry/field-capacity calibration or deactivate probe |
+| `POST` | `/api/v1/iot/soil-sensors/{device_uid}/readings` | Device HTTPS ingestion (`X-Sensor-Key` header + quality/calibration metadata) |
+| `GET` · `POST` | `/api/v1/weather/advisory` · `/api/v1/decisions/crop-advisor` | 72h irrigation/spray/pest advice & ML 104-crop suitability ranking |
+| `GET` · `POST` | `/api/v1/market/oversupply` · `/api/v1/decisions/economics` · `/api/v1/ml/model-card` | Cobweb market risk radar, ROI simulator & transparent ML model card |
 
-## Run locally
+### Hydroponics Operations & IoT (`/api/v1/hydroponics/*`)
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` · `POST` | `/systems` · `/reservoirs` · `/recipes` | Manage hydroponic bays (NFT/DWC/substrate), tanks, target ranges & versioned recipes |
+| `GET` · `POST` · `PATCH` | `/cycles` · `/cycles/{cycle_id}` · `/cycles/{cycle_id}/profitability` | Crop cycles, growth stages, and profit per plant / channel / m² / cycle |
+| `GET` · `POST` · `PUT` | `/sensors` · `/sensors/{sensor_id}/calibration` · `/readings` | Water-quality sensors, calibration, paginated readings & auto-threshold alerts |
+| `POST` | `/api/v1/iot/hydro-sensors/{device_uid}/readings` | Authenticated IoT water-sensor ingestion (`pH`, `EC`, `DO`, `water_temp_c`, `root_zone_temp_c`) |
+| `GET` · `POST` · `PATCH` | `/reservoir-events` · `/harvests` · `/alerts` · `/costs` | Dosing/refill logs, graded harvest batches, pump/leak/disease alerts & cost ledger |
+
+---
+
+## ML Model Evaluation Snapshot (Synthetic Holdout)
+
+All models are trained locally with fixed random seeds and exposed transparently via `/api/v1/ml/model-card`:
+
+| Model | Task | Synthetic Holdout Benchmark |
+| --- | --- | --- |
+| **Crop Suitability Classifier** | 104-class multi-crop classification | Top-1 **11.68%** · Top-3 **21.11%** · Macro-F1 **0.1008** · 3-fold CV Macro-F1 **0.0974** |
+| **Agronomic Yield Forecaster** | Continuous yield regression (`kg/ha`) | R² **0.9393** · MAE **654.1 kg/ha** · MAPE **11.3%** |
+| **Cobweb Harvest-Price Model** | Harvest-to-baseline price ratio | R² **0.9143** · MAE **0.0392 ratio** |
+
+*Note: Yield ranges represent the 15th–85th percentile ensemble tree spread rather than calibrated prediction intervals. The 104-class classifier reflects synthetic catalog overlap and requires real multi-season field-trial datasets before operational agronomic deployment.*
+
+---
+
+## Quick Start
 
 ### Prerequisites
+- **Python 3.12+**
+- **Node.js 22+** and **npm**
+- **Docker & Docker Compose** (optional for containerized launch)
 
-- Python 3.12
-- Node.js 22 and npm
-- Git
-
-### 1. Start the API
+### 1. Run Backend (FastAPI + SQLite + Local ML)
 
 ```bash
 cd backend
 python -m venv .venv
 ```
 
-Activate the environment:
+Activate virtual environment:
 
 ```powershell
 # Windows PowerShell
@@ -91,20 +184,18 @@ Activate the environment:
 source .venv/bin/activate
 ```
 
-Install dependencies, train the local models, then run the API:
+Install dependencies, train local ML artifacts, and start Uvicorn:
 
 ```bash
 python -m pip install -r requirements.txt
 python -m app.ml.train_models
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-- API health: `http://127.0.0.1:8000/health`
-- Interactive API docs: `http://127.0.0.1:8000/docs`
+- Health check: `http://127.0.0.1:8000/health`
+- Interactive Swagger UI: `http://127.0.0.1:8000/docs`
 
-### 2. Start the frontend
-
-In a second terminal:
+### 2. Run Frontend (React 19 + Vite)
 
 ```bash
 cd frontend
@@ -112,96 +203,70 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api` requests to `http://127.0.0.1:8000` during development. The public page includes a demo entry point.
+- Open `http://127.0.0.1:5173` (Vite proxies `/api` requests to `http://127.0.0.1:8000`).
+- **1-Click Evaluator Demo Accounts** (password: `demo1234`):
+  - `rahim@farm.bd` — Bogura, Bangladesh (3 Bigha soil plot + bilingual BN/EN workflow)
+  - `alex@agripulse.io` — Iowa, USA (10 Acre row-crop preset)
 
-### Docker
-
-From the repository root:
+### 3. Run with Docker Compose
 
 ```bash
 docker compose up --build
 ```
 
 - Frontend: `http://localhost:3000`
-- API docs: `http://localhost:8000/docs`
+- Backend API Docs: `http://localhost:8000/docs`
 
-The backend image trains the local ML artifacts during its build.
+---
 
-## API surface
+## Testing & Quality Checks
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/v1/public/overview` | Public location-aware overview and benchmark metrics |
-| `GET` | `/api/v1/meta/catalog` | Crop, region, soil-default, and currency metadata |
-| `GET` | `/api/v1/location/search` | Location search |
-| `GET` | `/api/v1/location/season` | Season estimate for coordinates |
-| `POST` | `/api/v1/auth/register` · `/api/v1/auth/login` | Account registration and sign-in |
-| `GET` · `PUT` | `/api/v1/profile/dashboard` · `/api/v1/profile/farm` | Personalized dashboard and saved farm profile |
-| `GET` · `POST` | `/api/v1/plots` | List a farmer's saved plots or register a new plot |
-| `PUT` | `/api/v1/plots/{plot_id}/default` | Choose the default plot in new crop-allocation workflows |
-| `POST` | `/api/v1/profile/active-crop/start` | Start an independently tracked crop on a named plot section |
-| `PUT` · `DELETE` | `/api/v1/profile/active-crop/{id}/allocation` · `/api/v1/profile/active-crop/{id}` | Edit or archive an active allocation and release its area |
-| `GET` · `POST` | `/api/v1/sensors` | List sensors or register one against an active crop allocation |
-| `PUT` · `DELETE` | `/api/v1/sensors/{sensor_id}/calibration` · `/api/v1/sensors/{sensor_id}` | Calibrate or deactivate a farmer-owned sensor |
-| `POST` | `/api/v1/iot/soil-sensors/{device_uid}/readings` | Ingest a device reading using its `X-Sensor-Key` |
-| `GET` | `/api/v1/weather/advisory` | Forecast-driven irrigation, spray, and pest-weather guidance |
-| `POST` | `/api/v1/decisions/crop-advisor` | Crop ranking and plot-level yield/economic estimates |
-| `GET` | `/api/v1/market/oversupply` | Catalog-based market scenario radar |
-| `POST` | `/api/v1/decisions/economics` | Cost, profit, ROI, and price-stress simulation |
-| `GET` | `/api/v1/ml/model-card` | Model metadata and evaluation metrics |
-
-### Soil sensor setup
-
-1. In **Crop Advisor**, start a crop on a saved plot by selecting a searchable crop and defining its field section, allocated area, terrain, and (for haor) optional flood months. Active allocations are normalized across bigha, acre, and hectare; the API rejects allocations that exceed plot capacity and returns used/remaining area.
-2. In **Soil Sensors**, select the active crop section before adding a sensor, then enter its installation zone. Existing sensors and zones for that crop section are shown. A sensor cannot be assigned only to a whole plot because irrigation decisions are crop-section-specific.
-3. Save the API key shown after registration. The key is displayed once and stored only as a hash.
-4. Connect a sensor or gateway to the displayed HTTPS endpoint. Send JSON such as `{"moisture_pct": 28.4}` with `X-Sensor-Key: <device-key>`. A sample request is provided in the UI.
-5. Configure each probe with measured raw readings for dry soil and field capacity. The app maps that device-specific range to a 0–100 calibrated moisture index; do not use air or water readings as soil calibration.
-6. The UI polls readings every 15 seconds. A reading older than 30 minutes is stale. Only fresh, calibrated readings attached to that crop section affect its irrigation advice; the driest reading in that section is used. Home sensors are excluded in Travel Mode.
-
-Crop allocations can be edited before adding another crop to free capacity, or archived after harvest to return the area to the plot's available balance. Each crop has a separate follow-up checklist and irrigation calculation. High/low terrain currently adds field-check guidance; haor flood months show a warning but do not automatically block planting or irrigation because water depth and variety suitability require local verification.
-
-Use an HTTPS-reachable deployment for real devices; a `localhost` endpoint is only reachable from the machine running the app. Follow the probe manufacturer's installation guidance and verify the field before acting on irrigation advice. This feature provides decision support and does not switch pumps or valves.
-
-## Tests and build
-
-Backend tests:
+Run the full backend test suite (runs against an isolated temporary SQLite database — never touches local demo data):
 
 ```bash
 cd backend
 python -m pytest -v
 ```
 
-Frontend type-check and production build:
+Run strict TypeScript type-checking and Vite production bundle:
 
 ```bash
 cd frontend
 npm run build
 ```
 
-## Repository layout
+---
+
+## Repository Structure
 
 ```text
-backend/
-  app/api/routes/       FastAPI endpoints
-  app/ml/               Dataset generation, training, inference, model metadata
-  app/services/         Agriculture and economics domain services
-  app/db/               SQLite persistence
-  tests/                Backend API and domain tests
-frontend/
-  src/components/       Public site and farmer-workspace UI
-  src/services/         Typed API client
-  src/i18n/             Bengali/English text and currency formatting
+FarmerDecisionSupport/
+├── backend/
+│   ├── app/
+│   │   ├── api/routes/         # Auth, Profile, Farm Plots, Soil Sensors, Hydroponics, Weather, ML, Market
+│   │   ├── db/                 # SQLite connection (WAL + FKs), versioned migrations v1–v4, repositories
+│   │   ├── ml/                 # Synthetic dataset generator, deterministic training, inference & model card
+│   │   ├── schemas/            # Strict Pydantic v2 request/response contracts (extra="forbid")
+│   │   └── services/           # Irrigation, Crop Advisor, Cobweb Economics, Units, Hydroponics Alerts & ROI
+│   ├── tests/                  # 24 automated Pytest suites (API, migrations, triggers, IoT, hydroponics)
+│   └── requirements.txt
+├── frontend/
+│   ├── public/images/          # Curated natural agricultural photography for Public Home & Farmer Story
+│   └── src/
+│       ├── components/         # Public Home, Farmer Story, Land Manager, Crop Allocation, Hydroponics Lab, IoT
+│       ├── hooks/              # Reference-counted modal scroll lock
+│       ├── i18n/               # Bilingual (BN/EN) copy, currency formatting, unit labels
+│       ├── services/           # Typed REST & IoT API client
+│       ├── types/              # Shared TypeScript API contracts
+│       └── utils/              # Theme-aware SweetAlert2 alert & confirmation helpers
+└── docker-compose.yml
 ```
 
-## Data limitations and next validation steps
+---
 
-- The agronomic catalog and training labels are generated from configured crop profiles; local field-trial data is not included.
-- Market prices, storage fill, and regional area changes are illustrative catalog inputs. No live commodity-price source is connected.
-- Currency conversions are fixed indicative values, not live exchange rates.
-- Open-Meteo provides forecasts, not farm-gate observations. Without a fresh calibrated sensor, soil moisture remains a generic 3–9 cm modeled index. Sensor calibration depends on the probe and soil; it does not replace agronomic field checks.
-- Crop water-demand values are configured catalog estimates, not locally validated irrigation thresholds. Terrain and haor flood windows are farmer-entered context; flood warnings are informational rather than automatic crop or irrigation controls.
-- Crop follow-up items are field-check reminders, not validated fertilizer/pesticide prescriptions. They do not claim fixed yield or cash benefits; use soil-test results, registered product labels, and local extension guidance.
-- Previewing a later crop stage is temporary and does not change the recorded sowing date or crop age. Archiving an allocation deactivates sensors linked to that crop.
-- Pytest uses a temporary SQLite database so test runs cannot change the local demo farmer records.
-- Validate the models on time- and location-separated real observations before using them for operational decisions.
+## Known Limitations & Validation Roadmap
+
+- **Field Validation:** Replace synthetic crop suitability/yield training data with multi-season, geo-split field-trial observations before production agronomic advice.
+- **Live Market & FX Feeds:** Connect regional agricultural market price APIs and live FX rates to supersede illustrative catalog scenarios.
+- **Hardware Deployment:** IoT device ingestion requires an HTTPS-reachable endpoint in production; sensor alerts provide advisory guidance only and do not actuate pumps or dosing valves automatically.
+- **Scale Migration Path:** SQLite WAL handles local and single-node deployments cleanly; horizontal multi-region scaling would migrate cleanly to PostgreSQL using the same repository boundaries and versioned migration discipline.
