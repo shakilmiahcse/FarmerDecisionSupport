@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from app.config import ACRE_PER_HECTARE, BIGHA_PER_HECTARE, CROP_CATALOG, REGIONS
+from app.config import CROP_CATALOG, REGIONS
 from app.schemas.models import (
     AreaUnit,
     BilingualText,
@@ -20,14 +20,21 @@ from app.schemas.models import (
     SprayWindowDecision,
     WeatherAdvisoryResponse,
 )
+from app.services.units import area_to_hectares as _units_area_to_hectares
 
 
-def area_to_hectares(land_area: float, unit: AreaUnit) -> float:
-    if unit == "bigha":
-        return land_area / BIGHA_PER_HECTARE
-    if unit == "acre":
-        return land_area / ACRE_PER_HECTARE
-    return land_area
+def area_to_hectares(
+    land_area: float,
+    unit: AreaUnit,
+    bigha_standard: Optional[str] = None,
+    custom_bigha_sqm: Optional[float] = None,
+) -> float:
+    return _units_area_to_hectares(
+        land_area,
+        unit,
+        bigha_standard=bigha_standard,
+        custom_bigha_sqm=custom_bigha_sqm,
+    )
 
 
 def build_weather_advisory(
@@ -41,10 +48,12 @@ def build_weather_advisory(
     sensor_moisture_pct: Optional[float] = None,
     sensor_readings_used: int = 0,
     sensor_latest_reading_at: Optional[str] = None,
+    bigha_standard: Optional[str] = None,
+    custom_bigha_sqm: Optional[float] = None,
 ) -> WeatherAdvisoryResponse:
     region = REGIONS.get(region_id, REGIONS["bogura"])
     crop = CROP_CATALOG.get(crop_id, CROP_CATALOG["potato"])
-    area_ha = area_to_hectares(land_area, area_unit)
+    area_ha = area_to_hectares(land_area, area_unit, bigha_standard, custom_bigha_sqm)
 
     now_pt = hourly[0]
     if sensor_moisture_pct is not None:

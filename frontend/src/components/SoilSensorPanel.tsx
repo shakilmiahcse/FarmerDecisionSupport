@@ -57,9 +57,13 @@ function formatReadingTime(value: string | null, lang: Lang): string {
 
 function formatAreaUnit(unit: AreaUnit, lang: Lang): string {
   if (lang === 'bn') {
-    return unit === 'bigha' ? 'বিঘা' : unit === 'acre' ? 'একর' : 'হেক্টর';
+    if (unit === 'bigha') return 'বিঘা';
+    if (unit === 'decimal') return 'শতাংশ';
+    if (unit === 'acre') return 'একর';
+    if (unit === 'sqm') return 'বর্গমিটার';
+    return 'হেক্টর';
   }
-  return unit === 'bigha' ? 'bigha' : unit;
+  return unit === 'sqm' ? 'm²' : unit;
 }
 
 interface ModalFrameProps {

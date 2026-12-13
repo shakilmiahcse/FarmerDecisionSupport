@@ -38,14 +38,37 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-const areaToHectares = (area: number, unit: AreaUnit) =>
-  unit === 'bigha' ? area / 7.4749 : unit === 'acre' ? area / 2.47105 : area;
+const SQM_PER_ACRE = 4046.8564224;
+const SQM_PER_DECIMAL = SQM_PER_ACRE / 100;
+const SQM_PER_HECTARE = 10000;
 
-const hectaresToArea = (area: number, unit: AreaUnit) =>
-  unit === 'bigha' ? area * 7.4749 : unit === 'acre' ? area * 2.47105 : area;
+const areaToHectares = (area: number, unit: AreaUnit, bighaSqm = 1335.46) => {
+  if (unit === 'sqm') return area / SQM_PER_HECTARE;
+  if (unit === 'decimal') return (area * SQM_PER_DECIMAL) / SQM_PER_HECTARE;
+  if (unit === 'bigha') return (area * bighaSqm) / SQM_PER_HECTARE;
+  if (unit === 'acre') return (area * SQM_PER_ACRE) / SQM_PER_HECTARE;
+  return area;
+};
 
-const unitLabel = (unit: AreaUnit, lang: Lang) =>
-  lang === 'bn' ? (unit === 'bigha' ? 'বিঘা' : unit === 'acre' ? 'একর' : 'হেক্টর') : unit;
+const hectaresToArea = (hectares: number, unit: AreaUnit, bighaSqm = 1335.46) => {
+  const sqm = hectares * SQM_PER_HECTARE;
+  if (unit === 'sqm') return sqm;
+  if (unit === 'decimal') return sqm / SQM_PER_DECIMAL;
+  if (unit === 'bigha') return sqm / bighaSqm;
+  if (unit === 'acre') return sqm / SQM_PER_ACRE;
+  return hectares;
+};
+
+const unitLabel = (unit: AreaUnit, lang: Lang) => {
+  if (lang === 'bn') {
+    if (unit === 'bigha') return 'বিঘা';
+    if (unit === 'decimal') return 'শতাংশ';
+    if (unit === 'acre') return 'একর';
+    if (unit === 'sqm') return 'বর্গমিটার';
+    return 'হেক্টর';
+  }
+  return unit === 'sqm' ? 'm²' : unit;
+};
 
 export const CropAllocationModal: React.FC<Props> = ({
   open,
@@ -89,10 +112,12 @@ export const CropAllocationModal: React.FC<Props> = ({
           setPlotId(preferred.id);
           setPlotQuery(preferred.name);
           if (editing?.plot_id === preferred.id) {
+            const bSqm = preferred.bigha_sqm ?? 1335.46;
             setAllocatedArea(
               hectaresToArea(
-                areaToHectares(editing.allocated_area, editing.area_unit),
+                areaToHectares(editing.allocated_area, editing.area_unit, bSqm),
                 preferred.area_unit,
+                bSqm,
               ).toString(),
             );
           }
@@ -110,7 +135,7 @@ export const CropAllocationModal: React.FC<Props> = ({
     setAllocatedArea(editing?.allocated_area.toString() ?? '');
     setPlotId(editing?.plot_id ?? null);
     setPlotQuery(editing?.plot_name ?? '');
-    setSectionId(null);
+    setSectionId(editing?.section_id ?? null);
     setCropQuery('');
     return () => {
       active = false;
@@ -123,8 +148,9 @@ export const CropAllocationModal: React.FC<Props> = ({
   const availableArea = useMemo(() => {
     if (!selectedPlot) return 0;
     if (selectedSection) return selectedSection.remaining_area;
+    const bSqm = selectedPlot.bigha_sqm ?? 1335.46;
     const currentAllocation = editing?.plot_id === selectedPlot.id
-      ? hectaresToArea(areaToHectares(editing.allocated_area, editing.area_unit), selectedPlot.area_unit)
+      ? hectaresToArea(areaToHectares(editing.allocated_area, editing.area_unit, bSqm), selectedPlot.area_unit, bSqm)
       : 0;
     return selectedPlot.remaining_area + currentAllocation;
   }, [editing, selectedPlot, selectedSection]);
@@ -284,8 +310,9 @@ export const CropAllocationModal: React.FC<Props> = ({
                       setAllocatedArea(
                         editing?.plot_id === plot.id
                           ? hectaresToArea(
-                              areaToHectares(editing.allocated_area, editing.area_unit),
+                              areaToHectares(editing.allocated_area, editing.area_unit, plot.bigha_sqm ?? 1335.46),
                               plot.area_unit,
+                              plot.bigha_sqm ?? 1335.46,
                             ).toString()
                           : '',
                       );

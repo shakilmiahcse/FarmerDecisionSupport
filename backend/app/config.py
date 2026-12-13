@@ -5,10 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
-# Area conversion constants (canonical unit in ML & backend math: hectare)
-BIGHA_PER_HECTARE = 7.4749   # Standard 33-decimal Bangladesh bigha (1337.8 m²)
-ACRE_PER_HECTARE = 2.47105
-MAUND_KG = 40.0              # 1 maund (মন) = 40 kg
+# Area conversion constants (canonical internal units live in app.services.units)
+# Legacy alias kept only for backward compatibility with existing scripts/imports.
+BIGHA_PER_HECTARE = 10_000.0 / 1335.46  # Standard 33-decimal Bangladesh bigha (1335.46 m²)
+LEGACY_BIGHA_PER_HECTARE = 7.4749       # Pre-migration 33.06-decimal Bangladesh bigha (1337.80 m²)
+ACRE_PER_HECTARE = 2.4710538147
+MAUND_KG = 40.0                         # 1 maund (মন) = 40 kg
 BDT_PER_USD = 120.0
 COUNTRY_CURRENCY = {
     "Bangladesh": {"code": "BDT", "symbol": "৳", "per_bdt": 1.0},
@@ -780,3 +782,74 @@ for _index, (_id, _name_en, _name_bn, _category, _seasons, _soil) in enumerate(A
         perishability_index=0.15 + ((_index % 7) * 0.10),
         organic_premium_pct=10.0 + (_index % 7) * 2.0,
     )
+
+
+PRODUCTION_METHODS: Dict[str, Dict[str, str]] = {
+    "soil": {
+        "code": "soil",
+        "name_en": "Open-Field / Soil Farming",
+        "name_bn": "মাটি-ভিত্তিক চাষাবাদ",
+        "category": "soil",
+    },
+    "hydroponic": {
+        "code": "hydroponic",
+        "name_en": "Hydroponic Soilless Farming",
+        "name_bn": "হাইড্রোপনিক (মাটিবিহীন) চাষ",
+        "category": "soilless",
+    },
+    "protected_substrate": {
+        "code": "protected_substrate",
+        "name_en": "Protected Substrate / Cocopeat Bag",
+        "name_bn": "সাবস্ট্রেট / কোকোপিট গ্রো-ব্যাগ চাষ",
+        "category": "soilless",
+    },
+    "aquaponic": {
+        "code": "aquaponic",
+        "name_en": "Aquaponic (Fish + Plants)",
+        "name_bn": "অ্যাকুয়াপনিক (মাছ ও ফসল)",
+        "category": "soilless",
+    },
+    "aeroponic": {
+        "code": "aeroponic",
+        "name_en": "Aeroponic Mist System",
+        "name_bn": "অ্যারোপনিক মিস্ট পদ্ধতি",
+        "category": "soilless",
+    },
+}
+
+HYDRO_SYSTEM_TYPES: Dict[str, Dict[str, str]] = {
+    "nft": {"id": "nft", "name_en": "NFT (Nutrient Film Technique)", "name_bn": "এনএফটি (নিউট্রিয়েন্ট ফিল্ম চ্যানেল)"},
+    "dwc": {"id": "dwc", "name_en": "DWC (Deep Water Culture)", "name_bn": "ডিডব্লিউসি (ডিপ ওয়াটার কালচার)"},
+    "substrate": {"id": "substrate", "name_en": "Substrate / Cocopeat Dutch Bucket", "name_bn": "সাবস্ট্রেট / কোকোপিট ডাচ বাকেট"},
+    "drip": {"id": "drip", "name_en": "Recirculating / Run-to-Waste Drip", "name_bn": "ড্রিপ ফার্টিগেশন হাইড্রোপনিক"},
+    "ebb_flow": {"id": "ebb_flow", "name_en": "Ebb & Flow (Flood and Drain)", "name_bn": "এব অ্যান্ড ফ্লো (ফ্লাড ও ড্রেন)"},
+    "kratky": {"id": "kratky", "name_en": "Kratky Passive Hydroponics", "name_bn": "ক্র্যাটকি প্যাসিভ হাইড্রোপনিক"},
+    "aeroponic": {"id": "aeroponic", "name_en": "Aeroponic Tower / Mist", "name_bn": "অ্যারোপনিক টাওয়ার / মিস্ট"},
+    "other": {"id": "other", "name_en": "Other Soilless System", "name_bn": "অন্যান্য হাইড্রোপনিক পদ্ধতি"},
+}
+
+HYDRO_CROP_DEFAULTS: Dict[str, Dict[str, float | str]] = {
+    "lettuce": {"ph_min": 5.5, "ph_max": 6.2, "ec_min": 0.8, "ec_max": 1.4, "do_min": 6.0, "temp_min": 18.0, "temp_max": 24.0, "cycle_days": 38, "spacing_cm": 20.0},
+    "spinach": {"ph_min": 5.8, "ph_max": 6.5, "ec_min": 1.4, "ec_max": 2.0, "do_min": 6.0, "temp_min": 16.0, "temp_max": 22.0, "cycle_days": 35, "spacing_cm": 15.0},
+    "kale": {"ph_min": 5.5, "ph_max": 6.5, "ec_min": 1.2, "ec_max": 1.8, "do_min": 6.0, "temp_min": 16.0, "temp_max": 23.0, "cycle_days": 50, "spacing_cm": 25.0},
+    "swiss_chard": {"ph_min": 5.8, "ph_max": 6.5, "ec_min": 1.6, "ec_max": 2.2, "do_min": 6.0, "temp_min": 18.0, "temp_max": 24.0, "cycle_days": 45, "spacing_cm": 20.0},
+    "tomato": {"ph_min": 5.5, "ph_max": 6.3, "ec_min": 2.0, "ec_max": 3.5, "do_min": 6.0, "temp_min": 18.0, "temp_max": 24.0, "cycle_days": 95, "spacing_cm": 45.0},
+    "cucumber": {"ph_min": 5.5, "ph_max": 6.2, "ec_min": 1.7, "ec_max": 2.5, "do_min": 6.0, "temp_min": 19.0, "temp_max": 25.0, "cycle_days": 65, "spacing_cm": 40.0},
+    "bell_pepper": {"ph_min": 5.5, "ph_max": 6.3, "ec_min": 1.8, "ec_max": 2.8, "do_min": 6.0, "temp_min": 19.0, "temp_max": 25.0, "cycle_days": 90, "spacing_cm": 40.0},
+    "strawberry": {"ph_min": 5.5, "ph_max": 6.2, "ec_min": 1.0, "ec_max": 1.6, "do_min": 6.5, "temp_min": 16.0, "temp_max": 22.0, "cycle_days": 90, "spacing_cm": 25.0},
+    "chili": {"ph_min": 5.5, "ph_max": 6.5, "ec_min": 1.8, "ec_max": 2.6, "do_min": 6.0, "temp_min": 19.0, "temp_max": 26.0, "cycle_days": 85, "spacing_cm": 35.0},
+    "broccoli": {"ph_min": 6.0, "ph_max": 6.5, "ec_min": 2.2, "ec_max": 3.0, "do_min": 6.0, "temp_min": 16.0, "temp_max": 22.0, "cycle_days": 70, "spacing_cm": 35.0},
+}
+
+DECISION_TYPES = (
+    "irrigation",
+    "crop_plan",
+    "crop_started",
+    "care_task",
+    "market",
+    "profile",
+    "economics",
+    "hydroponic",
+    "other",
+)
+

@@ -313,6 +313,7 @@ def build_active_crop_followup(
         "crop_name": BilingualText(en=crop.name_en, bn=crop.name_bn),
         "plot_id": active_crop.get("plot_id"),
         "plot_name": active_crop.get("plot_name"),
+        "section_id": active_crop.get("section_id"),
         "plot_area": float(active_crop.get("plot_area") or 0),
         "plot_area_unit": active_crop.get("plot_area_unit") or "bigha",
         "plot_used_area": float(active_crop.get("plot_used_area") or 0),

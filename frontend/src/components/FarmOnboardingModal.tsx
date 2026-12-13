@@ -18,6 +18,7 @@ import { SmartLocationPicker } from './SmartLocationPicker';
 import type {
   AreaUnit,
   AutoSeasonInfo,
+  BighaStandard,
   CatalogMetaResponse,
   FarmProfileData,
   FarmProfileResponse,
@@ -60,6 +61,8 @@ export const FarmOnboardingModal: React.FC<Props> = ({
     soil_ph: initialProfile.soil_ph,
     land_area: initialProfile.land_area,
     area_unit: initialProfile.area_unit,
+    bigha_standard: initialProfile.bigha_standard ?? 'bd_standard_33_decimal',
+    custom_bigha_sqm: initialProfile.custom_bigha_sqm ?? null,
     labor_wage_bdt: initialProfile.labor_wage_bdt,
     fertilizer_strategy: initialProfile.fertilizer_strategy,
     current_crop_id: initialProfile.current_crop_id,
@@ -94,6 +97,8 @@ export const FarmOnboardingModal: React.FC<Props> = ({
       soil_ph: initialProfile.soil_ph,
       land_area: initialProfile.land_area,
       area_unit: initialProfile.area_unit,
+      bigha_standard: initialProfile.bigha_standard ?? 'bd_standard_33_decimal',
+      custom_bigha_sqm: initialProfile.custom_bigha_sqm ?? null,
       labor_wage_bdt: initialProfile.labor_wage_bdt,
       fertilizer_strategy: initialProfile.fertilizer_strategy,
       current_crop_id: initialProfile.current_crop_id,
@@ -346,6 +351,50 @@ export const FarmOnboardingModal: React.FC<Props> = ({
                       ))}
                     </select>
                   </div>
+                  {form.area_unit === 'bigha' && (
+                    <div className="mt-2 space-y-1.5">
+                      <label className="block text-[11px] font-semibold text-slate-600">
+                        {lang === 'bn' ? 'আঞ্চলিক বিঘার মাপ (১ বিঘা = কত m²)' : 'Regional Bigha Standard'}
+                      </label>
+                      <select
+                        value={form.bigha_standard ?? 'bd_standard_33_decimal'}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            bigha_standard: e.target.value as BighaStandard,
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700"
+                      >
+                        {(catalog?.bigha_presets ?? [
+                          { id: 'bd_standard_33_decimal' as BighaStandard, name_en: 'Bangladesh Standard (33 decimal · 1,335.46 m²)', name_bn: 'বাংলাদেশ প্রচলিত (৩৩ শতাংশ · ১,৩৩৫.৪৬ m²)' },
+                          { id: 'bd_33_06_decimal' as BighaStandard, name_en: 'Bangladesh Legacy (33.06 decimal · 1,337.80 m²)', name_bn: 'বাংলাদেশ লিগ্যাসি (৩৩.০৬ শতাংশ · ১,৩৩৭.৮০ m²)' },
+                          { id: 'custom' as BighaStandard, name_en: 'Custom Regional Bigha', name_bn: 'কাস্টম আঞ্চলিক বিঘা' },
+                        ]).map((preset) => (
+                          <option key={preset.id} value={preset.id}>
+                            {lang === 'bn' ? preset.name_bn : preset.name_en}
+                          </option>
+                        ))}
+                      </select>
+                      {form.bigha_standard === 'custom' && (
+                        <input
+                          type="number"
+                          min={50}
+                          max={50000}
+                          step={0.1}
+                          value={form.custom_bigha_sqm ?? 1335.46}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              custom_bigha_sqm: Math.max(50, Number(e.target.value) || 1335.46),
+                            })
+                          }
+                          placeholder={lang === 'bn' ? '১ বিঘা = বর্গমিটার' : 'Square meters per bigha'}
+                          className="w-full rounded-xl border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div>

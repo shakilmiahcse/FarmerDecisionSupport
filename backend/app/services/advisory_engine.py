@@ -28,7 +28,12 @@ from app.services.market_cobweb import evaluate_crop_market_risk
 
 def generate_crop_recommendations(req: CropAdvisorRequest) -> CropAdvisorResponse:
     region = REGIONS.get(req.region_id, REGIONS["bogura"])
-    area_ha = area_to_hectares(req.land_area, req.area_unit)
+    area_ha = area_to_hectares(
+        req.land_area,
+        req.area_unit,
+        req.bigha_standard,
+        req.custom_bigha_sqm,
+    )
 
     temp_c = req.temperature_c if req.temperature_c is not None else region.avg_temp_c
     rain_mm = req.seasonal_rain_mm if req.seasonal_rain_mm is not None else region.seasonal_rain_mm

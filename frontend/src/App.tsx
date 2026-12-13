@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
+  Beaker,
   BookmarkCheck,
   BrainCircuit,
   CalendarCheck,
@@ -44,6 +45,7 @@ import { MarketOversupplyPanel } from './components/MarketOversupplyPanel';
 import { CostProfitSimulator } from './components/CostProfitSimulator';
 import { ModelCardDrawer } from './components/ModelCardDrawer';
 import { SoilSensorPanel } from './components/SoilSensorPanel';
+import { HydroponicsPanel } from './components/HydroponicsPanel';
 import type { SelectedLocation } from './components/SmartLocationPicker';
 import type {
   ActiveCropFollowUp,
@@ -71,6 +73,7 @@ import type {
 type WorkspacePage =
   | 'overview'
   | 'followup'
+  | 'hydroponics'
   | 'advisor'
   | 'weather'
   | 'sensors'
@@ -699,6 +702,7 @@ export default function App() {
   const navItems: Array<{ id: WorkspacePage; icon: React.FC<{ className?: string }>; bn: string; en: string }> = [
     { id: 'overview', icon: LayoutDashboard, bn: 'আজকের ওভারভিউ', en: "Today's Overview" },
     { id: 'followup', icon: Sprout, bn: 'আমার ফসল ও পরিচর্যা', en: 'Active Crop Follow-Up' },
+    { id: 'hydroponics', icon: Beaker, bn: 'হাইড্রোপনিক খামার', en: 'Hydroponics' },
     { id: 'advisor', icon: BrainCircuit, bn: 'নতুন ফসল পরামর্শ', en: 'Crop Advisor (ML)' },
     { id: 'weather', icon: CloudRain, bn: 'আবহাওয়া ও সেচ', en: 'Weather & Irrigation' },
     { id: 'sensors', icon: Droplets, bn: 'মাটির সেন্সর', en: 'Soil Sensors' },
@@ -1264,6 +1268,14 @@ export default function App() {
               }}
               onArchiveCrop={handleArchiveCrop}
               onGoToAdvisor={() => setPage('advisor')}
+            />
+          )}
+
+          {/* PAGE 2B: HYDROPONIC FARMING OPERATIONS */}
+          {page === 'hydroponics' && (
+            <HydroponicsPanel
+              lang={lang}
+              crops={catalog?.crops ?? []}
             />
           )}
 

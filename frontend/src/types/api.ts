@@ -1,5 +1,14 @@
 export type Lang = 'bn' | 'en';
-export type AreaUnit = 'bigha' | 'acre' | 'hectare';
+export type AreaUnit = 'sqm' | 'decimal' | 'bigha' | 'acre' | 'hectare';
+export type BighaStandard =
+  | 'bd_standard_33_decimal'
+  | 'bd_33_06_decimal'
+  | 'west_bengal_20_katha'
+  | 'assam'
+  | 'bihar_up_pucca'
+  | 'nepal_terai'
+  | 'custom';
+export type ProductionMethod = 'soil' | 'hydroponic' | 'protected_substrate' | 'aquaponic' | 'aeroponic';
 export type SeasonType = 'rabi' | 'kharif_1' | 'kharif_2';
 export type FertilizerStrategy = 'hybrid' | 'organic' | 'chemical';
 export type RiskLevel = 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
@@ -193,6 +202,9 @@ export interface EconomicsResponse {
   crop_name: BilingualText;
   land_area: number;
   area_unit: AreaUnit;
+  bigha_standard?: BighaStandard;
+  custom_bigha_sqm?: number | null;
+  bigha_sqm?: number;
   labor_wage_bdt: number;
   total_labor_days: number;
   baseline_harvest_price_bdt_kg: number;
@@ -278,11 +290,28 @@ export interface CropMeta {
   duration_days: number;
 }
 
+export interface BighaPresetMeta {
+  id: BighaStandard;
+  name_en: string;
+  name_bn: string;
+  sqm_per_bigha: number;
+  decimals_approx: number;
+  region_note_en: string;
+  region_note_bn: string;
+  is_default: boolean;
+}
+
 export interface CatalogMetaResponse {
   regions: RegionMeta[];
   crops: CropMeta[];
   soil_defaults: Record<string, { n: number; p: number; k: number; ph: number; water_holding: number }>;
   currencies: Record<string, { code: string; symbol: string; per_bdt: number }>;
+  area_units?: Array<{ id: AreaUnit; name_en: string; name_bn: string }>;
+  bigha_presets?: BighaPresetMeta[];
+  default_bigha_standard?: BighaStandard;
+  production_methods?: Array<{ code: string; name_en: string; name_bn: string; category: string }>;
+  hydro_system_types?: Array<{ id: string; name_en: string; name_bn: string }>;
+  hydro_crop_defaults?: Record<string, Record<string, number | string>>;
 }
 
 export interface UserPublic {
@@ -296,8 +325,8 @@ export interface UserPublic {
 export interface SoilSensorView {
   id: number;
   device_uid: string;
-  plot_id: number;
-  plot_name: string;
+  plot_id: number | null;
+  plot_name: string | null;
   active_crop_id: number | null;
   crop_id: string | null;
   section_name: string | null;
@@ -307,10 +336,19 @@ export interface SoilSensorView {
   dry_reference_pct: number | null;
   wet_reference_pct: number | null;
   is_active: boolean;
+  freshness_window_minutes?: number;
+  calibration_updated_at?: string | null;
+  sensor_model?: string;
   created_at: string;
   latest_moisture_pct: number | null;
   latest_reading_at: string | null;
+  latest_measured_at?: string | null;
+  latest_source?: string | null;
+  latest_unit?: string | null;
+  latest_quality_status?: string | null;
   reading_is_fresh: boolean;
+  reading_age_seconds?: number | null;
+  connection_status?: 'fresh' | 'stale' | 'offline';
   calibrated_moisture_pct: number | null;
 }
 
@@ -323,6 +361,10 @@ export interface FarmPlot {
   name: string;
   area: number;
   area_unit: AreaUnit;
+  bigha_standard?: BighaStandard;
+  custom_bigha_sqm?: number | null;
+  bigha_sqm?: number;
+  production_method?: ProductionMethod;
   location_name: string;
   is_default: boolean;
   created_at: string;
@@ -359,6 +401,9 @@ export interface FarmProfileData {
   soil_ph: number;
   land_area: number;
   area_unit: AreaUnit;
+  bigha_standard?: BighaStandard;
+  custom_bigha_sqm?: number | null;
+  bigha_sqm?: number;
   labor_wage_bdt: number;
   fertilizer_strategy: FertilizerStrategy;
   current_crop_id: string;
@@ -402,6 +447,7 @@ export interface ActiveCropFollowUp {
   crop_name: BilingualText;
   plot_id: number | null;
   plot_name: string | null;
+  section_id?: number | null;
   plot_area: number;
   plot_area_unit: AreaUnit;
   plot_used_area: number;
@@ -514,4 +560,291 @@ export interface TravelOverrideInputs {
   soil_type?: string;
   land_area?: number;
   labor_wage?: number;
+}
+
+// ---------- Hydroponics Domain Types ----------
+
+export type HydroSystemType = 'nft' | 'dwc' | 'substrate' | 'drip' | 'ebb_flow' | 'kratky' | 'aeroponic' | 'other';
+export type HydroGrowthStage = 'seedling' | 'vegetative' | 'flowering' | 'fruiting' | 'harvest' | 'completed' | 'terminated';
+export type HydroCycleStatus = 'planned' | 'active' | 'harvested' | 'archived';
+export type HydroEventType = 'dosing' | 'top_up' | 'full_refill' | 'water_change' | 'ph_adjust' | 'flush' | 'sanitation';
+export type HydroAlertCategory =
+  | 'pest' | 'disease' | 'root_rot' | 'algae'
+  | 'pump_failure' | 'power_outage' | 'leak' | 'sanitation'
+  | 'ph_drift' | 'ec_drift' | 'low_do' | 'high_water_temp' | 'sensor_offline' | 'other';
+export type HydroAlertSeverity = 'info' | 'warning' | 'high' | 'critical';
+export type HydroAlertStatus = 'open' | 'acknowledged' | 'resolved';
+export type HydroCostCategory =
+  | 'water' | 'nutrient' | 'electricity' | 'labor' | 'packaging'
+  | 'seedling' | 'equipment' | 'sanitation' | 'other';
+
+export interface HydroReservoirView {
+  id: number;
+  system_id: number;
+  name: string;
+  capacity_liters: number;
+  current_volume_liters: number | null;
+  target_ph_min: number;
+  target_ph_max: number;
+  target_ec_min_ms_cm: number;
+  target_ec_max_ms_cm: number;
+  target_do_min_mg_l: number;
+  target_water_temp_min_c: number;
+  target_water_temp_max_c: number;
+  aeration_type: string;
+  chiller_installed: boolean;
+  status: 'active' | 'cleaning' | 'offline';
+  latest_ph: number | null;
+  latest_ec_ms_cm: number | null;
+  latest_do_mg_l: number | null;
+  latest_water_temp_c: number | null;
+  latest_reading_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HydroSystemView {
+  id: number;
+  plot_id: number | null;
+  plot_name: string | null;
+  production_method: string;
+  name: string;
+  system_type: HydroSystemType;
+  grow_zone: string;
+  channel_count: number;
+  bed_count: number;
+  plant_site_capacity: number;
+  used_plant_sites: number;
+  remaining_plant_sites: number;
+  growing_area_sqm: number;
+  used_area_sqm: number;
+  remaining_area_sqm: number;
+  utilization_pct: number;
+  active_cycles_count: number;
+  open_alerts_count: number;
+  status: 'active' | 'maintenance' | 'inactive' | 'archived';
+  notes: string;
+  created_at: string;
+  updated_at: string;
+  reservoirs: HydroReservoirView[];
+}
+
+export interface HydroRecipeView {
+  id: number;
+  recipe_code: string;
+  version: number;
+  parent_recipe_id: number | null;
+  name: string;
+  crop_id: string | null;
+  growth_stage: 'seedling' | 'vegetative' | 'flowering' | 'fruiting' | 'all_stages';
+  target_ph_min: number;
+  target_ph_max: number;
+  target_ec_min_ms_cm: number;
+  target_ec_max_ms_cm: number;
+  part_a_ml_per_100l: number;
+  part_b_ml_per_100l: number;
+  micro_ml_per_100l: number;
+  composition: Record<string, unknown>;
+  notes: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface HydroCropCycleView {
+  id: number;
+  system_id: number;
+  system_name: string;
+  system_type: HydroSystemType;
+  reservoir_id: number | null;
+  reservoir_name: string | null;
+  recipe_id: number | null;
+  recipe_name: string | null;
+  recipe_version: number | null;
+  crop_id: string;
+  crop_name_en: string;
+  crop_name_bn: string;
+  variety: string;
+  seedling_batch_code: string;
+  seeding_date: string | null;
+  transplant_date: string;
+  expected_harvest_date: string | null;
+  days_since_transplant: number;
+  plant_count: number;
+  channel_or_bed_count: number;
+  allocated_area_sqm: number;
+  spacing_cm: number | null;
+  growth_stage: HydroGrowthStage;
+  status: HydroCycleStatus;
+  notes: string;
+  total_harvested_kg: number;
+  total_marketable_kg: number;
+  total_cost_bdt: number;
+  total_revenue_bdt: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HydroSensorView {
+  id: number;
+  device_uid: string;
+  system_id: number;
+  system_name: string;
+  reservoir_id: number | null;
+  reservoir_name: string | null;
+  name: string;
+  sensor_kind: string;
+  unit_map: Record<string, string>;
+  calibration_date: string | null;
+  calibration_meta: Record<string, unknown>;
+  freshness_window_minutes: number;
+  is_active: boolean;
+  latest_reading_at: string | null;
+  reading_is_fresh: boolean;
+  reading_age_seconds: number | null;
+  connection_status: 'fresh' | 'stale' | 'offline';
+  latest_ph: number | null;
+  latest_ec_ms_cm: number | null;
+  latest_do_mg_l: number | null;
+  latest_water_temp_c: number | null;
+  latest_root_zone_temp_c: number | null;
+  latest_quality_status: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HydroSensorCreated extends HydroSensorView {
+  api_key: string;
+}
+
+export interface HydroReadingView {
+  id: number;
+  system_id: number;
+  reservoir_id: number | null;
+  sensor_id: number | null;
+  cycle_id: number | null;
+  source: 'iot_device' | 'manual' | 'gateway' | 'lab_meter';
+  ph: number | null;
+  ec_ms_cm: number | null;
+  tds_ppm: number | null;
+  dissolved_oxygen_mg_l: number | null;
+  water_temp_c: number | null;
+  root_zone_temp_c: number | null;
+  water_level_pct: number | null;
+  air_temp_c: number | null;
+  humidity_pct: number | null;
+  quality_status: 'valid' | 'suspect' | 'out_of_range' | 'uncalibrated';
+  calibration_meta: Record<string, unknown>;
+  measured_at: string;
+  received_at: string;
+  triggered_alerts: Array<{ id: number; category: string; severity: string; title: string }>;
+}
+
+export interface HydroReadingPage {
+  total: number;
+  limit: number;
+  offset: number;
+  items: HydroReadingView[];
+}
+
+export interface HydroReservoirEventView {
+  id: number;
+  reservoir_id: number;
+  reservoir_name: string | null;
+  cycle_id: number | null;
+  recipe_id: number | null;
+  recipe_name: string | null;
+  recipe_version: number | null;
+  event_type: HydroEventType;
+  volume_liters: number | null;
+  part_a_ml: number;
+  part_b_ml: number;
+  micro_ml: number;
+  ph_adjuster_ml: number;
+  ph_before: number | null;
+  ph_after: number | null;
+  ec_before_ms_cm: number | null;
+  ec_after_ms_cm: number | null;
+  notes: string;
+  performed_at: string;
+  created_at: string;
+}
+
+export interface HydroHarvestView {
+  id: number;
+  cycle_id: number;
+  batch_code: string;
+  harvested_at: string;
+  total_yield_kg: number;
+  marketable_yield_kg: number;
+  grade_a_kg: number;
+  grade_b_kg: number;
+  rejected_kg: number;
+  reject_reason: string;
+  sale_price_per_kg_bdt: number;
+  revenue_bdt: number;
+  marketable_pct: number;
+  buyer_channel: string;
+  notes: string;
+  created_at: string;
+}
+
+export interface HydroObservationAlertView {
+  id: number;
+  system_id: number;
+  system_name: string | null;
+  reservoir_id: number | null;
+  cycle_id: number | null;
+  category: HydroAlertCategory;
+  severity: HydroAlertSeverity;
+  status: HydroAlertStatus;
+  title: string;
+  details: string;
+  action_taken: string;
+  is_auto_generated: boolean;
+  detected_at: string;
+  resolved_at: string | null;
+  created_at: string;
+}
+
+export interface HydroCostEntryView {
+  id: number;
+  system_id: number;
+  cycle_id: number | null;
+  category: HydroCostCategory;
+  amount_bdt: number;
+  quantity: number | null;
+  unit: string;
+  notes: string;
+  incurred_at: string;
+  created_at: string;
+}
+
+export interface HydroCycleProfitability {
+  cycle_id: number;
+  crop_id: string;
+  crop_name_en: string;
+  crop_name_bn: string;
+  system_name: string;
+  plant_count: number;
+  channel_or_bed_count: number;
+  allocated_area_sqm: number;
+  total_yield_kg: number;
+  marketable_yield_kg: number;
+  rejected_kg: number;
+  reject_rate_pct: number;
+  total_revenue_bdt: number;
+  cost_by_category_bdt: Record<string, number>;
+  total_cost_bdt: number;
+  net_profit_bdt: number;
+  roi_pct: number;
+  break_even_price_per_kg_bdt: number | null;
+  cost_per_plant_bdt: number;
+  profit_per_plant_bdt: number;
+  cost_per_channel_or_bed_bdt: number;
+  profit_per_channel_or_bed_bdt: number;
+  cost_per_sqm_bdt: number;
+  profit_per_sqm_bdt: number;
+  profit_per_cycle_bdt: number;
+  yield_per_sqm_kg: number;
+  yield_per_plant_kg: number;
 }

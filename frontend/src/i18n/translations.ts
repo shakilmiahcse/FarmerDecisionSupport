@@ -45,9 +45,11 @@ export const SEASON_LABELS: Record<SeasonType, BilingualText> = {
 };
 
 export const UNIT_LABELS: Record<AreaUnit, BilingualText> = {
-  bigha: { en: 'Bigha (33 dec)', bn: 'বিঘা (৩৩ শতক)' },
+  bigha: { en: 'Bigha', bn: 'বিঘা' },
+  decimal: { en: 'Decimal', bn: 'শতাংশ' },
   acre: { en: 'Acre', bn: 'একর' },
   hectare: { en: 'Hectare', bn: 'হেক্টর' },
+  sqm: { en: 'm²', bn: 'বর্গমিটার' },
 };
 
 export const UI = {

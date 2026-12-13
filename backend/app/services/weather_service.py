@@ -98,7 +98,7 @@ async def fetch_72h_forecast(
             ]
         ),
         "forecast_days": 3,
-        "timezone": "auto",
+        "timezone": "UTC",
     }
 
     try:
@@ -137,9 +137,18 @@ async def fetch_72h_forecast(
             # Approximate index from the 3-9 cm layer; 0.45 is a generic, not soil-specific, reference.
             soil_pct = round(min(100.0, max(0.0, (volumetric_moisture / 0.45) * 100.0)), 1)
 
+            raw_ts = str(times[idx])
+            try:
+                dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                norm_ts = dt.astimezone(timezone.utc).isoformat()
+            except ValueError:
+                norm_ts = raw_ts
+
             points.append(
                 HourlyForecastPoint(
-                    timestamp=str(times[idx]),
+                    timestamp=norm_ts,
                     hour_offset=idx,
                     temp_c=round(value_at(temps, idx, region.avg_temp_c), 1),
                     humidity_pct=round(value_at(hums, idx, region.avg_humidity), 1),

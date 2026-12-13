@@ -10,6 +10,7 @@ from app.api.routes import (
     auth,
     decisions,
     farm_plots,
+    hydroponics,
     location,
     market_and_meta,
     profile,
@@ -55,6 +56,8 @@ app.include_router(farm_plots.router)
 app.include_router(weather.router)
 app.include_router(soil_sensors.management_router)
 app.include_router(soil_sensors.iot_router)
+app.include_router(hydroponics.router)
+app.include_router(hydroponics.iot_router)
 app.include_router(decisions.router)
 app.include_router(market_and_meta.router)
 

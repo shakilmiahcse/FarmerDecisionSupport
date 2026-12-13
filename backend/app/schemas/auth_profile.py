@@ -6,8 +6,11 @@ from datetime import date
 from typing import List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.config import CROP_CATALOG, DECISION_TYPES, SOIL_TYPES
+from app.schemas.farm_plots import FarmPlotSectionCreate
 from app.schemas.models import (
     AreaUnit,
+    BighaStandard,
     BilingualText,
     CropAdvisorResponse,
     EconomicsResponse,
@@ -17,6 +20,7 @@ from app.schemas.models import (
     SeasonType,
     WeatherAdvisoryResponse,
 )
+from app.services.units import DEFAULT_NEW_BIGHA_STANDARD
 
 
 class AutoSeasonInfo(BaseModel):
@@ -51,24 +55,46 @@ class FarmProfileData(BaseModel):
     farm_name: str = Field(..., min_length=2, max_length=100)
     region_id: str = "bogura"
     location_name: str = Field("Bogura, Bangladesh", min_length=2, max_length=140)
-    home_lat: float = Field(24.8465, ge=-90.0, le=90.0)
-    home_lon: float = Field(89.3773, ge=-180.0, le=180.0)
+    home_lat: float = Field(24.8465, ge=-90.0, le=90.0, allow_inf_nan=False)
+    home_lon: float = Field(89.3773, ge=-180.0, le=180.0, allow_inf_nan=False)
     # Season is automatically detected by the API — never required from the user!
     season: Optional[SeasonType] = None
     soil_type: str = "sandy_loam"
-    soil_n: float = Field(68.0, ge=5.0, le=250.0)
-    soil_p: float = Field(44.0, ge=5.0, le=180.0)
-    soil_k: float = Field(50.0, ge=5.0, le=220.0)
-    soil_ph: float = Field(6.3, ge=4.0, le=9.0)
-    land_area: float = Field(3.0, gt=0.05, le=1000.0)
+    soil_n: float = Field(68.0, ge=5.0, le=250.0, allow_inf_nan=False)
+    soil_p: float = Field(44.0, ge=5.0, le=180.0, allow_inf_nan=False)
+    soil_k: float = Field(50.0, ge=5.0, le=220.0, allow_inf_nan=False)
+    soil_ph: float = Field(6.3, ge=4.0, le=9.0, allow_inf_nan=False)
+    land_area: float = Field(3.0, gt=0.0, le=100000.0, allow_inf_nan=False)
     area_unit: AreaUnit = "bigha"
-    labor_wage_bdt: float = Field(650.0, ge=200.0, le=5000.0)
+    bigha_standard: Optional[BighaStandard] = None
+    custom_bigha_sqm: Optional[float] = Field(None, gt=50.0, le=50000.0, allow_inf_nan=False)
+    labor_wage_bdt: float = Field(650.0, ge=200.0, le=5000.0, allow_inf_nan=False)
     fertilizer_strategy: FertilizerStrategy = "hybrid"
     current_crop_id: str = "tomato"
-    budget_bdt: float = Field(150000.0, ge=5000.0, le=50000000.0)
+    budget_bdt: float = Field(150000.0, ge=5000.0, le=50000000.0, allow_inf_nan=False)
     has_cold_storage: bool = False
     start_tracking_crop: bool = False
-    plot_sections: List[dict] = Field(default_factory=list)
+    plot_sections: List[FarmPlotSectionCreate] = Field(default_factory=list)
+
+    @field_validator("soil_type")
+    @classmethod
+    def validate_soil_type(cls, value: str) -> str:
+        if value not in SOIL_TYPES:
+            raise ValueError(f"Unsupported soil_type '{value}'. Allowed: {', '.join(SOIL_TYPES)}.")
+        return value
+
+    @field_validator("current_crop_id")
+    @classmethod
+    def validate_current_crop_id(cls, value: str) -> str:
+        if value not in CROP_CATALOG:
+            raise ValueError(f"Unsupported current_crop_id '{value}'.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_bigha_custom(self) -> "FarmProfileData":
+        if self.bigha_standard == "custom" and self.custom_bigha_sqm is None:
+            raise ValueError("custom_bigha_sqm is required when bigha_standard is 'custom'.")
+        return self
 
 
 class FarmProfileResponse(BaseModel):
@@ -87,6 +113,9 @@ class FarmProfileResponse(BaseModel):
     soil_ph: float
     land_area: float
     area_unit: AreaUnit
+    bigha_standard: BighaStandard = DEFAULT_NEW_BIGHA_STANDARD
+    custom_bigha_sqm: Optional[float] = None
+    bigha_sqm: float = 1335.46
     labor_wage_bdt: float
     fertilizer_strategy: FertilizerStrategy
     current_crop_id: str
@@ -133,8 +162,9 @@ class StartActiveCropRequest(BaseModel):
 
 
 class CropAllocationUpdateRequest(BaseModel):
-    allocated_area: float = Field(..., gt=0.0, le=10000.0, allow_inf_nan=False)
+    allocated_area: float = Field(..., gt=0.0, le=100000.0, allow_inf_nan=False)
     area_unit: AreaUnit
+    section_id: Optional[int] = Field(None, gt=0)
     section_name: str = Field(..., min_length=1, max_length=100)
     terrain_type: Literal["high", "plain", "low", "haor"] = "plain"
     flooded_start_month: Optional[int] = Field(None, ge=1, le=12)
@@ -153,11 +183,19 @@ class CropAllocationUpdateRequest(BaseModel):
 
 class ToggleCareTaskRequest(BaseModel):
     active_crop_id: int = Field(..., gt=0)
-    task_id: str
+    task_id: str = Field(..., min_length=1, max_length=120)
     completed: bool
-    title_en: str = ""
-    title_bn: str = ""
-    impact_bdt: float = 0.0
+    title_en: str = Field("", max_length=200)
+    title_bn: str = Field("", max_length=200)
+    impact_bdt: float = Field(0.0, ge=-10_000_000.0, le=10_000_000.0, allow_inf_nan=False)
+
+    @field_validator("task_id")
+    @classmethod
+    def validate_task_id(cls, value: str) -> str:
+        clean = value.strip()
+        if not clean:
+            raise ValueError("task_id must not be blank.")
+        return clean
 
 
 class AdvanceCropDaysRequest(BaseModel):
@@ -186,6 +224,7 @@ class ActiveCropFollowUp(BaseModel):
     crop_name: BilingualText
     plot_id: Optional[int] = None
     plot_name: Optional[str] = None
+    section_id: Optional[int] = None
     plot_area: float = 0.0
     plot_area_unit: AreaUnit = "bigha"
     plot_used_area: float = 0.0
@@ -216,7 +255,25 @@ class DecisionLogCreate(BaseModel):
     title_en: str = Field(..., min_length=2, max_length=200)
     title_bn: str = Field(..., min_length=2, max_length=200)
     notes: str = Field("", max_length=500)
-    estimated_impact_bdt: float = 0.0
+    estimated_impact_bdt: float = Field(0.0, ge=-50_000_000.0, le=50_000_000.0, allow_inf_nan=False)
+
+    @field_validator("decision_type")
+    @classmethod
+    def validate_decision_type(cls, value: str) -> str:
+        clean = value.strip().lower()
+        if clean not in DECISION_TYPES:
+            raise ValueError(f"Unsupported decision_type '{value}'. Allowed: {', '.join(DECISION_TYPES)}.")
+        return clean
+
+    @field_validator("crop_id")
+    @classmethod
+    def validate_crop_id(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or not value.strip():
+            return None
+        clean = value.strip()
+        if clean not in CROP_CATALOG:
+            raise ValueError(f"Unsupported crop_id '{clean}'.")
+        return clean
 
 
 class DecisionLogItem(BaseModel):
@@ -228,6 +285,13 @@ class DecisionLogItem(BaseModel):
     notes: str
     estimated_impact_bdt: float
     created_at: str
+
+
+class DecisionLogPage(BaseModel):
+    total: int
+    limit: int
+    offset: int
+    items: List[DecisionLogItem]
 
 
 class AuthResponse(BaseModel):

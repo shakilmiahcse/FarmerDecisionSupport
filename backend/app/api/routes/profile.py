@@ -9,6 +9,7 @@ from app.config import CROP_CATALOG, REGIONS, get_country_currency
 from app.db.database import (
     add_decision_log,
     archive_active_crop,
+    count_decision_logs,
     get_active_crop,
     get_fresh_soil_sensor_moisture,
     get_farm_profile,
@@ -29,6 +30,7 @@ from app.schemas.auth_profile import (
     CropAllocationUpdateRequest,
     DecisionLogCreate,
     DecisionLogItem,
+    DecisionLogPage,
     FarmProfileData,
     FarmProfileResponse,
     PersonalizedDashboardResponse,
@@ -78,6 +80,8 @@ async def _build_crop_followup(
         sensor_moisture_pct=sensor["moisture_pct"] if sensor else None,
         sensor_readings_used=sensor["reading_count"] if sensor else 0,
         sensor_latest_reading_at=sensor["latest_reading_at"] if sensor else None,
+        bigha_standard=farm.get("bigha_standard"),
+        custom_bigha_sqm=farm.get("custom_bigha_sqm"),
     )
     return ActiveCropFollowUp(
         **build_active_crop_followup(active, weather, active["completed_tasks"])
@@ -315,6 +319,7 @@ async def edit_crop_allocation(
             active_crop_id=active_crop_id,
             allocated_area=payload.allocated_area,
             area_unit=payload.area_unit,
+            section_id=payload.section_id,
             section_name=payload.section_name,
             terrain_type=payload.terrain_type,
             flooded_start_month=payload.flooded_start_month,
@@ -379,9 +384,60 @@ async def advance_crop_stage_preview(
 
 
 @router.get("/profile/decisions", response_model=List[DecisionLogItem])
-def get_my_decision_logs(current_user: dict = Depends(get_current_user)) -> List[DecisionLogItem]:
-    logs = list_decision_logs(current_user["id"])
+def get_my_decision_logs(
+    limit: int = Query(25, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    decision_type: Optional[str] = Query(None),
+    from_ts: Optional[str] = Query(None),
+    to_ts: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
+) -> List[DecisionLogItem]:
+    try:
+        logs = list_decision_logs(
+            current_user["id"],
+            limit=limit,
+            offset=offset,
+            decision_type=decision_type,
+            from_ts=from_ts,
+            to_ts=to_ts,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return [DecisionLogItem(**l) for l in logs]
+
+
+@router.get("/profile/decisions/paged", response_model=DecisionLogPage)
+def get_my_decision_logs_paged(
+    limit: int = Query(25, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    decision_type: Optional[str] = Query(None),
+    from_ts: Optional[str] = Query(None),
+    to_ts: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
+) -> DecisionLogPage:
+    try:
+        total = count_decision_logs(
+            current_user["id"],
+            decision_type=decision_type,
+            from_ts=from_ts,
+            to_ts=to_ts,
+        )
+        logs = list_decision_logs(
+            current_user["id"],
+            limit=limit,
+            offset=offset,
+            decision_type=decision_type,
+            from_ts=from_ts,
+            to_ts=to_ts,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return DecisionLogPage(
+        total=total,
+        limit=limit,
+        offset=offset,
+        items=[DecisionLogItem(**l) for l in logs],
+    )
 
 
 @router.post("/profile/decisions", response_model=DecisionLogItem)
@@ -473,6 +529,8 @@ async def get_personalized_dashboard(
         sensor_moisture_pct=sensor_moisture["moisture_pct"] if sensor_moisture else None,
         sensor_readings_used=sensor_moisture["reading_count"] if sensor_moisture else 0,
         sensor_latest_reading_at=sensor_moisture["latest_reading_at"] if sensor_moisture else None,
+        bigha_standard=farm.get("bigha_standard"),
+        custom_bigha_sqm=farm.get("custom_bigha_sqm"),
     )
 
     advisor = generate_crop_recommendations(
@@ -486,6 +544,8 @@ async def get_personalized_dashboard(
             soil_ph=farm["soil_ph"],
             land_area=eff_area,
             area_unit=farm["area_unit"],
+            bigha_standard=farm.get("bigha_standard") or "bd_standard_33_decimal",
+            custom_bigha_sqm=farm.get("custom_bigha_sqm"),
             labor_wage_bdt=eff_wage,
             fertilizer_strategy=farm["fertilizer_strategy"],
         )
@@ -504,6 +564,8 @@ async def get_personalized_dashboard(
             soil_ph=farm["soil_ph"],
             land_area=eff_area,
             area_unit=farm["area_unit"],
+            bigha_standard=farm.get("bigha_standard") or "bd_standard_33_decimal",
+            custom_bigha_sqm=farm.get("custom_bigha_sqm"),
             labor_wage_bdt=eff_wage,
             irrigations_saved_by_weather=1,
         )
@@ -527,6 +589,8 @@ async def get_personalized_dashboard(
             sensor_moisture_pct=crop_sensor["moisture_pct"] if crop_sensor else None,
             sensor_readings_used=crop_sensor["reading_count"] if crop_sensor else 0,
             sensor_latest_reading_at=crop_sensor["latest_reading_at"] if crop_sensor else None,
+            bigha_standard=farm.get("bigha_standard"),
+            custom_bigha_sqm=farm.get("custom_bigha_sqm"),
         )
         active_followups.append(
             ActiveCropFollowUp(

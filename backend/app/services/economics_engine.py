@@ -133,7 +133,12 @@ def compute_strategy_economics(
 def simulate_crop_economics(req: EconomicsRequest) -> EconomicsResponse:
     crop = CROP_CATALOG.get(req.crop_id, CROP_CATALOG["potato"])
     region = REGIONS.get(req.region_id, REGIONS["bogura"])
-    area_ha = area_to_hectares(req.land_area, req.area_unit)
+    area_ha = area_to_hectares(
+        req.land_area,
+        req.area_unit,
+        req.bigha_standard,
+        req.custom_bigha_sqm,
+    )
     season = crop.seasons[0]
 
     forecast_price, _, _, _, _, crash_price = evaluate_crop_market_risk(crop.id, region.id)

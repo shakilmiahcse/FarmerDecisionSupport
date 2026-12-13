@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from typing import Dict, List, Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.config import CROP_CATALOG, REGIONS, SOIL_TYPES
+from app.services.units import AreaUnit, BighaStandard, DEFAULT_NEW_BIGHA_STANDARD
 
-AreaUnit = Literal["bigha", "acre", "hectare"]
 SeasonType = Literal["rabi", "kharif_1", "kharif_2"]
 FertilizerStrategy = Literal["chemical", "organic", "hybrid"]
 RiskLevel = Literal["LOW", "MODERATE", "HIGH", "CRITICAL"]
+ProductionMethod = Literal["soil", "hydroponic", "protected_substrate", "aquaponic", "aeroponic"]
 
 
 class BilingualText(BaseModel):
@@ -97,17 +99,39 @@ class CropAdvisorRequest(BaseModel):
     region_id: str = "bogura"
     season: SeasonType = "rabi"
     soil_type: str = "sandy_loam"
-    soil_n: float = Field(70.0, ge=5.0, le=250.0)
-    soil_p: float = Field(45.0, ge=5.0, le=180.0)
-    soil_k: float = Field(55.0, ge=5.0, le=220.0)
-    soil_ph: float = Field(6.3, ge=4.0, le=9.0)
-    land_area: float = Field(3.0, gt=0.05, le=1000.0)
+    soil_n: float = Field(70.0, ge=5.0, le=250.0, allow_inf_nan=False)
+    soil_p: float = Field(45.0, ge=5.0, le=180.0, allow_inf_nan=False)
+    soil_k: float = Field(55.0, ge=5.0, le=220.0, allow_inf_nan=False)
+    soil_ph: float = Field(6.3, ge=4.0, le=9.0, allow_inf_nan=False)
+    land_area: float = Field(3.0, gt=0.0, le=100000.0, allow_inf_nan=False)
     area_unit: AreaUnit = "bigha"
-    labor_wage_bdt: float = Field(650.0, ge=200.0, le=5000.0)
+    bigha_standard: BighaStandard = DEFAULT_NEW_BIGHA_STANDARD
+    custom_bigha_sqm: Optional[float] = Field(None, gt=50.0, le=50000.0, allow_inf_nan=False)
+    labor_wage_bdt: float = Field(650.0, ge=200.0, le=5000.0, allow_inf_nan=False)
     fertilizer_strategy: FertilizerStrategy = "hybrid"
-    temperature_c: Optional[float] = None
-    seasonal_rain_mm: Optional[float] = None
-    humidity_pct: Optional[float] = None
+    temperature_c: Optional[float] = Field(None, ge=-20.0, le=60.0, allow_inf_nan=False)
+    seasonal_rain_mm: Optional[float] = Field(None, ge=0.0, le=6000.0, allow_inf_nan=False)
+    humidity_pct: Optional[float] = Field(None, ge=0.0, le=100.0, allow_inf_nan=False)
+
+    @field_validator("soil_type")
+    @classmethod
+    def validate_soil_type(cls, value: str) -> str:
+        if value not in SOIL_TYPES:
+            raise ValueError(f"Unsupported soil_type '{value}'. Allowed: {', '.join(SOIL_TYPES)}.")
+        return value
+
+    @field_validator("region_id")
+    @classmethod
+    def validate_region_id(cls, value: str) -> str:
+        if value not in REGIONS:
+            raise ValueError(f"Unsupported region_id '{value}'.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_bigha(self) -> "CropAdvisorRequest":
+        if self.bigha_standard == "custom" and self.custom_bigha_sqm is None:
+            raise ValueError("custom_bigha_sqm is required when bigha_standard is 'custom'.")
+        return self
 
 
 class FeatureContribution(BaseModel):
@@ -170,15 +194,44 @@ class EconomicsRequest(BaseModel):
     crop_id: str = "potato"
     region_id: str = "bogura"
     soil_type: str = "sandy_loam"
-    soil_n: float = Field(70.0, ge=5.0, le=250.0)
-    soil_p: float = Field(45.0, ge=5.0, le=180.0)
-    soil_k: float = Field(55.0, ge=5.0, le=220.0)
-    soil_ph: float = Field(6.3, ge=4.0, le=9.0)
-    land_area: float = Field(3.0, gt=0.05, le=1000.0)
+    soil_n: float = Field(70.0, ge=5.0, le=250.0, allow_inf_nan=False)
+    soil_p: float = Field(45.0, ge=5.0, le=180.0, allow_inf_nan=False)
+    soil_k: float = Field(55.0, ge=5.0, le=220.0, allow_inf_nan=False)
+    soil_ph: float = Field(6.3, ge=4.0, le=9.0, allow_inf_nan=False)
+    land_area: float = Field(3.0, gt=0.0, le=100000.0, allow_inf_nan=False)
     area_unit: AreaUnit = "bigha"
-    labor_wage_bdt: float = Field(650.0, ge=200.0, le=5000.0)
-    custom_expected_price_bdt_kg: Optional[float] = Field(None, gt=1.0, le=1000.0)
+    bigha_standard: BighaStandard = DEFAULT_NEW_BIGHA_STANDARD
+    custom_bigha_sqm: Optional[float] = Field(None, gt=50.0, le=50000.0, allow_inf_nan=False)
+    labor_wage_bdt: float = Field(650.0, ge=200.0, le=5000.0, allow_inf_nan=False)
+    custom_expected_price_bdt_kg: Optional[float] = Field(None, gt=1.0, le=1000.0, allow_inf_nan=False)
     irrigations_saved_by_weather: int = Field(1, ge=0, le=6)
+
+    @field_validator("crop_id")
+    @classmethod
+    def validate_crop_id(cls, value: str) -> str:
+        if value not in CROP_CATALOG:
+            raise ValueError(f"Unsupported crop_id '{value}'.")
+        return value
+
+    @field_validator("soil_type")
+    @classmethod
+    def validate_soil_type(cls, value: str) -> str:
+        if value not in SOIL_TYPES:
+            raise ValueError(f"Unsupported soil_type '{value}'. Allowed: {', '.join(SOIL_TYPES)}.")
+        return value
+
+    @field_validator("region_id")
+    @classmethod
+    def validate_region_id(cls, value: str) -> str:
+        if value not in REGIONS:
+            raise ValueError(f"Unsupported region_id '{value}'.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_bigha(self) -> "EconomicsRequest":
+        if self.bigha_standard == "custom" and self.custom_bigha_sqm is None:
+            raise ValueError("custom_bigha_sqm is required when bigha_standard is 'custom'.")
+        return self
 
 
 class CostBreakdown(BaseModel):

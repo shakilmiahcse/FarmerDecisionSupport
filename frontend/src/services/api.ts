@@ -11,6 +11,27 @@ import type {
   FarmProfileData,
   FarmProfileResponse,
   FertilizerStrategy,
+  HydroAlertCategory,
+  HydroAlertSeverity,
+  HydroAlertStatus,
+  HydroCostCategory,
+  HydroCostEntryView,
+  HydroCropCycleView,
+  HydroCycleProfitability,
+  HydroCycleStatus,
+  HydroEventType,
+  HydroGrowthStage,
+  HydroHarvestView,
+  HydroObservationAlertView,
+  HydroReadingPage,
+  HydroReadingView,
+  HydroRecipeView,
+  HydroReservoirEventView,
+  HydroReservoirView,
+  HydroSensorCreated,
+  HydroSensorView,
+  HydroSystemType,
+  HydroSystemView,
   LocationSearchResult,
   MarketRadarResponse,
   MeResponse,
@@ -346,4 +367,282 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+
+  // ---------- Hydroponics API ----------
+
+  getHydroSystems: () =>
+    requestJson<HydroSystemView[]>('/api/v1/hydroponics/systems', undefined, true),
+
+  createHydroSystem: (body: {
+    plot_id?: number | null;
+    production_method?: 'hydroponic' | 'protected_substrate' | 'aquaponic' | 'aeroponic';
+    name: string;
+    system_type: HydroSystemType;
+    grow_zone: string;
+    channel_count: number;
+    bed_count: number;
+    plant_site_capacity: number;
+    growing_area_sqm: number;
+    notes?: string;
+  }) =>
+    requestJson<HydroSystemView>(
+      '/api/v1/hydroponics/systems',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  createHydroReservoir: (body: {
+    system_id: number;
+    name: string;
+    capacity_liters: number;
+    current_volume_liters?: number | null;
+    target_ph_min: number;
+    target_ph_max: number;
+    target_ec_min_ms_cm: number;
+    target_ec_max_ms_cm: number;
+    target_do_min_mg_l: number;
+    target_water_temp_min_c: number;
+    target_water_temp_max_c: number;
+    aeration_type?: string;
+    chiller_installed?: boolean;
+  }) =>
+    requestJson<HydroReservoirView>(
+      '/api/v1/hydroponics/reservoirs',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  getHydroRecipes: () =>
+    requestJson<HydroRecipeView[]>('/api/v1/hydroponics/recipes', undefined, true),
+
+  createHydroRecipe: (body: {
+    recipe_code: string;
+    name: string;
+    crop_id?: string | null;
+    growth_stage: 'seedling' | 'vegetative' | 'flowering' | 'fruiting' | 'all_stages';
+    target_ph_min: number;
+    target_ph_max: number;
+    target_ec_min_ms_cm: number;
+    target_ec_max_ms_cm: number;
+    part_a_ml_per_100l: number;
+    part_b_ml_per_100l: number;
+    micro_ml_per_100l: number;
+    notes?: string;
+  }) =>
+    requestJson<HydroRecipeView>(
+      '/api/v1/hydroponics/recipes',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  getHydroReservoirEvents: (params?: { reservoir_id?: number; cycle_id?: number; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.reservoir_id) qs.set('reservoir_id', String(params.reservoir_id));
+    if (params?.cycle_id) qs.set('cycle_id', String(params.cycle_id));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<HydroReservoirEventView[]>(`/api/v1/hydroponics/reservoir-events${suffix}`, undefined, true);
+  },
+
+  createHydroReservoirEvent: (body: {
+    reservoir_id: number;
+    cycle_id?: number | null;
+    recipe_id?: number | null;
+    event_type: HydroEventType;
+    volume_liters?: number | null;
+    part_a_ml?: number;
+    part_b_ml?: number;
+    micro_ml?: number;
+    ph_adjuster_ml?: number;
+    ph_before?: number | null;
+    ph_after?: number | null;
+    ec_before_ms_cm?: number | null;
+    ec_after_ms_cm?: number | null;
+    notes?: string;
+  }) =>
+    requestJson<HydroReservoirEventView>(
+      '/api/v1/hydroponics/reservoir-events',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  getHydroCycles: (params?: { system_id?: number; status?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.system_id) qs.set('system_id', String(params.system_id));
+    if (params?.status) qs.set('status', params.status);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<HydroCropCycleView[]>(`/api/v1/hydroponics/cycles${suffix}`, undefined, true);
+  },
+
+  createHydroCycle: (body: {
+    system_id: number;
+    reservoir_id?: number | null;
+    recipe_id?: number | null;
+    crop_id: string;
+    variety?: string;
+    seedling_batch_code?: string;
+    seeding_date?: string | null;
+    transplant_date: string;
+    expected_harvest_date?: string | null;
+    plant_count: number;
+    channel_or_bed_count: number;
+    allocated_area_sqm: number;
+    spacing_cm?: number | null;
+    growth_stage?: HydroGrowthStage;
+    notes?: string;
+  }) =>
+    requestJson<HydroCropCycleView>(
+      '/api/v1/hydroponics/cycles',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  updateHydroCycle: (
+    cycleId: number,
+    body: {
+      growth_stage?: HydroGrowthStage;
+      status?: HydroCycleStatus;
+      recipe_id?: number;
+      reservoir_id?: number;
+      notes?: string;
+    }
+  ) =>
+    requestJson<HydroCropCycleView>(
+      `/api/v1/hydroponics/cycles/${cycleId}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+      true
+    ),
+
+  getHydroCycleProfitability: (cycleId: number) =>
+    requestJson<HydroCycleProfitability>(
+      `/api/v1/hydroponics/cycles/${cycleId}/profitability`,
+      undefined,
+      true
+    ),
+
+  getHydroSensors: (systemId?: number) => {
+    const suffix = systemId ? `?system_id=${systemId}` : '';
+    return requestJson<HydroSensorView[]>(`/api/v1/hydroponics/sensors${suffix}`, undefined, true);
+  },
+
+  createHydroSensor: (body: {
+    system_id: number;
+    reservoir_id?: number | null;
+    name: string;
+    sensor_kind: string;
+    freshness_window_minutes?: number;
+  }) =>
+    requestJson<HydroSensorCreated>(
+      '/api/v1/hydroponics/sensors',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  getHydroReadings: (params?: { system_id?: number; reservoir_id?: number; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.system_id) qs.set('system_id', String(params.system_id));
+    if (params?.reservoir_id) qs.set('reservoir_id', String(params.reservoir_id));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<HydroReadingPage>(`/api/v1/hydroponics/readings${suffix}`, undefined, true);
+  },
+
+  recordHydroReading: (body: {
+    system_id: number;
+    reservoir_id?: number | null;
+    sensor_id?: number | null;
+    cycle_id?: number | null;
+    source?: 'manual' | 'iot_device' | 'gateway' | 'lab_meter';
+    ph?: number | null;
+    ec_ms_cm?: number | null;
+    dissolved_oxygen_mg_l?: number | null;
+    water_temp_c?: number | null;
+    root_zone_temp_c?: number | null;
+    water_level_pct?: number | null;
+    quality_status?: 'valid' | 'suspect' | 'out_of_range' | 'uncalibrated';
+  }) =>
+    requestJson<HydroReadingView>(
+      '/api/v1/hydroponics/readings',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  getHydroHarvests: (cycleId?: number) => {
+    const suffix = cycleId ? `?cycle_id=${cycleId}` : '';
+    return requestJson<HydroHarvestView[]>(`/api/v1/hydroponics/harvests${suffix}`, undefined, true);
+  },
+
+  createHydroHarvest: (body: {
+    cycle_id: number;
+    batch_code?: string;
+    total_yield_kg: number;
+    marketable_yield_kg: number;
+    grade_a_kg?: number;
+    grade_b_kg?: number;
+    rejected_kg?: number;
+    reject_reason?: string;
+    sale_price_per_kg_bdt: number;
+    buyer_channel?: string;
+    notes?: string;
+  }) =>
+    requestJson<HydroHarvestView>(
+      '/api/v1/hydroponics/harvests',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  getHydroAlerts: (params?: { system_id?: number; status?: string; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.system_id) qs.set('system_id', String(params.system_id));
+    if (params?.status) qs.set('status', params.status);
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<HydroObservationAlertView[]>(`/api/v1/hydroponics/alerts${suffix}`, undefined, true);
+  },
+
+  createHydroAlert: (body: {
+    system_id: number;
+    reservoir_id?: number | null;
+    cycle_id?: number | null;
+    category: HydroAlertCategory;
+    severity: HydroAlertSeverity;
+    title: string;
+    details?: string;
+    action_taken?: string;
+  }) =>
+    requestJson<HydroObservationAlertView>(
+      '/api/v1/hydroponics/alerts',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
+
+  updateHydroAlertStatus: (alertId: number, body: { status: HydroAlertStatus; action_taken?: string }) =>
+    requestJson<HydroObservationAlertView>(
+      `/api/v1/hydroponics/alerts/${alertId}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+      true
+    ),
+
+  getHydroCosts: (params?: { system_id?: number; cycle_id?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.system_id) qs.set('system_id', String(params.system_id));
+    if (params?.cycle_id) qs.set('cycle_id', String(params.cycle_id));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<HydroCostEntryView[]>(`/api/v1/hydroponics/costs${suffix}`, undefined, true);
+  },
+
+  createHydroCost: (body: {
+    system_id: number;
+    cycle_id?: number | null;
+    category: HydroCostCategory;
+    amount_bdt: number;
+    quantity?: number | null;
+    unit?: string;
+    notes?: string;
+  }) =>
+    requestJson<HydroCostEntryView>(
+      '/api/v1/hydroponics/costs',
+      { method: 'POST', body: JSON.stringify(body) },
+      true
+    ),
 };

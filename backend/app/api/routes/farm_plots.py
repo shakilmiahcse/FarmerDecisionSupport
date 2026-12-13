@@ -32,6 +32,9 @@ def add_plot(
             area_unit=payload.area_unit,
             location_name=payload.location_name,
             sections=[section.model_dump() for section in payload.sections],
+            bigha_standard=payload.bigha_standard,
+            custom_bigha_sqm=payload.custom_bigha_sqm,
+            production_method=payload.production_method,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
