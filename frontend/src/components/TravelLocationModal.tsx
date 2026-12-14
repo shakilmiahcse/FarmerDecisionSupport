@@ -66,9 +66,9 @@ export const TravelLocationModal: React.FC<Props> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl border border-slate-200"
+        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between bg-slate-900 px-6 py-4 text-white">
+        <div className="shrink-0 flex items-center justify-between bg-slate-900 px-6 py-4 text-white">
           <div className="flex items-center gap-2.5">
             <Navigation className="h-5 w-5 text-emerald-400" />
             <div>
@@ -91,7 +91,7 @@ export const TravelLocationModal: React.FC<Props> = ({
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 space-y-5">
           {/* Home Farm Reference */}
           <div className="flex items-center justify-between rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs">
             <div className="flex items-center gap-2">

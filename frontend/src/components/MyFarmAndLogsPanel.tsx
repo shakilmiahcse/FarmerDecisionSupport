@@ -646,9 +646,9 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
               role="dialog"
               aria-modal="true"
               aria-labelledby="add-plot-title"
-              className="max-h-[90vh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
             >
-              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="shrink-0 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
                 <div>
                   <h2 id="add-plot-title" className="text-base font-extrabold text-slate-900 dark:text-white">
                     {lang === 'bn' ? 'নতুন জমি (প্লট) কনফিগার করুন' : 'Configure New Farm Plot'}
@@ -669,7 +669,7 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
                 </button>
               </div>
 
-              <form onSubmit={handleCreatePlot} className="space-y-5 p-5">
+              <form onSubmit={handleCreatePlot} className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 p-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="plot-name" className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
@@ -957,9 +957,9 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
               role="dialog"
               aria-modal="true"
               aria-labelledby="edit-sections-title"
-              className="max-h-[90vh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
             >
-              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="shrink-0 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
                 <div>
                   <h2 id="edit-sections-title" className="text-base font-extrabold text-slate-900 dark:text-white">
                     {lang === 'bn' ? `সেকশন কনফিগার — ${editingPlot.name}` : `Configure Sections — ${editingPlot.name}`}
@@ -980,7 +980,7 @@ export const MyFarmAndLogsPanel: React.FC<Props> = ({
                 </button>
               </div>
 
-              <form onSubmit={handleSaveEditedSections} className="space-y-4 p-5">
+              <form onSubmit={handleSaveEditedSections} className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-4 p-5">
                 {editingPlot.used_area > 0 && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
                     {lang === 'bn'

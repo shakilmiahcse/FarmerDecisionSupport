@@ -288,9 +288,9 @@ export const CropAllocationModal: React.FC<Props> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="crop-allocation-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="shrink-0 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
           <div>
             <h2 id="crop-allocation-title" className="text-lg font-extrabold text-slate-900 dark:text-white">
               {editing
@@ -314,7 +314,7 @@ export const CropAllocationModal: React.FC<Props> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-5">
+        <form onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 p-5">
           {!editing && (
             <div className="relative">
               <label htmlFor="alloc-crop-search" className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-200">

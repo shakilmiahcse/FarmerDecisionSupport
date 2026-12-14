@@ -39,6 +39,7 @@ interface Props {
   onOpenDashboard: () => void;
   onOpenModelCard: () => void;
   onOpenStory: () => void;
+  onOpenDocs: () => void;
   demoLoading: boolean;
 }
 
@@ -223,6 +224,7 @@ export const PublicHomePage: React.FC<Props> = ({
   onOpenDashboard,
   onOpenModelCard,
   onOpenStory,
+  onOpenDocs,
   demoLoading,
 }) => {
   const [showLocPicker, setShowLocPicker] = useState(false);
@@ -287,8 +289,8 @@ export const PublicHomePage: React.FC<Props> = ({
 
             <p className="max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
               {lang === 'bn'
-                ? 'AgriPulse DSS লাইভ আবহাওয়া, IoT সেন্সর, মেশিন লার্নিং ফসল ও বাজার-ঝুঁকি পূর্বাভাস এবং হাইড্রোপনিক পানির গুণমান (pH/EC/DO) বিশ্লেষণ করে কৃষকের অপ্রয়োজনীয় খরচ ও লোকসান কমাতে সাহায্য করে।'
-                : 'AgriPulse DSS unifies live Open-Meteo weather telemetry, calibrated IoT field probes, ML yield & Cobweb market-crash modeling, and full hydroponic water-quality & unit-profitability tracking in one cohesive workspace.'}
+                ? 'লাইভ আবহাওয়া, IoT সেন্সর, বাজার-ঝুঁকি ও হাইড্রোপনিক পানির মান—সব এক চোখে দেখে কম খরচে নিরাপদ ফলন।'
+                : 'Live weather, IoT probes, market-crash radar, and hydroponics telemetry—visualized simply to cut waste and protect profit.'}
             </p>
 
             {/* Primary Actions */}
@@ -495,27 +497,30 @@ export const PublicHomePage: React.FC<Props> = ({
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-20 px-4 pt-14 sm:space-y-24 sm:px-6 sm:pt-16">
       {/* ===================================================================== */}
-      {/* 1B. POSITIVE NATURAL BANGLADESHI AGRICULTURE PHOTO SHOWCASE           */}
+      {/* 2. OPEN CANVAS — NATURAL BANGLADESHI AGRICULTURE PHOTO SHOWCASE       */}
       {/* ===================================================================== */}
-      <section aria-label={lang === 'bn' ? 'প্রাকৃতিক কৃষি গ্যালারি' : 'Natural agriculture gallery'} className="space-y-6">
+      <section aria-label={lang === 'bn' ? 'প্রাকৃতিক কৃষি গ্যালারি' : 'Natural agriculture gallery'} className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl space-y-1.5">
+          <div className="space-y-1">
             <div className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
-              {lang === 'bn' ? 'সবুজ বাংলার কৃষি ও সম্ভাবনা' : 'LIVING FIELDS · POSITIVE FARMING'}
+              {lang === 'bn' ? 'মাঠের প্রকৃতি ও আধুনিক কৃষি' : 'LIVING FIELDS · POSITIVE FARMING'}
             </div>
             <h2 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
               {lang === 'bn'
-                ? 'মাটির সুবাস থেকে আধুনিক গ্রিনহাউস—প্রতিটি ফসলে সমৃদ্ধির হাসি'
-                : 'From sunrise paddy fields to sunlit hydroponic greenhouses'}
+                ? 'সবুজ ধানক্ষেত থেকে রোদেলা হাইড্রোপনিক—প্রতিটি মৌসুমে হাসি'
+                : 'From golden paddy fields to sunlit hydroponic bays'}
             </h2>
           </div>
-          <p className="max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-            {lang === 'bn'
-              ? 'কৃষকের প্রতিদিনের পরিশ্রমকে সহজ ও লাভজনক করতে প্রকৃতি, ঐতিহ্য এবং ডেটা-বিজ্ঞানের সমন্বয়।'
-              : 'Blending agricultural heritage with clear data science so every season starts with confidence.'}
-          </p>
+          <button
+            type="button"
+            onClick={onOpenDocs}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            {lang === 'bn' ? 'বিস্তারিত গাইড পড়ুন' : 'Read Full Docs'}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </div>
 
         <div className="grid gap-5 md:grid-cols-3">
@@ -523,29 +528,23 @@ export const PublicHomePage: React.FC<Props> = ({
             {
               src: '/images/farm-sunrise-paddy.jpg',
               alt: lang === 'bn' ? 'ভোরের আলোয় বাংলাদেশের সবুজ ধানক্ষেত ও কৃষক' : 'Golden sunrise over lush green paddy fields in Bangladesh with a smiling farmer',
-              tag: lang === 'bn' ? 'সোনালি ধানক্ষেত' : 'Golden Paddy Fields',
-              title: lang === 'bn' ? 'সঠিক সময়ে সেচ, সতেজ ফসল' : 'Timely Irrigation, Thriving Crops',
-              caption: lang === 'bn'
-                ? 'আবহাওয়া ও মাটির রস বুঝে সেচ দিলে জ্বালানি ও শ্রম বাঁচে—প্রতিটি শীষ হয় পুষ্ট ও সমৃদ্ধ।'
-                : 'Weather-aware irrigation saves pump fuel and labor while keeping root zones healthy all season.',
+              tag: lang === 'bn' ? '>৮০% বৃষ্টি নীতি' : '>80% Rain Rule',
+              title: lang === 'bn' ? 'সঠিক সময়ে সেচ, সতেজ ফসল' : 'Timely Irrigation',
+              caption: lang === 'bn' ? 'বৃষ্টির আগে পাম্প বন্ধ রেখে জ্বালানি ও শ্রম সাশ্রয়।' : 'Skip wasteful pumping right before rain arrives.',
             },
             {
               src: '/images/farm-vegetables-harvest.jpg',
               alt: lang === 'bn' ? 'তাজা টমেটো ও শীতকালীন সবজির ঝুড়ি হাতে হাসিমুখে কৃষক' : 'Smiling Bangladeshi farmer holding a basket of fresh winter tomatoes and vegetables',
-              tag: lang === 'bn' ? 'সমৃদ্ধ ফলন ও ন্যায্য দাম' : 'Abundant Harvest',
-              title: lang === 'bn' ? 'পরিকল্পিত চাষে নিশ্চিত লাভ' : 'Confident Harvest, Fair Return',
-              caption: lang === 'bn'
-                ? 'বাজারের অতিরিক্ত জোগান আগেই জেনে ফসল বাছাই করলে কৃষকের ঘামের সঠিক মূল্য নিশ্চিত হয়।'
-                : 'Spotting oversupply early helps farmers pick high-demand crops and protect seasonal income.',
+              tag: lang === 'bn' ? '১০৪+ ফসল · বাজার রাডার' : '104+ Crops · Market Radar',
+              title: lang === 'bn' ? 'হুজুগে চাষ নয়, নিশ্চিত লাভ' : 'Avoid Market Crashes',
+              caption: lang === 'bn' ? 'অতিরিক্ত চাষের ঝুঁকি আগেই জেনে লাভজনক ফসল বাছাই।' : 'Spot oversupply early and protect harvest prices.',
             },
             {
               src: '/images/farm-hydroponic-greenhouse.jpg',
               alt: lang === 'bn' ? 'রোদেলা আধুনিক হাইড্রোপনিক গ্রিনহাউসে সতেজ লেটুস চাষ' : 'Sunlit modern hydroponic greenhouse growing lush green lettuce in NFT channels',
-              tag: lang === 'bn' ? 'আধুনিক হাইড্রোপনিক' : 'Modern Hydroponics',
-              title: lang === 'bn' ? 'অল্প জায়গায় বছরব্যাপী সবুজ চাষ' : 'Year-Round Clean Growing',
-              caption: lang === 'bn'
-                ? 'পানির pH ও EC নিয়ন্ত্রণে রেখে মাটি ছাড়াই কম জায়গায় নিরাপদ ও উচ্চমূল্যের সবজি উৎপাদন।'
-                : 'Controlled pH, EC, and nutrient recipes unlock clean, water-efficient harvests year-round.',
+              tag: lang === 'bn' ? 'NFT · DWC · pH/EC' : 'NFT · DWC · pH/EC',
+              title: lang === 'bn' ? 'অল্প জায়গায় বছরব্যাপী সবুজ চাষ' : 'Year-Round Hydroponics',
+              caption: lang === 'bn' ? 'পানির মান ও প্রতি গাছের লাভ এক ড্যাশবোর্ডে।' : 'Track water telemetry and exact profit per plant.',
             },
           ].map((item) => (
             <figure
@@ -559,57 +558,91 @@ export const PublicHomePage: React.FC<Props> = ({
                   loading="lazy"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/65 via-slate-950/20 to-transparent" />
                 <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-3 py-1 text-[11px] font-bold text-emerald-900 shadow-xs backdrop-blur-xs dark:bg-slate-900/90 dark:text-emerald-300">
                   <Sprout className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                   {item.tag}
                 </span>
               </div>
-              <figcaption className="p-4 sm:p-5 space-y-1.5">
+              <figcaption className="p-4 space-y-1">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">{item.title}</h3>
-                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">{item.caption}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">{item.caption}</p>
               </figcaption>
             </figure>
           ))}
         </div>
-        {/* =================================================================== */}
-        {/* FARMER STORY TEASER CARD (DIRECT ENTRY TO VISUAL STORY PAGE)        */}
-        {/* =================================================================== */}
-        <div className="overflow-hidden rounded-3xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/60 shadow-xs dark:border-emerald-900/60 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/35">
-          <div className="grid items-center gap-6 p-5 sm:p-8 lg:grid-cols-12 lg:gap-8">
-            <div className="lg:col-span-5">
-              <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm dark:border-slate-800 dark:bg-slate-800">
-                <img
-                  src="/images/story-3-market-choice.jpg"
-                  alt={lang === 'bn' ? 'সরিষা ও সবজি ক্ষেতের পাশে স্মার্টফোনে পরামর্শ দেখছেন কৃষক রহিম চাচা' : 'Smiling Bangladeshi farmer checking crop advice beside mustard and vegetable fields'}
-                  loading="lazy"
-                  className="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-105"
-                />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/60 to-transparent" />
-                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-3 py-1 text-[11px] font-bold text-emerald-900 shadow-xs backdrop-blur-xs dark:bg-slate-900/90 dark:text-emerald-300">
-                  <BookOpen className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  {lang === 'bn' ? '৬ অধ্যায়ের ছবির গল্প · ৩ মিনিট' : '6-Chapter Visual Story · 3 min'}
-                </span>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* 3. FULL-WIDTH TINTED BAND — VISUAL FARMER STORY SPOTLIGHT             */}
+      {/* ===================================================================== */}
+      <section className="relative w-full overflow-hidden border-y border-emerald-200/70 bg-gradient-to-r from-emerald-50/85 via-amber-50/45 to-teal-50/75 transition-colors dark:border-slate-800 dark:from-slate-900 dark:via-emerald-950/30 dark:to-slate-900">
+        <div className="saas-grid-bg pointer-events-none absolute inset-0 opacity-45" aria-hidden="true" />
+        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            {/* Dual Scenic Photo Collage */}
+            <div className="lg:col-span-6">
+              <div className="grid grid-cols-12 gap-3 items-end">
+                <div className="col-span-8 group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-md dark:border-slate-800 dark:bg-slate-800">
+                  <img
+                    src="/images/story-3-market-choice.jpg"
+                    alt={lang === 'bn' ? 'সরিষা ও সবজি ক্ষেতের পাশে স্মার্টফোনে পরামর্শ দেখছেন কৃষক রহিম চাচা' : 'Smiling Bangladeshi farmer checking crop advice beside mustard and vegetable fields'}
+                    loading="lazy"
+                    className="aspect-[16/11] w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-bold text-emerald-900 shadow-xs dark:bg-slate-900/90 dark:text-emerald-300">
+                    <BookOpen className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                    {lang === 'bn' ? '৬ অধ্যায়ের ছবির গল্প' : '6-Chapter Story'}
+                  </span>
+                </div>
+                <div className="col-span-4 space-y-3">
+                  <div className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm dark:border-slate-800 dark:bg-slate-800">
+                    <img
+                      src="/images/story-4-rain-relief.jpg"
+                      alt={lang === 'bn' ? 'বৃষ্টির দিনে ক্ষেতের পাশে স্বস্তির হাসি' : 'Smiling farmer watching rain water his crops'}
+                      loading="lazy"
+                      className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-emerald-200 bg-white/95 px-3 py-2 text-center shadow-2xs dark:border-emerald-900/70 dark:bg-slate-900">
+                    <div className="font-mono-num text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
+                      {lang === 'bn' ? '৳২,৮০০+' : '৳2,800+'}
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                      {lang === 'bn' ? 'এক সেচে সাশ্রয়' : 'Saved / Hold'}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="lg:col-span-7 space-y-4">
+            <div className="lg:col-span-6 space-y-4">
               <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
                 <BookOpen className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                {lang === 'bn' ? 'গল্পে গল্পে বুঝুন কেন AgriPulse DSS জরুরি' : 'WHY FARMERS LOVE AGRIPULSE DSS'}
+                {lang === 'bn' ? 'গল্পে গল্পে বুঝুন কেন AgriPulse জরুরি' : 'VISUAL FARMER STORY'}
               </div>
 
-              <h3 className="font-display text-2xl font-extrabold leading-snug text-slate-900 dark:text-white sm:text-3xl">
+              <h2 className="font-display text-2xl font-extrabold leading-snug text-slate-900 dark:text-white sm:text-3xl">
                 {lang === 'bn'
-                  ? 'রহিম চাচার এক মৌসুম: যেভাবে সঠিক তথ্য বাঁচালো খরচ ও বাড়ালো লাভ'
-                  : 'Rahim Chacha’s Season: How One Smart Season Protected His Harvest'}
-              </h3>
+                  ? 'রহিম চাচার এক মৌসুম: ছবিতে দেখুন কীভাবে ডেটা বাঁচালো খরচ ও বাড়ালো লাভ'
+                  : 'Rahim Chacha’s Season: See How Timely Data Protected His Harvest'}
+              </h2>
 
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                {lang === 'bn'
-                  ? 'কঠিন প্রযুক্তিগত ব্যাখ্যা নয়—ছবি আর গল্পে দেখুন কীভাবে বগুড়ার এক কৃষক হুজুগে চাষের দাম-পতন এড়ালেন, বৃষ্টির আগে পাম্প বন্ধ রেখে ২,৮০০+ টাকা বাঁচালেন এবং বাড়ির পাশে আধুনিক হাইড্রোপনিক শুরু করলেন।'
-                  : 'See through six natural-photo chapters how a Bogura farmer avoided a potato market crash, saved ৳2,800+ on a single pre-rain irrigation hold, and expanded into backyard hydroponics.'}
-              </p>
+              <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+                {[
+                  lang === 'bn' ? 'হুজুগে চাষ এড়ানো' : 'Avoid Market Gluts',
+                  lang === 'bn' ? 'বৃষ্টির আগে সেচ বিরতি' : 'Pre-Rain Hold',
+                  lang === 'bn' ? 'বাড়ির পাশে হাইড্রোপনিক' : 'Backyard Hydroponics',
+                ].map((chip) => (
+                  <span
+                    key={chip}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200/80 bg-white/90 px-2.5 py-1 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                    {chip}
+                  </span>
+                ))}
+              </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
@@ -618,14 +651,9 @@ export const PublicHomePage: React.FC<Props> = ({
                   className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-md shadow-emerald-700/20 hover:bg-emerald-800 transition cursor-pointer dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 >
                   <BookOpen className="h-4 w-4" />
-                  {lang === 'bn' ? 'সম্পূর্ণ ছবির গল্পটি পড়ুন' : 'Read the Full Visual Story'}
+                  {lang === 'bn' ? 'সম্পূর্ণ ছবির গল্পটি পড়ুন' : 'Read the Visual Story'}
                   <ArrowRight className="h-4 w-4" />
                 </button>
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {lang === 'bn'
-                    ? 'মাটি চাষ · স্মার্ট সেচ · বাজার রাডার · হাইড্রোপনিক'
-                    : 'Soil Plots · Smart Irrigation · Market Radar · Hydroponics'}
-                </span>
               </div>
             </div>
           </div>
@@ -633,287 +661,363 @@ export const PublicHomePage: React.FC<Props> = ({
       </section>
 
       {/* ===================================================================== */}
-      {/* 2. CAPABILITIES BENTO GRID (SOIL + HYDROPONICS + ML + ECONOMICS)      */}
+      {/* 4. OPEN CANVAS — GRAPHICS-FIRST CAPABILITIES BENTO GRID               */}
       {/* ===================================================================== */}
-      <section id="capabilities" className="space-y-8">
-        <div className="max-w-2xl space-y-2">
-          <div className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
-            {lang === 'bn' ? 'কেন AgriPulse DSS' : 'PLATFORM CAPABILITIES'}
-          </div>
-          <h2 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            {lang === 'bn'
-              ? 'প্রচলিত মাটি-চাষ ও আধুনিক হাইড্রোপনিক—উভয়ের জন্য নির্ভুল সিদ্ধান্ত সহায়ক'
-              : 'Engineered for both open-field soil farms and controlled hydroponics'}
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {lang === 'bn'
-              ? 'প্রতিটি মডিউল আলাদা ডেটা মডেল ও বৈজ্ঞানিক নিয়ম মেনে কাজ করে—কোনো ডেটা জোর করে অন্য ফিল্ডে বসানো হয়নি।'
-              : 'Every production method has its own domain schema, validation rules, sensor telemetry, and profitability math.'}
-          </p>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2">
-          {[
-            {
-              icon: CloudRain,
-              badge: lang === 'bn' ? 'সেচ ও IoT প্রোব' : 'Irrigation & IoT',
-              accent: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
-              title: lang === 'bn' ? '৮০%+ বৃষ্টি নীতি ও ক্যালিব্রেটেড মাটির সেন্সর' : '>80% Pre-Rain Hold & Calibrated Soil Probes',
-              desc: lang === 'bn'
-                ? '৭২ ঘণ্টার Open-Meteo পূর্বাভাস ও API-key সুরক্ষিত IoT মাটির আর্দ্রতা সেন্সর মিলিয়ে শুধুমাত্র নিশ্চিত বৃষ্টির আগেই সেচ বিরতি দেয়।'
-                : 'Combines 72-hour Open-Meteo forecasts with API-key authenticated soil sensors, dry/wet calibration, and freshness tracking to stop wasted pumping.',
-            },
-            {
-              icon: FlaskConical,
-              badge: lang === 'bn' ? 'নতুন · হাইড্রোপনিক' : 'NEW · Hydroponics',
-              accent: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
-              title: lang === 'bn' ? 'NFT, DWC ও সাবস্ট্রেট সিস্টেম ও পানির মান' : 'NFT, DWC & Substrate Water-Solution Operations',
-              desc: lang === 'bn'
-                ? 'পানির pH, EC, Dissolved Oxygen ও তাপমাত্রা মনিটরিং, স্বয়ংক্রিয় alert, সংস্করণযুক্ত নিউট্রিয়েন্ট রেসিপি, ডোজিং লগ এবং প্রতি গাছ/চ্যানেল/বর্গমিটারে লাভ।'
-                : 'Track grow zones, reservoirs, pH/EC/DO/root-temp telemetry with automatic threshold alerts, versioned nutrient recipes, harvest grades, and unit economics.',
-            },
-            {
-              icon: TrendingDown,
-              badge: lang === 'bn' ? 'ML ও বাজার ঝুঁকি' : 'ML & Cobweb Economics',
-              accent: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-              title: lang === 'bn' ? 'হুজুগে চাষের দাম পতন আগেই শনাক্ত করুন' : 'Crop Suitability ML & Market Crash Radar',
-              desc: lang === 'bn'
-                ? 'Random Forest মডেল ১০০+ ফসলের উপযুক্ততা ও ফলন-সীমা অনুমান করে এবং Cobweb মডেল অতিরিক্ত চাষের বাজার-ঝুঁকি আগেভাগে দেখায়।'
-                : 'Random Forest suitability & yield-interval models paired with Cobweb oversupply risk scoring to flag crowded crops before planting.',
-            },
-            {
-              icon: BarChart3,
-              badge: lang === 'bn' ? 'আঞ্চলিক একক ও ROI' : 'Economics & Units',
-              accent: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-              title: lang === 'bn' ? 'জৈব বনাম রাসায়নিক ROI ও আঞ্চলিক বিঘা প্রিসেট' : 'Labor-Adjusted ROI & Regional Bigha Precision',
-              desc: lang === 'bn'
-                ? 'এলাকার লেবার মজুরি অনুযায়ী জৈব, রাসায়নিক ও সমন্বিত সারের তুলনা—এবং অঞ্চলভেদে বিঘা (৩৩ শতাংশ বা কাস্টম m²), শতাংশ, একর ও বর্গমিটারের নির্ভুল হিসাব।'
-                : 'Compare organic, hybrid, and chemical strategies at local wage rates with configurable regional Bigha (33 decimal, legacy, or custom m²), decimal, acre, and m².',
-            },
-          ].map(({ icon: Icon, badge, accent, title, desc }) => (
-            <article
-              key={title}
-              className="group rounded-2xl border border-slate-200/90 bg-white p-6 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700 dark:hover:shadow-black/30"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border ${accent}`}>
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${accent}`}>
-                  {badge}
-                </span>
-              </div>
-              <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{desc}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* ===================================================================== */}
-      {/* 3. CLEAN 3-STEP WORKFLOW                                              */}
-      {/* ===================================================================== */}
-      <section className="space-y-6">
+      <section id="capabilities" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="space-y-1">
             <div className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
-              {lang === 'bn' ? 'সহজ ৩ ধাপ' : 'SIMPLE WORKFLOW'}
+              {lang === 'bn' ? 'স্মার্ট মডিউলসমূহ' : 'VISUAL CAPABILITIES'}
             </div>
-            <h2 className="mt-1 font-display text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">
-              {lang === 'bn' ? 'খামার সেটআপ থেকে প্রতিদিনের সিদ্ধান্ত—সব এক জায়গায়' : 'From setup to daily harvest decisions in 3 steps'}
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+              {lang === 'bn'
+                ? 'মাটি ও হাইড্রোপনিক—প্রতিটি সিদ্ধান্তে ভিজ্যুয়াল স্পষ্টতা'
+                : 'Visual precision for soil farms & controlled hydroponics'}
             </h2>
           </div>
           <button
-            onClick={isAuthenticated ? onOpenDashboard : onOpenRegister}
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
+            type="button"
+            onClick={onOpenDocs}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            {isAuthenticated
-              ? lang === 'bn' ? 'ড্যাশবোর্ডে যান' : 'Go to Workspace'
-              : lang === 'bn' ? 'ফ্রি অ্যাকাউন্ট খুলুন' : 'Get started free'}
-            <ArrowRight className="h-4 w-4" />
+            {lang === 'bn' ? 'বিস্তারিত ডকুমেন্টেশন' : 'Technical Docs'}
+            <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            {
-              step: '01',
-              icon: Layers,
-              title: lang === 'bn' ? 'খামার বা হাইড্রোপনিক সিস্টেম সেটআপ' : 'Configure Plot or Hydro System',
-              body: lang === 'bn'
-                ? 'GPS লোকেশন, জমির অংশ ও আঞ্চলিক বিঘার মাপ অথবা NFT/DWC হাইড্রোপনিক সিস্টেম ও রিজার্ভার ট্যাংক যুক্ত করুন।'
-                : 'Add your GPS location, field sections, and regional bigha preset—or create NFT/DWC hydroponic systems and reservoirs.',
-            },
-            {
-              step: '02',
-              icon: Activity,
-              title: lang === 'bn' ? 'লাইভ সেন্সর ও আবহাওয়া পর্যবেক্ষণ' : 'Monitor Live Sensors & Forecast',
-              body: lang === 'bn'
-                ? 'মাটির আর্দ্রতা প্রোব বা পানির pH/EC/DO রিডিং যুক্ত হলে স্বয়ংক্রিয়ভাবে সেচ সিদ্ধান্ত ও জরুরি সতর্কতা তৈরি হয়।'
-                : 'Connect IoT soil probes or log hydroponic pH/EC/DO readings for real-time irrigation verdicts and automatic threshold alerts.',
-            },
-            {
-              step: '03',
-              icon: CheckCircle2,
-              title: lang === 'bn' ? 'ফলন ও ইউনিট লাভ বিশ্লেষণ' : 'Track Harvest & Unit Profit',
-              body: lang === 'bn'
-                ? 'ধাপে ধাপে পরিচর্যা চেকলিস্ট, হার্ভেস্ট গ্রেডিং এবং প্রতি গাছ, চ্যানেল ও বর্গমিটারে প্রকৃত লাভ হিসাব করুন।'
-                : 'Follow stage care checklists, record graded harvest batches, and review exact profit per plant, channel, m², and crop cycle.',
-            },
-          ].map(({ step, icon: Icon, title, body }) => (
-            <div key={step} className="rounded-2xl border border-slate-200/90 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-num text-xs font-bold text-slate-400 dark:text-slate-500">STEP {step}</span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400">
-                  <Icon className="h-5 w-5" />
+        <div className="grid gap-5 md:grid-cols-2">
+          {/* Card 1: Irrigation & IoT Mini Visual */}
+          <article className="group rounded-2xl border border-slate-200/90 bg-white p-5 transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-700 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                  <CloudRain className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    {lang === 'bn' ? 'স্মার্ট সেচ ও IoT সেন্সর' : 'Smart Irrigation & Soil Probes'}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {lang === 'bn' ? '>৮০% নিশ্চিত বৃষ্টির আগেই স্বয়ংক্রিয় সেচ বিরতি।' : 'Auto pre-rain holds above 80% rain probability.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            {/* Mini Visual Rain & Moisture Meter */}
+            <div className="rounded-xl border border-sky-200/70 bg-sky-50/50 p-3.5 space-y-2.5 dark:border-sky-900/60 dark:bg-sky-950/30">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="text-sky-900 dark:text-sky-200">{lang === 'bn' ? 'আগামী ২৪ ঘণ্টা বৃষ্টি' : '24h Rain Probability'}</span>
+                <span className="font-mono-num text-sky-700 dark:text-sky-300">88% → {lang === 'bn' ? 'সেচ বিরতি' : 'HOLD'}</span>
+              </div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-white dark:bg-slate-900">
+                <div className="h-full w-[88%] rounded-full bg-gradient-to-r from-sky-500 to-emerald-500" />
+              </div>
+              <div className="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <span>0%</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-bold">{lang === 'bn' ? '৮০% থ্রেশহোল্ড' : '80% Hold Line'}</span>
+                <span>100%</span>
+              </div>
+            </div>
+          </article>
+
+          {/* Card 2: Hydroponics Live Range Pills Visual */}
+          <article className="group rounded-2xl border border-slate-200/90 bg-white p-5 transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-700 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                  <FlaskConical className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    {lang === 'bn' ? 'হাইড্রোপনিক ও পানির মান' : 'Hydroponics & Water Quality'}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {lang === 'bn' ? 'NFT/DWC ট্যাংক, অটো-অ্যালার্ট ও প্রতি গাছে লাভ।' : 'NFT/DWC tanks, auto-alerts & unit profit.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            {/* Mini Visual Hydro Telemetry Chips */}
+            <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-teal-200/70 bg-teal-50/50 p-3 dark:border-teal-900/60 dark:bg-teal-950/30">
+              {[
+                { label: 'pH', val: '5.9', ok: '5.5–6.2' },
+                { label: 'EC', val: '1.4', ok: 'mS/cm' },
+                { label: 'DO', val: '7.5', ok: 'mg/L' },
+              ].map((m) => (
+                <div key={m.label} className="rounded-lg border border-teal-200/60 bg-white px-2.5 py-2 text-center dark:border-slate-800 dark:bg-slate-900">
+                  <div className="text-[10px] font-bold text-slate-400">{m.label}</div>
+                  <div className="font-mono-num text-base font-extrabold text-teal-700 dark:text-teal-300">{m.val}</div>
+                  <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">{m.ok}</div>
+                </div>
+              ))}
+            </div>
+          </article>
+
+          {/* Card 3: Market Radar Mini Trend Graphic */}
+          <article className="group rounded-2xl border border-slate-200/90 bg-white p-5 transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-amber-700 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                  <TrendingDown className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    {lang === 'bn' ? 'ML ফসল ও বাজার ঝুঁকি রাডার' : 'ML Advisor & Market Crash Radar'}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {lang === 'bn' ? 'হুজুগে চাষের দাম-পতন আগেই চিহ্নিত করুন।' : 'Flag crowded crops before buying seeds.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            {/* Mini Visual Price vs Safe Crop Bars */}
+            <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-amber-200/70 bg-amber-50/50 p-3 dark:border-amber-900/60 dark:bg-amber-950/25">
+              <div className="rounded-lg border border-rose-200 bg-white px-3 py-2 dark:border-rose-900/60 dark:bg-slate-900">
+                <div className="text-[10px] font-bold text-rose-700 dark:text-rose-400">{lang === 'bn' ? 'ঝুঁকিপূর্ণ (অতিরিক্ত চাষ)' : 'High Glut Risk'}</div>
+                <div className="mt-1 flex items-baseline justify-between">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-white">{lang === 'bn' ? 'আলু' : 'Potato'}</span>
+                  <span className="font-mono-num text-xs font-bold text-rose-600 dark:text-rose-400">-42%</span>
+                </div>
+              </div>
+              <div className="rounded-lg border border-emerald-200 bg-white px-3 py-2 dark:border-emerald-900/60 dark:bg-slate-900">
+                <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">{lang === 'bn' ? 'নিরাপদ বিকল্প' : 'Safer Alternative'}</div>
+                <div className="mt-1 flex items-baseline justify-between">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-white">{lang === 'bn' ? 'সরিষা-১৪' : 'Mustard-14'}</span>
+                  <span className="font-mono-num text-xs font-bold text-emerald-700 dark:text-emerald-400">91/100</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Card 4: Regional Bigha & ROI Comparison Bars */}
+          <article className="group rounded-2xl border border-slate-200/90 bg-white p-5 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  <BarChart3 className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    {lang === 'bn' ? 'আঞ্চলিক বিঘা ও জৈব বনাম রাসায়নিক ROI' : 'Regional Bigha & Labor ROI'}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {lang === 'bn' ? '৩৩ শতাংশ বিঘা, সেকশন ম্যাপ ও লেবার-ভিত্তিক লাভ।' : '33-decimal Bigha presets & wage-adjusted profit.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            {/* Mini Visual Unit & Strategy Comparison */}
+            <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3 space-y-2 dark:border-emerald-900/60 dark:bg-emerald-950/25">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="text-slate-700 dark:text-slate-200">{lang === 'bn' ? 'সমন্বিত / জৈব কৌশল' : 'Integrated / Organic'}</span>
+                <span className="font-mono-num text-emerald-700 dark:text-emerald-400">+24% ROI</span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] font-bold">
+                <span className="rounded-md bg-white py-1 text-slate-700 border border-emerald-200/60 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-800">
+                  {lang === 'bn' ? '৩৩ শতাংশ বিঘা' : '33 Dec Bigha'}
+                </span>
+                <span className="rounded-md bg-white py-1 text-slate-700 border border-emerald-200/60 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-800">
+                  {lang === 'bn' ? 'নিচু/মাঝারি ভাগ' : 'Plot Sections'}
+                </span>
+                <span className="rounded-md bg-white py-1 text-slate-700 border border-emerald-200/60 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-800">
+                  {lang === 'bn' ? 'বর্গমিটার / একর' : 'm² · Acre'}
                 </span>
               </div>
-              <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{body}</p>
             </div>
-          ))}
+          </article>
         </div>
       </section>
 
       {/* ===================================================================== */}
-      {/* 4. THEME-COHESIVE ARCHITECTURE & ML ENGINEERING SHOWCASE              */}
+      {/* 5. FULL-WIDTH SCENIC BAND — PHOTO-TOPPED 3-STEP WORKFLOW              */}
       {/* ===================================================================== */}
-      <section
-        id="architecture"
-        className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-10"
-      >
-        <div className="saas-grid-bg pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
-        {/* Subtle decorative swaying golden paddy silhouette in corner */}
-        <svg
-          viewBox="0 0 180 140"
-          className="pointer-events-none absolute -bottom-2 right-2 h-32 w-40 opacity-20 dark:opacity-15"
-          aria-hidden="true"
-        >
-          <g className="heritage-stalk" fill="#d97706" stroke="#10b981" strokeWidth="1.5" strokeLinecap="round">
-            <path d="M120 140 C115 105 120 75 138 40" fill="none" strokeWidth="2.5" />
-            <ellipse cx="128" cy="54" rx="4" ry="8" transform="rotate(-25 128 54)" />
-            <ellipse cx="140" cy="42" rx="4" ry="8" transform="rotate(8 140 42)" />
-            <ellipse cx="150" cy="50" rx="4" ry="8" transform="rotate(35 150 50)" />
-            <ellipse cx="122" cy="74" rx="3.8" ry="7.5" transform="rotate(-38 122 74)" />
-          </g>
-        </svg>
-
-        <div className="relative space-y-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="max-w-2xl space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
-                <Cpu className="h-3.5 w-3.5" />
-                {lang === 'bn' ? 'সিস্টেম আর্কিটেকচার ও ইঞ্জিনিয়ারিং মান' : 'ENGINEERING ARCHITECTURE & ML BENCHMARKS'}
+      <section className="w-full border-y border-slate-200/80 bg-white transition-colors dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+                {lang === 'bn' ? 'সহজ ৩ ধাপ' : 'SIMPLE 3-STEP FLOW'}
               </div>
-              <h2 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">
-                {lang === 'bn'
-                  ? 'প্রোডাকশন-মানের ফুল-স্ট্যাক আর্কিটেকচার, ডেটা ইন্টিগ্রিটি ও স্বচ্ছ ML মেট্রিক'
-                  : 'Built with strict data integrity, versioned migrations, and transparent ML'}
+              <h2 className="mt-1 font-display text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">
+                {lang === 'bn' ? 'জমি সেটআপ থেকে ঘরে ফসল তোলা—সব এক দৃষ্টিতে' : 'From field setup to profitable harvest in 3 visual steps'}
               </h2>
             </div>
-
             <button
-              onClick={onOpenModelCard}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+              onClick={isAuthenticated ? onOpenDashboard : onOpenRegister}
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
             >
-              {lang === 'bn' ? 'সম্পূর্ণ ML মডেল কার্ড দেখুন' : 'Inspect Full Model Card'}
-              <ArrowUpRight className="h-4 w-4" />
+              {isAuthenticated
+                ? lang === 'bn' ? 'ড্যাশবোর্ডে যান' : 'Go to Workspace'
+                : lang === 'bn' ? 'ফ্রি শুরু করুন' : 'Get started free'}
+              <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Architecture Cards */}
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-5 md:grid-cols-3">
             {[
               {
-                icon: Database,
-                title: 'SQLite WAL + Migrations',
-                detail: lang === 'bn' ? 'Versioned schema, FK ও DB ownership triggers' : 'Versioned v1–v4 migrations, real FKs & ownership triggers',
+                step: '01',
+                img: '/images/story-1-morning-worry.jpg',
+                icon: Layers,
+                title: lang === 'bn' ? 'জমি বা হাইড্রোপনিক সাজান' : 'Map Plots or Hydro Bays',
+                body: lang === 'bn' ? 'একবার সেকশন ও বিঘার মাপ দিন—ধরন অটো মনে রাখবে।' : 'Set sections & regional units once—auto-inherited.',
               },
               {
-                icon: ShieldCheck,
-                title: 'FastAPI + Pydantic v2',
-                detail: lang === 'bn' ? 'কঠোর ভ্যালিডেশন, UTC সময় ও pagination' : 'Strict validation, UTC ISO-8601 policy & paginated APIs',
+                step: '02',
+                img: '/images/story-4-rain-relief.jpg',
+                icon: Activity,
+                title: lang === 'bn' ? 'আবহাওয়া ও সেন্সর দেখুন' : 'Watch Live Rain & Probes',
+                body: lang === 'bn' ? 'বৃষ্টি ও মাটির রস দেখে সময়মতো সেচ ও অ্যালার্ট পান।' : 'Real-time rain holds and pH/EC/DO alerts.',
               },
               {
-                icon: Wifi,
-                title: 'IoT Telemetry Engine',
-                detail: lang === 'bn' ? 'API-Key auth, calibration ও auto-alert' : 'Scoped API keys, calibration metadata & auto-threshold alerts',
+                step: '03',
+                img: '/images/farm-vegetables-harvest.jpg',
+                icon: CheckCircle2,
+                title: lang === 'bn' ? 'ফলন ও প্রকৃত লাভ হিসাব' : 'Track Harvest & Profit',
+                body: lang === 'bn' ? 'গ্রেডিং, সাশ্রয় ও প্রতি গাছে/বিঘায় নিট লাভ দেখুন।' : 'Graded yields and unit profit in one ledger.',
               },
-              {
-                icon: Globe,
-                title: 'React 19 + TypeScript',
-                detail: lang === 'bn' ? 'দ্বিভাষিক (বাংলা/EN) ও লাইট/ডার্ক থিম' : 'Bilingual BN/EN workspace with unified Light/Dark theme',
-              },
-            ].map(({ icon: Icon, title, detail }) => (
-              <div key={title} className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-                <Icon className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                <div className="mt-2.5 text-sm font-bold text-slate-900 dark:text-white">{title}</div>
-                <div className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{detail}</div>
+            ].map(({ step, img, icon: Icon, title, body }) => (
+              <div key={step} className="group overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50/70 transition hover:border-emerald-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-emerald-700">
+                <div className="relative aspect-[16/9] w-full overflow-hidden">
+                  <img
+                    src={img}
+                    alt={title}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+                  <span className="absolute left-3 top-3 rounded-lg bg-white/92 px-2.5 py-1 font-mono-num text-[11px] font-extrabold text-emerald-800 shadow-xs dark:bg-slate-900/90 dark:text-emerald-300">
+                    STEP {step}
+                  </span>
+                </div>
+                <div className="p-5 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-400">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">{title}</h3>
+                  </div>
+                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">{body}</p>
+                </div>
               </div>
             ))}
           </div>
+        </div>
+      </section>
 
-          {/* Synthetic ML Metrics & Multi-Region Demo Launchers */}
-          <div className="grid gap-4 border-t border-slate-200/80 pt-6 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Yield Regressor (RF)</div>
-              <div className="mt-1 font-mono-num text-2xl font-bold text-slate-900 dark:text-white">
-                R² {formatR2(overview?.yield_model_r2)}
+      {/* ===================================================================== */}
+      {/* 6. OPEN CANVAS — COMPACT ENGINEERING & ML BENCHMARK STRIP             */}
+      {/* ===================================================================== */}
+      <section id="architecture" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
+        <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+          <div className="saas-grid-bg pointer-events-none absolute inset-0 opacity-45" aria-hidden="true" />
+          <div className="relative space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                  <Cpu className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'আর্কিটেকচার ও স্বচ্ছ ML মেট্রিক' : 'ARCHITECTURE & ML BENCHMARKS'}
+                </div>
+                <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white sm:text-2xl">
+                  {lang === 'bn'
+                    ? 'প্রোডাকশন-মানের ব্যাকএন্ড, SQLite WAL ও সিনথেটিক ML বেঞ্চমার্ক'
+                    : 'Production-grade stack, SQLite WAL integrity & transparent ML'}
+                </h2>
               </div>
-              <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                {lang === 'bn' ? 'সিনথেটিক টেস্ট হোল্ডআউট' : 'Synthetic holdout benchmark'}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenDocs}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'ডকুমেন্টেশন পড়ুন' : 'Read Docs'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenModelCard}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+                >
+                  {lang === 'bn' ? 'ML মডেল কার্ড' : 'Model Card'}
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Cobweb Price Model</div>
-              <div className="mt-1 font-mono-num text-2xl font-bold text-slate-900 dark:text-white">
-                R² {formatR2(overview?.market_model_r2)}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                {lang === 'bn' ? 'সিনথেটিক বাজার-চাপ মডেল' : 'Synthetic supply-pressure model'}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Suitability Classifier</div>
-              <div className="mt-1 font-mono-num text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-                {overview?.crop_model_top3_accuracy ? `${(overview.crop_model_top3_accuracy * 100).toFixed(1)}%` : '—'}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                {lang === 'bn' ? `টপ-৩ নির্ভুলতা · ${overview?.crops_supported ?? 100}+ ফসল` : `Top-3 accuracy · ${overview?.crops_supported ?? 100}+ crops`}
-              </div>
-            </div>
-            <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-800/70 dark:bg-emerald-950/50">
-              <div>
-                <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-                  {lang === 'bn' ? 'আন্তর্জাতিক ডেমো অ্যাকাউন্ট' : 'Instant Demo Workspaces'}
+
+            {/* Compact Tech Pills + ML Benchmarks */}
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span>Yield Regressor (RF)</span>
+                  <Database className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 </div>
-                <div className="mt-1 font-mono-num text-xl font-bold text-slate-900 dark:text-white">
-                  {overview?.regions_supported ?? 10} {lang === 'bn' ? 'অঞ্চল' : 'Agro-Zones'}
+                <div className="mt-1.5 font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
+                  R² {formatR2(overview?.yield_model_r2)}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  {lang === 'bn' ? 'সিনথেটিক হোল্ডআউট' : 'Synthetic holdout'}
                 </div>
               </div>
-              {!isAuthenticated && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    disabled={demoLoading}
-                    onClick={() => onDemoLogin('rahim@farm.bd')}
-                    className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 cursor-pointer"
-                  >
-                    Bogura (BD)
-                  </button>
-                  <button
-                    disabled={demoLoading}
-                    onClick={() => onDemoLogin('alex@agripulse.io')}
-                    className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800 cursor-pointer"
-                  >
-                    Iowa (USA)
-                  </button>
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span>Cobweb Price Model</span>
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 </div>
-              )}
+                <div className="mt-1.5 font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white">
+                  R² {formatR2(overview?.market_model_r2)}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  {lang === 'bn' ? 'বাজার-চাপ সিনারিও' : 'Supply-pressure model'}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span>IoT + SQLite WAL</span>
+                  <Wifi className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                </div>
+                <div className="mt-1.5 font-mono-num text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
+                  v1–v4
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  {lang === 'bn' ? 'FK · Triggers · 24 Tests' : 'FKs · Triggers · 24 Tests'}
+                </div>
+              </div>
+              <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-800/70 dark:bg-emerald-950/50">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                      {lang === 'bn' ? 'লাইভ ডেমো অঞ্চল' : 'Instant Demo Zones'}
+                    </div>
+                    <div className="mt-0.5 font-mono-num text-xl font-extrabold text-slate-900 dark:text-white">
+                      {overview?.regions_supported ?? 10} {lang === 'bn' ? 'অঞ্চল' : 'Regions'}
+                    </div>
+                  </div>
+                  <Globe className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                </div>
+                {!isAuthenticated && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    <button
+                      disabled={demoLoading}
+                      onClick={() => onDemoLogin('rahim@farm.bd')}
+                      className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 cursor-pointer"
+                    >
+                      Bogura (BD)
+                    </button>
+                    <button
+                      disabled={demoLoading}
+                      onClick={() => onDemoLogin('alex@agripulse.io')}
+                      className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      Iowa (USA)
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </section>
-      </div>
     </div>
   );
 };

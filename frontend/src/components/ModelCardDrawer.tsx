@@ -26,20 +26,20 @@ export const ModelCardDrawer: React.FC<Props> = ({ open, onClose, modelCard, lan
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl border border-slate-200"
+        className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur">
+        <div className="shrink-0 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-900 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-white dark:bg-emerald-600">
               <BrainCircuit className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
                 {lang === 'bn'
                   ? 'লোকাল ML মডেল কার্ড ও সিস্টেম আর্কিটেকচার'
                   : 'Local ML Model Card & AgriTech System Architecture'}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {modelCard
                   ? `${modelCard.system_name} v${modelCard.version} · Trained ${new Date(
                       modelCard.trained_at
@@ -50,14 +50,14 @@ export const ModelCardDrawer: React.FC<Props> = ({ open, onClose, modelCard, lan
           </div>
           <button
             onClick={onClose}
-            className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 space-y-6">
           {modelCard ? (
             <>
               <div className="grid gap-4 md:grid-cols-3">
@@ -148,10 +148,10 @@ export const ModelCardDrawer: React.FC<Props> = ({ open, onClose, modelCard, lan
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-5 py-4 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-4 text-slate-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-white">
                 <div className="text-xs">
-                  <div className="font-bold text-sm">REST API & OpenAPI Interactive Documentation</div>
-                  <div className="text-slate-300">
+                  <div className="font-bold text-sm">REST API &amp; OpenAPI Interactive Documentation</div>
+                  <div className="text-slate-600 dark:text-slate-300">
                     FastAPI + Pydantic v2 + Scikit-Learn local inference + Pytest verified
                   </div>
                 </div>
@@ -159,7 +159,7 @@ export const ModelCardDrawer: React.FC<Props> = ({ open, onClose, modelCard, lan
                   href="http://127.0.0.1:8000/docs"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 >
                   Open Swagger /docs
                   <ExternalLink className="h-3.5 w-3.5" />

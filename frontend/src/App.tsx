@@ -36,6 +36,7 @@ import { useBodyScrollLock } from './hooks/useBodyScrollLock';
 import { showConfirmDialog, showErrorAlert, showSuccessToast } from './utils/sweetAlert';
 import { PublicHomePage } from './components/PublicHomePage';
 import { FarmerStoryPage } from './components/FarmerStoryPage';
+import { DocsGuidePage } from './components/DocsGuidePage';
 import { PublicFooter } from './components/PublicFooter';
 import { PublicMobileNav } from './components/PublicMobileNav';
 import { AuthPage } from './components/AuthPage';
@@ -111,16 +112,22 @@ export default function App() {
   const [authView, setAuthView] = useState<'none' | 'login' | 'register'>('none');
   const [page, setPage] = useState<WorkspacePage>('overview');
   const [showPublicSite, setShowPublicSite] = useState(false);
-  const [publicPage, setPublicPage] = useState<'home' | 'story'>(() =>
-    typeof window !== 'undefined' && window.location.hash === '#farmer-story' ? 'story' : 'home',
-  );
+  const [publicPage, setPublicPage] = useState<'home' | 'story' | 'docs'>(() => {
+    if (typeof window === 'undefined') return 'home';
+    if (window.location.hash === '#farmer-story') return 'story';
+    if (window.location.hash === '#docs') return 'docs';
+    return 'home';
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const openPublicPage = (target: 'home' | 'story', sectionId?: string) => {
+  const openPublicPage = (target: 'home' | 'story' | 'docs', sectionId?: string) => {
     setPublicPage(target);
     if (typeof window !== 'undefined') {
       if (target === 'story') {
         window.history.replaceState(null, '', '#farmer-story');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (target === 'docs') {
+        window.history.replaceState(null, '', '#docs');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (sectionId) {
         window.history.replaceState(null, '', `#${sectionId}`);
@@ -675,17 +682,21 @@ export default function App() {
               </button>
               <button
                 type="button"
+                onClick={() => openPublicPage('docs')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition cursor-pointer ${
+                  publicPage === 'docs'
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400'
+                }`}
+              >
+                {lang === 'bn' ? 'ডকুমেন্টেশন' : 'Docs'}
+              </button>
+              <button
+                type="button"
                 onClick={() => openPublicPage('home', 'capabilities')}
                 className="rounded-full px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400 transition cursor-pointer"
               >
                 {lang === 'bn' ? 'সুবিধাসমূহ' : 'Capabilities'}
-              </button>
-              <button
-                type="button"
-                onClick={() => openPublicPage('home', 'architecture')}
-                className="rounded-full px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400 transition cursor-pointer"
-              >
-                {lang === 'bn' ? 'আর্কিটেকচার ও ML' : 'Architecture & ML'}
               </button>
               <button
                 type="button"
@@ -773,6 +784,16 @@ export default function App() {
               onDemoLogin={handleDemoLogin}
               onOpenDashboard={() => setShowPublicSite(false)}
             />
+          ) : publicPage === 'docs' ? (
+            <DocsGuidePage
+              lang={lang}
+              isAuthenticated={Boolean(user)}
+              onBackHome={() => openPublicPage('home')}
+              onOpenStory={() => openPublicPage('story')}
+              onOpenModelCard={() => setModelCardOpen(true)}
+              onOpenRegister={() => setAuthView('register')}
+              onOpenDashboard={() => setShowPublicSite(false)}
+            />
           ) : (
             <PublicHomePage
               lang={lang}
@@ -786,6 +807,7 @@ export default function App() {
               onOpenDashboard={() => setShowPublicSite(false)}
               onOpenModelCard={() => setModelCardOpen(true)}
               onOpenStory={() => openPublicPage('story')}
+              onOpenDocs={() => openPublicPage('docs')}
               demoLoading={demoLoading}
             />
           )}
@@ -799,6 +821,7 @@ export default function App() {
           onOpenDashboard={() => setShowPublicSite(false)}
           onOpenModelCard={() => setModelCardOpen(true)}
           onOpenStory={() => openPublicPage('story')}
+          onOpenDocs={() => openPublicPage('docs')}
           onOpenHome={() => openPublicPage('home')}
         />
         {!user && <PublicMobileNav
@@ -806,9 +829,9 @@ export default function App() {
           activePage={publicPage}
           onOpenHome={() => openPublicPage('home')}
           onOpenStory={() => openPublicPage('story')}
+          onOpenDocs={() => openPublicPage('docs')}
           onOpenLogin={() => setAuthView('login')}
           onOpenRegister={() => setAuthView('register')}
-          onOpenModelCard={() => setModelCardOpen(true)}
         />}
 
         <ModelCardDrawer

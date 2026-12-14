@@ -562,9 +562,9 @@ export const CropAdvisorPanel: React.FC<Props> = ({
             <div
               role="dialog"
               aria-modal="true"
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl border border-slate-200"
+              className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
             >
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
+            <div className="shrink-0 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
               <div>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   {tText(detailCrop.name, lang)}
@@ -582,7 +582,7 @@ export const CropAdvisorPanel: React.FC<Props> = ({
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 space-y-5">
               {detailCrop.herd_trap_warning && (
                 <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 leading-relaxed">
                   {tText(detailCrop.herd_trap_warning, lang)}

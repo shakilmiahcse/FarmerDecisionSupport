@@ -196,9 +196,9 @@ export const FarmOnboardingModal: React.FC<Props> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl border border-slate-200"
+        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
       >
-        <div className="bg-emerald-950 px-6 py-4 text-white flex items-center justify-between">
+        <div className="shrink-0 bg-emerald-950 px-6 py-4 text-white flex items-center justify-between">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-300">
               {lang === 'bn' ? `ধাপ ${step} / ৩ · আমার খামার সেটআপ` : `STEP ${step} OF 3 · MY FARM PROFILE`}
@@ -257,7 +257,7 @@ export const FarmOnboardingModal: React.FC<Props> = ({
           })}
         </div>
 
-        <div className="p-6 space-y-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 space-y-4">
           {error && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-800">
               {error}
