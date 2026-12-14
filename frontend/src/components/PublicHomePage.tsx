@@ -25,6 +25,7 @@ import {
 } from './Icons';
 import { tText } from '../i18n/translations';
 import { SmartLocationPicker } from './SmartLocationPicker';
+import { Reveal } from './Reveal';
 import type { Lang, PublicOverviewResponse } from '../types/api';
 
 interface Props {
@@ -500,6 +501,7 @@ export const PublicHomePage: React.FC<Props> = ({
       {/* ===================================================================== */}
       {/* 2. OPEN CANVAS — NATURAL BANGLADESHI AGRICULTURE PHOTO SHOWCASE       */}
       {/* ===================================================================== */}
+      <Reveal>
       <section aria-label={lang === 'bn' ? 'প্রাকৃতিক কৃষি গ্যালারি' : 'Natural agriculture gallery'} className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
@@ -572,13 +574,14 @@ export const PublicHomePage: React.FC<Props> = ({
           ))}
         </div>
       </section>
+      </Reveal>
 
       {/* ===================================================================== */}
       {/* 3. FULL-WIDTH TINTED BAND — VISUAL FARMER STORY SPOTLIGHT             */}
       {/* ===================================================================== */}
       <section className="relative w-full overflow-hidden border-y border-emerald-200/70 bg-gradient-to-r from-emerald-50/85 via-amber-50/45 to-teal-50/75 transition-colors dark:border-slate-800 dark:from-slate-900 dark:via-emerald-950/30 dark:to-slate-900">
         <div className="saas-grid-bg pointer-events-none absolute inset-0 opacity-45" aria-hidden="true" />
-        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
+        <Reveal className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
           <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Dual Scenic Photo Collage */}
             <div className="lg:col-span-6">
@@ -657,12 +660,13 @@ export const PublicHomePage: React.FC<Props> = ({
               </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* ===================================================================== */}
       {/* 4. OPEN CANVAS — GRAPHICS-FIRST CAPABILITIES BENTO GRID               */}
       {/* ===================================================================== */}
+      <Reveal>
       <section id="capabilities" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
@@ -827,12 +831,13 @@ export const PublicHomePage: React.FC<Props> = ({
           </article>
         </div>
       </section>
+      </Reveal>
 
       {/* ===================================================================== */}
       {/* 5. FULL-WIDTH SCENIC BAND — PHOTO-TOPPED 3-STEP WORKFLOW              */}
       {/* ===================================================================== */}
       <section className="w-full border-y border-slate-200/80 bg-white transition-colors dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 space-y-8">
+        <Reveal className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
@@ -857,21 +862,21 @@ export const PublicHomePage: React.FC<Props> = ({
             {[
               {
                 step: '01',
-                img: '/images/story-1-morning-worry.jpg',
+                img: '/images/step-1-land-mapping.jpg',
                 icon: Layers,
                 title: lang === 'bn' ? 'জমি বা হাইড্রোপনিক সাজান' : 'Map Plots or Hydro Bays',
                 body: lang === 'bn' ? 'একবার সেকশন ও বিঘার মাপ দিন—ধরন অটো মনে রাখবে।' : 'Set sections & regional units once—auto-inherited.',
               },
               {
                 step: '02',
-                img: '/images/story-4-rain-relief.jpg',
+                img: '/images/step-2-iot-sensor-field.jpg',
                 icon: Activity,
                 title: lang === 'bn' ? 'আবহাওয়া ও সেন্সর দেখুন' : 'Watch Live Rain & Probes',
                 body: lang === 'bn' ? 'বৃষ্টি ও মাটির রস দেখে সময়মতো সেচ ও অ্যালার্ট পান।' : 'Real-time rain holds and pH/EC/DO alerts.',
               },
               {
                 step: '03',
-                img: '/images/farm-vegetables-harvest.jpg',
+                img: '/images/step-3-harvest-profit.jpg',
                 icon: CheckCircle2,
                 title: lang === 'bn' ? 'ফলন ও প্রকৃত লাভ হিসাব' : 'Track Harvest & Profit',
                 body: lang === 'bn' ? 'গ্রেডিং, সাশ্রয় ও প্রতি গাছে/বিঘায় নিট লাভ দেখুন।' : 'Graded yields and unit profit in one ledger.',
@@ -902,12 +907,13 @@ export const PublicHomePage: React.FC<Props> = ({
               </div>
             ))}
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* ===================================================================== */}
       {/* 6. OPEN CANVAS — COMPACT ENGINEERING & ML BENCHMARK STRIP             */}
       {/* ===================================================================== */}
+      <Reveal>
       <section id="architecture" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
         <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-8">
           <div className="saas-grid-bg pointer-events-none absolute inset-0 opacity-45" aria-hidden="true" />
@@ -1018,6 +1024,7 @@ export const PublicHomePage: React.FC<Props> = ({
           </div>
         </div>
       </section>
+      </Reveal>
     </div>
   );
 };

@@ -14,6 +14,7 @@ import {
   Sprout,
   Wifi,
 } from './Icons';
+import { Reveal } from './Reveal';
 import type { Lang } from '../types/api';
 
 interface Props {
@@ -250,8 +251,8 @@ export const DocsGuidePage: React.FC<Props> = ({
           {DOC_SECTIONS.map((sec) => {
             const Icon = sec.icon;
             return (
+              <Reveal key={sec.id}>
               <article
-                key={sec.id}
                 id={sec.id}
                 className="scroll-mt-24 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900 space-y-4"
               >
@@ -278,6 +279,7 @@ export const DocsGuidePage: React.FC<Props> = ({
                   ))}
                 </ul>
               </article>
+              </Reveal>
             );
           })}
 

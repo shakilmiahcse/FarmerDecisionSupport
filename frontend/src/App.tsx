@@ -773,43 +773,47 @@ export default function App() {
             <div className="py-24 text-center text-sm text-slate-400">
               {lang === 'bn' ? 'লোড হচ্ছে...' : 'Loading AgriPulse DSS...'}
             </div>
-          ) : publicPage === 'story' ? (
-            <FarmerStoryPage
-              lang={lang}
-              isAuthenticated={Boolean(user)}
-              demoLoading={demoLoading}
-              onBackHome={() => openPublicPage('home')}
-              onOpenRegister={() => setAuthView('register')}
-              onOpenLogin={() => setAuthView('login')}
-              onDemoLogin={handleDemoLogin}
-              onOpenDashboard={() => setShowPublicSite(false)}
-            />
-          ) : publicPage === 'docs' ? (
-            <DocsGuidePage
-              lang={lang}
-              isAuthenticated={Boolean(user)}
-              onBackHome={() => openPublicPage('home')}
-              onOpenStory={() => openPublicPage('story')}
-              onOpenModelCard={() => setModelCardOpen(true)}
-              onOpenRegister={() => setAuthView('register')}
-              onOpenDashboard={() => setShowPublicSite(false)}
-            />
           ) : (
-            <PublicHomePage
-              lang={lang}
-              isAuthenticated={Boolean(user)}
-              overview={publicOverview}
-              publicLoc={publicLoc}
-              onChangePublicLoc={setPublicLoc}
-              onOpenLogin={() => setAuthView('login')}
-              onOpenRegister={() => setAuthView('register')}
-              onDemoLogin={handleDemoLogin}
-              onOpenDashboard={() => setShowPublicSite(false)}
-              onOpenModelCard={() => setModelCardOpen(true)}
-              onOpenStory={() => openPublicPage('story')}
-              onOpenDocs={() => openPublicPage('docs')}
-              demoLoading={demoLoading}
-            />
+            <div key={publicPage} className="page-fade-enter">
+              {publicPage === 'story' ? (
+                <FarmerStoryPage
+                  lang={lang}
+                  isAuthenticated={Boolean(user)}
+                  demoLoading={demoLoading}
+                  onBackHome={() => openPublicPage('home')}
+                  onOpenRegister={() => setAuthView('register')}
+                  onOpenLogin={() => setAuthView('login')}
+                  onDemoLogin={handleDemoLogin}
+                  onOpenDashboard={() => setShowPublicSite(false)}
+                />
+              ) : publicPage === 'docs' ? (
+                <DocsGuidePage
+                  lang={lang}
+                  isAuthenticated={Boolean(user)}
+                  onBackHome={() => openPublicPage('home')}
+                  onOpenStory={() => openPublicPage('story')}
+                  onOpenModelCard={() => setModelCardOpen(true)}
+                  onOpenRegister={() => setAuthView('register')}
+                  onOpenDashboard={() => setShowPublicSite(false)}
+                />
+              ) : (
+                <PublicHomePage
+                  lang={lang}
+                  isAuthenticated={Boolean(user)}
+                  overview={publicOverview}
+                  publicLoc={publicLoc}
+                  onChangePublicLoc={setPublicLoc}
+                  onOpenLogin={() => setAuthView('login')}
+                  onOpenRegister={() => setAuthView('register')}
+                  onDemoLogin={handleDemoLogin}
+                  onOpenDashboard={() => setShowPublicSite(false)}
+                  onOpenModelCard={() => setModelCardOpen(true)}
+                  onOpenStory={() => openPublicPage('story')}
+                  onOpenDocs={() => openPublicPage('docs')}
+                  demoLoading={demoLoading}
+                />
+              )}
+            </div>
           )}
         </main>
 

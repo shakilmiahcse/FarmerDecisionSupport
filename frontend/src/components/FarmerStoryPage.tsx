@@ -15,6 +15,7 @@ import {
   TrendingDown,
   XCircle,
 } from './Icons';
+import { Reveal } from './Reveal';
 import type { Lang } from '../types/api';
 
 interface Props {
@@ -760,8 +761,8 @@ export const FarmerStoryPage: React.FC<Props> = ({
           );
 
           return (
+            <Reveal key={ch.id} delayMs={60}>
             <article
-              key={ch.id}
               id={ch.id}
               className="scroll-mt-24 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs transition hover:border-emerald-300/80 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-800/70 sm:p-8"
             >
@@ -783,6 +784,7 @@ export const FarmerStoryPage: React.FC<Props> = ({
                 )}
               </div>
             </article>
+            </Reveal>
           );
         })}
       </div>
@@ -790,6 +792,7 @@ export const FarmerStoryPage: React.FC<Props> = ({
       {/* ===================================================================== */}
       {/* 3. AT-A-GLANCE COMPARISON: BEFORE VS WITH AGRIPULSE DSS               */}
       {/* ===================================================================== */}
+      <Reveal>
       <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-8 space-y-6">
         <div className="max-w-2xl space-y-1.5">
           <div className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
@@ -860,10 +863,12 @@ export const FarmerStoryPage: React.FC<Props> = ({
           </div>
         </div>
       </section>
+      </Reveal>
 
       {/* ===================================================================== */}
       {/* 4. STORY ENDING CTA: EXPERIENCE RAHIM'S FARM LIVE                     */}
       {/* ===================================================================== */}
+      <Reveal>
       <section className="relative overflow-hidden rounded-3xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-7 text-center shadow-sm dark:border-emerald-900/60 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/40 sm:p-12">
         <div className="mx-auto max-w-2xl space-y-4">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
@@ -923,6 +928,7 @@ export const FarmerStoryPage: React.FC<Props> = ({
           </div>
         </div>
       </section>
+      </Reveal>
       </div>
     </div>
   );
