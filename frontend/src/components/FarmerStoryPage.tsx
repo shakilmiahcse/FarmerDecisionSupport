@@ -384,6 +384,200 @@ const renderHighlightedText = (text: string) =>
     ),
   );
 
+/* ========================================================================= */
+/* FARMER SEASON JOURNEY ANIMATED VECTOR ILLUSTRATION (STORY HERO RIGHT)     */
+/* ========================================================================= */
+const FarmerJourneyIllustration: React.FC<{ lang: Lang }> = ({ lang }) => (
+  <div className="relative overflow-hidden rounded-3xl border border-emerald-200/80 bg-gradient-to-b from-amber-50/90 via-emerald-50/70 to-sky-50/80 p-4 shadow-md shadow-emerald-900/5 dark:border-emerald-900/60 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/50">
+    {/* Floating Top Status Pills */}
+    <div className="relative z-10 mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/90 px-2.5 py-1 text-emerald-800 shadow-2xs dark:border-emerald-800/70 dark:bg-slate-900/90 dark:text-emerald-300">
+        <Sprout className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+        {lang === 'bn' ? 'এক মৌসুম · ৬টি বাস্তব অধ্যায়' : 'One Season · 6 Chapters'}
+      </span>
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-white/90 px-2.5 py-1 text-sky-800 shadow-2xs dark:border-sky-800/70 dark:bg-slate-900/90 dark:text-sky-300">
+        <CloudRain className="h-3 w-3 text-sky-600 dark:text-sky-400" />
+        {lang === 'bn' ? '>৮০% স্মার্ট সেচ নীতি' : '>80% Rain-Hold Rule'}
+      </span>
+    </div>
+
+    {/* Animated Bengali Farm-to-Hydroponics Vector Scene */}
+    <div className="relative overflow-hidden rounded-2xl border border-emerald-200/60 bg-gradient-to-b from-sky-100/80 via-amber-50/50 to-emerald-100/70 dark:border-slate-800 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/60">
+      <svg
+        viewBox="0 0 480 270"
+        className="block h-56 w-full sm:h-64"
+        role="img"
+        aria-label={lang === 'bn' ? 'বগুড়ার সবুজ ক্ষেত, বৃষ্টির মেঘ ও আধুনিক গ্রিনহাউসের অ্যানিমেটেড চিত্র' : 'Animated Bengali agricultural journey illustration showing fields, rain cloud, sun, and hydroponics'}
+      >
+        <defs>
+          <linearGradient id="storySkyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.9" />
+            <stop offset="55%" stopColor="#fef9c3" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#d1fae5" stopOpacity="0.85" />
+          </linearGradient>
+          <linearGradient id="storyFieldBack" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#34d399" />
+            <stop offset="100%" stopColor="#10b981" />
+          </linearGradient>
+          <linearGradient id="storyFieldFront" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#059669" />
+            <stop offset="100%" stopColor="#047857" />
+          </linearGradient>
+        </defs>
+
+        <rect width="480" height="270" fill="url(#storySkyGrad)" className="dark:opacity-15" />
+
+        {/* Rotating Bengali Alpana Sun on Top-Right */}
+        <g transform="translate(388 64)">
+          <circle
+            r="34"
+            fill="none"
+            stroke="#f59e0b"
+            strokeWidth="1.6"
+            strokeDasharray="3 6"
+            opacity="0.7"
+            className="heritage-alpana"
+          />
+          <circle r="24" fill="#fde68a" opacity="0.45" className="heritage-sun" />
+          <circle r="16" fill="#f59e0b" />
+        </g>
+
+        {/* Animated Smart Rain Cloud + Gentle Raindrops (Left-Center) */}
+        <g className="heritage-cloud-1" transform="translate(76 42)">
+          <path
+            d="M14 28h56a12 12 0 0 0 2-23.8A18 18 0 0 0 38 6a14 14 0 0 0-24 22Z"
+            fill="#ffffff"
+            stroke="#bae6fd"
+            strokeWidth="1.5"
+            className="dark:fill-slate-700 dark:stroke-slate-600"
+          />
+          <g stroke="#0ea5e9" strokeWidth="2.2" strokeLinecap="round" className="heritage-raindrop">
+            <line x1="26" y1="36" x2="23" y2="46" />
+            <line x1="42" y1="38" x2="39" y2="48" />
+            <line x1="58" y1="36" x2="55" y2="46" />
+          </g>
+        </g>
+
+        {/* Distant Soft Cloud */}
+        <g className="heritage-cloud-2" transform="translate(230 34)" opacity="0.8">
+          <path
+            d="M8 20h42a8 8 0 0 0 1-15.9A12 12 0 0 0 28 3a10 10 0 0 0-20 17Z"
+            fill="#ffffff"
+            className="dark:fill-slate-800"
+          />
+        </g>
+
+        {/* Gliding Village Birds */}
+        <g className="heritage-bird" stroke="#0f766e" strokeWidth="1.7" fill="none" strokeLinecap="round">
+          <path d="M190 92q5-6 10 0q5-6 10 0" />
+          <path d="M216 104q4-5 8 0q4-5 8 0" />
+        </g>
+
+        {/* Rolling Green Bengal Fields */}
+        <path
+          d="M0 178 Q125 148 250 170 T480 164 L480 270 L0 270 Z"
+          fill="url(#storyFieldBack)"
+          opacity="0.88"
+        />
+        <path
+          d="M0 202 Q155 182 310 198 T480 192 L480 270 L0 270 Z"
+          fill="url(#storyFieldFront)"
+        />
+
+        {/* Animated Flowing Irrigation Channel */}
+        <path
+          d="M12 232 Q165 218 320 232 T470 226"
+          fill="none"
+          stroke="#7dd3fc"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          className="heritage-water"
+          opacity="0.85"
+        />
+
+        {/* Left: Traditional Farmer with Woven Mathal Hat + IoT Soil Probe */}
+        <g transform="translate(106 140)">
+          {/* Mathal Hat */}
+          <path d="M-16 12 Q0 -4 16 12 Z" fill="#d97706" stroke="#92400e" strokeWidth="1.2" />
+          {/* Head & Body */}
+          <circle cx="0" cy="17" r="5" fill="#78350f" />
+          <path d="M-7 23 L7 23 L10 44 L-10 44 Z" fill="#ecfdf5" stroke="#047857" strokeWidth="1.2" />
+          {/* Lungi */}
+          <path d="M-8 44 L8 44 L9 60 L-9 60 Z" fill="#0f766e" />
+          {/* Small Soil Probe Beacon Beside Farmer */}
+          <g transform="translate(26 32)">
+            <line x1="0" y1="6" x2="0" y2="26" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
+            <circle cx="0" cy="4" r="4" fill="#0ea5e9" />
+            <circle cx="0" cy="4" r="9" fill="none" stroke="#38bdf8" strokeWidth="1.5" className="heritage-sun" />
+          </g>
+        </g>
+
+        {/* Right: Sleek Modern Hydroponic Polyhouse / NFT Arch */}
+        <g transform="translate(316 126)">
+          <path
+            d="M0 64 L0 28 Q56 -12 112 28 L112 64 Z"
+            fill="#ffffff"
+            fillOpacity="0.82"
+            stroke="#0d9488"
+            strokeWidth="2"
+            className="dark:fill-slate-800/85 dark:stroke-teal-400"
+          />
+          {/* White NFT Channels inside Greenhouse */}
+          <rect x="14" y="34" width="84" height="6" rx="3" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" />
+          <rect x="14" y="48" width="84" height="6" rx="3" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" />
+          {/* Lush Lettuce Leaves in Channels */}
+          {[24, 42, 60, 78, 90].map((x) => (
+            <g key={x}>
+              <circle cx={x} cy="32" r="4.5" fill="#10b981" />
+              <circle cx={x} cy="46" r="4.5" fill="#059669" />
+            </g>
+          ))}
+        </g>
+
+        {/* Swaying Golden Paddy Stalks on Left Foreground */}
+        <g className="heritage-stalk" transform="translate(34 266)">
+          <path d="M0 0 Q-8 -36 -4 -74" stroke="#fbbf24" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          <ellipse cx="-6" cy="-64" rx="4" ry="8" fill="#f59e0b" transform="rotate(-18 -6 -64)" />
+          <ellipse cx="-1" cy="-52" rx="4" ry="7" fill="#fbbf24" transform="rotate(14 -1 -52)" />
+        </g>
+        <g className="heritage-stalk heritage-stalk-delay" transform="translate(54 268)">
+          <path d="M0 0 Q6 -32 10 -64" stroke="#f59e0b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+          <ellipse cx="9" cy="-56" rx="3.8" ry="7.5" fill="#fbbf24" transform="rotate(18 9 -56)" />
+          <ellipse cx="5" cy="-44" rx="3.5" ry="6.5" fill="#f59e0b" transform="rotate(-12 5 -44)" />
+        </g>
+      </svg>
+    </div>
+
+    {/* Bottom Story Journey Milestones */}
+    <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+      <div className="rounded-xl border border-slate-200/80 bg-white/90 px-2 py-2 dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="font-mono-num text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+          {lang === 'bn' ? '৳২,৮০০+' : '৳2,800+'}
+        </div>
+        <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+          {lang === 'bn' ? 'এক সেচে সাশ্রয়' : 'Saved / Rain Hold'}
+        </div>
+      </div>
+      <div className="rounded-xl border border-slate-200/80 bg-white/90 px-2 py-2 dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="font-mono-num text-xs font-extrabold text-sky-700 dark:text-sky-400">
+          {lang === 'bn' ? '১০৪+ ফসল' : '104+ Crops'}
+        </div>
+        <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+          {lang === 'bn' ? 'বাজার ও ML গাইড' : 'ML & Market Guide'}
+        </div>
+      </div>
+      <div className="rounded-xl border border-slate-200/80 bg-white/90 px-2 py-2 dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="font-mono-num text-xs font-extrabold text-teal-700 dark:text-teal-400">
+          {lang === 'bn' ? 'মাটি + হাইড্রো' : 'Soil + Hydro'}
+        </div>
+        <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+          {lang === 'bn' ? 'একই প্ল্যাটফর্মে' : 'Unified Platform'}
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
 export const FarmerStoryPage: React.FC<Props> = ({
   lang,
   isAuthenticated,
@@ -404,64 +598,74 @@ export const FarmerStoryPage: React.FC<Props> = ({
         <div className="pointer-events-none absolute -right-24 -top-24 h-[26rem] w-[26rem] rounded-full bg-emerald-400/15 blur-3xl dark:bg-emerald-500/12" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-24 left-1/4 h-80 w-80 rounded-full bg-amber-300/15 blur-3xl dark:bg-teal-500/10" aria-hidden="true" />
 
-        <div className="relative mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 sm:py-14 lg:py-16">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={onBackHome}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {lang === 'bn' ? 'হোম পেজে ফিরুন' : 'Back to Home'}
-            </button>
+        <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:py-16">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            {/* Left Column: Story Heading, Narrative Intro & Chapter Jump Pills */}
+            <div className="space-y-5 lg:col-span-7">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onBackHome}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'হোম পেজে ফিরুন' : 'Back to Home'}
+                </button>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
-              <BookOpen className="h-3.5 w-3.5" />
-              {lang === 'bn' ? 'গল্পে গল্পে AgriPulse DSS · পড়তে সময় ৩ মিনিট' : 'Visual Farmer Story · 3 min read'}
-            </span>
-          </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'গল্পে গল্পে AgriPulse DSS · ৩ মিনিট' : 'Visual Farmer Story · 3 min read'}
+                </span>
+              </div>
 
-          <div className="max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
-              <MapPin className="h-3.5 w-3.5" />
-              {lang === 'bn' ? 'রহিম চাচার এক মৌসুমের বাস্তবধর্মী গল্প · বগুড়া' : 'RAHIM CHACHA’S SEASON · BOGURA, BANGLADESH'}
+              <div className="space-y-3.5">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+                  <MapPin className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'রহিম চাচার এক মৌসুমের বাস্তবধর্মী গল্প · বগুড়া' : 'RAHIM CHACHA’S SEASON · BOGURA, BANGLADESH'}
+                </div>
+                <h1 className="font-display text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-[2.85rem]">
+                  {lang === 'bn' ? (
+                    <>
+                      একজন কৃষকের জন্য{' '}
+                      <span className="bg-gradient-to-r from-emerald-700 to-teal-600 bg-clip-text text-transparent dark:from-emerald-400 dark:to-teal-300">
+                        AgriPulse DSS কেন জরুরি?
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Why Every Farmer Needs{' '}
+                      <span className="bg-gradient-to-r from-emerald-700 to-teal-600 bg-clip-text text-transparent dark:from-emerald-400 dark:to-teal-300">
+                        AgriPulse DSS
+                      </span>{' '}
+                      — Told Through One Season
+                    </>
+                  )}
+                </h1>
+                <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
+                  {lang === 'bn'
+                    ? 'কঠিন প্রযুক্তিগত শব্দের বদলে ছয়টি বাস্তব অধ্যায়ে দেখুন—কীভাবে বগুড়ার সাধারণ কৃষক রহিম চাচা অনুমানের চাষ বাদ দিয়ে সঠিক ফসল বাছাই, বৃষ্টির আগে সেচ সাশ্রয় এবং আধুনিক হাইড্রোপনিক ব্যবস্থাপনায় নিজের খামারকে লাভজনক করে তুললেন।'
+                    : 'Skip the technical jargon—follow six visual chapters from Bogura to see how one farmer replaced risky guesswork with timely irrigation holds, market-crash protection, and modern hydroponic tracking.'}
+                </p>
+              </div>
+
+              {/* Quick Chapter Jump Pills */}
+              <div className="flex flex-wrap gap-2 pt-1">
+                {CHAPTERS.map((ch) => (
+                  <a
+                    key={ch.id}
+                    href={`#${ch.id}`}
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 transition dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+                  >
+                    {lang === 'bn' ? ch.shortBn : ch.shortEn}
+                  </a>
+                ))}
+              </div>
             </div>
-            <h1 className="font-display text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-5xl">
-              {lang === 'bn' ? (
-                <>
-                  একজন কৃষকের জন্য{' '}
-                  <span className="bg-gradient-to-r from-emerald-700 to-teal-600 bg-clip-text text-transparent dark:from-emerald-400 dark:to-teal-300">
-                    AgriPulse DSS কেন জরুরি?
-                  </span>
-                </>
-              ) : (
-                <>
-                  Why Every Farmer Needs{' '}
-                  <span className="bg-gradient-to-r from-emerald-700 to-teal-600 bg-clip-text text-transparent dark:from-emerald-400 dark:to-teal-300">
-                    AgriPulse DSS
-                  </span>{' '}
-                  — Told Through One Season
-                </>
-              )}
-            </h1>
-            <p className="text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              {lang === 'bn'
-                ? 'কঠিন প্রযুক্তিগত শব্দের বদলে ছয়টি বাস্তব অধ্যায়ে দেখুন—কীভাবে বগুড়ার সাধারণ কৃষক রহিম চাচা অনুমানের চাষ বাদ দিয়ে সঠিক ফসল বাছাই, বৃষ্টির আগে সেচ সাশ্রয় এবং আধুনিক হাইড্রোপনিক ব্যবস্থাপনায় নিজের খামারকে লাভজনক করে তুললেন।'
-                : 'Skip the technical jargon—follow six visual chapters from Bogura to see how one farmer replaced risky guesswork with timely irrigation holds, market-crash protection, and modern hydroponic tracking.'}
-            </p>
-          </div>
 
-          {/* Quick Chapter Jump Pills */}
-          <div className="flex flex-wrap gap-2 pt-2">
-            {CHAPTERS.map((ch) => (
-              <a
-                key={ch.id}
-                href={`#${ch.id}`}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 transition dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
-              >
-                {lang === 'bn' ? ch.shortBn : ch.shortEn}
-              </a>
-            ))}
+            {/* Right Column: Relevant Animated Bengali Agricultural Journey Vector */}
+            <div className="lg:col-span-5">
+              <FarmerJourneyIllustration lang={lang} />
+            </div>
           </div>
         </div>
       </section>

@@ -69,7 +69,7 @@ export const PublicFooter: React.FC<Props> = ({
                 </button>
               </>
             )}
-            <button type="button" onClick={onOpenStory} className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer">
+            <button type="button" onClick={onOpenStory} className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-400 cursor-pointer">
               {lang === 'bn' ? 'কৃষকের গল্প (কেন AgriPulse?)' : 'Farmer Story (Why AgriPulse?)'}
               <ArrowRight className="h-3.5 w-3.5" />
             </button>

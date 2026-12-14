@@ -649,14 +649,25 @@ export default function App() {
               </div>
             </button>
 
-            <nav className="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <nav className="hidden md:flex items-center gap-2 lg:gap-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <button
+                type="button"
+                onClick={() => openPublicPage('home')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition cursor-pointer ${
+                  publicPage === 'home'
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400'
+                }`}
+              >
+                {lang === 'bn' ? 'হোম' : 'Home'}
+              </button>
               <button
                 type="button"
                 onClick={() => openPublicPage('story')}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition cursor-pointer ${
                   publicPage === 'story'
                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70'
-                    : 'text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400'
                 }`}
               >
                 <BookOpen className="h-3.5 w-3.5" />
@@ -665,21 +676,21 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openPublicPage('home', 'capabilities')}
-                className="hover:text-emerald-700 dark:hover:text-emerald-400 transition cursor-pointer"
+                className="rounded-full px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400 transition cursor-pointer"
               >
                 {lang === 'bn' ? 'সুবিধাসমূহ' : 'Capabilities'}
               </button>
               <button
                 type="button"
                 onClick={() => openPublicPage('home', 'architecture')}
-                className="hover:text-emerald-700 dark:hover:text-emerald-400 transition cursor-pointer"
+                className="rounded-full px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400 transition cursor-pointer"
               >
                 {lang === 'bn' ? 'আর্কিটেকচার ও ML' : 'Architecture & ML'}
               </button>
               <button
                 type="button"
                 onClick={() => setModelCardOpen(true)}
-                className="hover:text-emerald-700 dark:hover:text-emerald-400 transition cursor-pointer"
+                className="rounded-full px-2.5 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400 transition cursor-pointer"
               >
                 {lang === 'bn' ? 'মডেল কার্ড' : 'Model Card'}
               </button>
@@ -819,36 +830,36 @@ export default function App() {
     items: Array<{ id: WorkspacePage; icon: React.FC<{ className?: string }>; bn: string; en: string; badge?: string }>;
   }> = [
     {
-      labelBn: 'সারসংক্ষেপ',
+      labelBn: 'আজকের কাজ',
       labelEn: 'Overview',
       items: [
-        { id: 'overview', icon: LayoutDashboard, bn: 'আজকের ওভারভিউ', en: "Today's Overview" },
+        { id: 'overview', icon: LayoutDashboard, bn: 'আজকের কাজ ও সারসংক্ষেপ', en: "Today's Overview" },
       ],
     },
     {
-      labelBn: 'উৎপাদন ও সেন্সর',
-      labelEn: 'Production & Sensors',
+      labelBn: 'আমার চাষাবাদ',
+      labelEn: 'Farm Production',
       items: [
-        { id: 'followup', icon: Sprout, bn: 'মাটির ফসল ও পরিচর্যা', en: 'Soil Crops & Care' },
-        { id: 'hydroponics', icon: Beaker, bn: 'হাইড্রোপনিক খামার', en: 'Hydroponics Lab', badge: 'NEW' },
-        { id: 'sensors', icon: Droplets, bn: 'মাটির IoT সেন্সর', en: 'Soil Sensors' },
-      ],
-    },
-    {
-      labelBn: 'বিশ্লেষণ ও বাজার',
-      labelEn: 'Intelligence & Market',
-      items: [
-        { id: 'advisor', icon: BrainCircuit, bn: 'ফসল পরামর্শ (ML)', en: 'Crop Advisor (ML)' },
+        { id: 'followup', icon: Sprout, bn: 'আমার ফসল ও পরিচর্যা', en: 'Soil Crops & Care' },
         { id: 'weather', icon: CloudRain, bn: 'আবহাওয়া ও সেচ', en: 'Weather & Irrigation' },
-        { id: 'market', icon: TrendingDown, bn: 'বাজার ঝুঁকি রাডার', en: 'Market Risk Radar' },
-        { id: 'economics', icon: BarChart3, bn: 'খরচ ও লাভ ল্যাব', en: 'Cost & Profit Lab' },
+        { id: 'hydroponics', icon: Beaker, bn: 'হাইড্রোপনিক খামার', en: 'Hydroponics Lab', badge: 'NEW' },
+        { id: 'sensors', icon: Droplets, bn: 'মাটির সেন্সর (IoT)', en: 'Soil Sensors' },
       ],
     },
     {
-      labelBn: 'জমি ও খামার ব্যবস্থাপনা',
+      labelBn: 'পরামর্শ ও লাভ-ক্ষতি',
+      labelEn: 'Planning & Profit',
+      items: [
+        { id: 'advisor', icon: BrainCircuit, bn: 'কোন ফসল ভালো হবে?', en: 'Crop Advisor (ML)' },
+        { id: 'market', icon: TrendingDown, bn: 'বাজারে দামের ঝুঁকি', en: 'Market Risk Radar' },
+        { id: 'economics', icon: BarChart3, bn: 'খরচ ও লাভ হিসাব', en: 'Cost & Profit Lab' },
+      ],
+    },
+    {
+      labelBn: 'জমি ও খাতা',
       labelEn: 'Land & Farm Setup',
       items: [
-        { id: 'farm', icon: ClipboardList, bn: 'জমি কনফিগার ও খামার লগ', en: 'Land Config & Logs' },
+        { id: 'farm', icon: ClipboardList, bn: 'আমার জমি ও হিসাব', en: 'Land Config & Logs' },
       ],
     },
   ];
@@ -1049,12 +1060,25 @@ export default function App() {
                 ))}
               </nav>
             </div>
-            <button
-              onClick={handleLogout}
-              className="mt-4 w-full rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-bold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300 cursor-pointer"
-            >
-              {lang === 'bn' ? 'লগআউট' : 'Sign Out'}
-            </button>
+            <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowPublicSite(true);
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+              >
+                <Home className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                {lang === 'bn' ? 'পাবলিক ওয়েবসাইট দেখুন' : 'View Public Website'}
+              </button>
+              <button
+                onClick={handleLogout}
+                className="w-full rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-bold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300 cursor-pointer"
+              >
+                {lang === 'bn' ? 'লগআউট' : 'Sign Out'}
+              </button>
+            </div>
           </div>
           <div className="flex-1 bg-slate-950/40 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
         </div>
@@ -1104,13 +1128,15 @@ export default function App() {
               onClick={() => setShowPublicSite(true)}
               aria-label={lang === 'bn' ? 'পাবলিক সাইট দেখুন' : 'Open public site'}
               title={lang === 'bn' ? 'পাবলিক সাইট' : 'Public site'}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
             >
               <Home className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-              <span className="hidden sm:inline">{lang === 'bn' ? 'পাবলিক সাইট' : 'Public site'}</span>
+              <span>{lang === 'bn' ? 'পাবলিক সাইট' : 'Public site'}</span>
             </button>
             <button
               onClick={() => setTravelModalOpen(true)}
+              aria-label={lang === 'bn' ? 'লোকেশন ও জিপিএস সেটিংস' : 'Location and GPS settings'}
+              title={lang === 'bn' ? 'লোকেশন / GPS' : 'Location / GPS'}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 isTravelMode
                   ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200'
@@ -1166,73 +1192,174 @@ export default function App() {
           </div>
         )}
 
-        {/* Spacious, Uncluttered Page Canvas */}
-        <main className="workspace-canvas mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-8 xl:px-10 py-6">
-          {/* PAGE 1: CLEAN TODAY'S OVERVIEW */}
+        {/* Spacious, Mobile-First Page Canvas (extra bottom padding for mobile tab bar) */}
+        <main className="workspace-canvas mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-8 xl:px-10 pt-5 pb-24 lg:py-6">
+          {/* PAGE 1: FARMER-FIRST TODAY'S OVERVIEW */}
           {page === 'overview' && (
-            <div className="space-y-6 fade-up">
-              {/* Clean Welcome & Action Bar */}
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    {lang === 'bn' ? `স্বাগতম, ${user.full_name}` : `Welcome back, ${user.full_name}`}
+            <div className="space-y-5 sm:space-y-6 fade-up">
+              {/* 1. Today's Instant Greeting + Traffic-Light Irrigation Decision Card */}
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-700">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      <span>{lang === 'bn' ? `স্বাগতম, ${user.full_name}` : `Welcome back, ${user.full_name}`}</span>
+                      {autoSeason && (
+                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          {tText(autoSeason.label, lang)}
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="font-display text-lg sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                      {insight
+                        ? tText(insight.personalized_headline, lang)
+                        : lang === 'bn'
+                        ? 'আপনার আজকের খামারের পরামর্শ তৈরি হচ্ছে...'
+                        : 'Preparing today’s farm guidance...'}
+                    </h2>
                   </div>
-                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
-                    {insight
-                      ? tText(insight.personalized_headline, lang)
-                      : lang === 'bn'
-                      ? 'আপনার খামারের তথ্য বিশ্লেষণ হচ্ছে...'
-                      : 'Analyzing your farm telemetry...'}
-                  </h2>
+
+                  {weatherData && (
+                    <div className="flex items-center gap-2 self-start rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 shrink-0">
+                      <CloudRain className="h-4 w-4 text-sky-600" />
+                      <span className="font-mono-num">{weatherData.current_temp_c}°C</span>
+                      <span className="text-slate-400">·</span>
+                      <span className="font-mono-num">{weatherData.rain_next_24h_mm} mm</span>
+                    </div>
+                  )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                  <button
-                    onClick={() => setPage('farm')}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                  >
-                    <MapPin className="h-4 w-4 text-emerald-700" />
-                    {lang === 'bn' ? 'জমি কনফিগার' : 'Configure Land'}
-                  </button>
-                  <button
-                    onClick={() => setPage('hydroponics')}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-bold text-teal-800 hover:bg-teal-100 transition cursor-pointer"
-                  >
-                    <Beaker className="h-4 w-4" />
-                    {lang === 'bn' ? 'হাইড্রোপনিক ল্যাব' : 'Hydroponics Lab'}
-                  </button>
-                  <button
-                    onClick={handleSaveIrrigationDecision}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-800 transition cursor-pointer"
-                  >
-                    <BookmarkCheck className="h-4 w-4" />
-                    {lang === 'bn' ? 'আজকের সিদ্ধান্ত সেভ করুন' : "Save Today's Decision"}
-                  </button>
+
+                {/* Instant Plain-Language Irrigation Action Strip */}
+                {weatherData && (
+                  <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/70 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1 min-w-0">
+                      <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-emerald-800">
+                        <Droplets className="h-3.5 w-3.5 text-emerald-700" />
+                        {lang === 'bn' ? 'আজকের সেচ পরামর্শ (>৮০% বৃষ্টি নীতি)' : 'TODAY’S IRRIGATION ACTION (>80% RULE)'}
+                      </div>
+                      <div className="text-sm sm:text-base font-extrabold text-slate-900">
+                        {tText(weatherData.irrigation.headline, lang)}
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {tText(weatherData.irrigation.explanation, lang)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleSaveIrrigationDecision}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-800 transition cursor-pointer"
+                      >
+                        <BookmarkCheck className="h-3.5 w-3.5" />
+                        {lang === 'bn' ? 'সিদ্ধান্ত সেভ করুন' : 'Save Decision'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPage('weather')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                      >
+                        {lang === 'bn' ? 'বিস্তারিত' : 'Details'}
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Big Thumb-Friendly Farmer Quick Tasks (Zero Jargon, 2x2 Mobile / 4x1 Desktop) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between px-0.5">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                    {lang === 'bn' ? 'দ্রুত কাজ করুন (১ ক্লিকে)' : 'QUICK FARM ACTIONS'}
+                  </h3>
+                </div>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {[
+                    {
+                      id: 'advisor' as WorkspacePage,
+                      icon: Sprout,
+                      iconCls: 'bg-emerald-50 text-emerald-700',
+                      titleBn: 'কোন ফসল লাগাবো?',
+                      titleEn: 'Pick Best Crop',
+                      subBn: 'জমি ও বাজার বুঝে পরামর্শ',
+                      subEn: 'ML & soil suitability',
+                    },
+                    {
+                      id: 'farm' as WorkspacePage,
+                      icon: MapPin,
+                      iconCls: 'bg-amber-50 text-amber-700',
+                      titleBn: 'আমার জমি সাজান',
+                      titleEn: 'Configure Land',
+                      subBn: 'প্লট, উঁচু/নিচু ও বিঘা',
+                      subEn: 'Plots, sections & bigha',
+                    },
+                    {
+                      id: 'hydroponics' as WorkspacePage,
+                      icon: Beaker,
+                      iconCls: 'bg-teal-50 text-teal-700',
+                      titleBn: 'হাইড্রোপনিক খামার',
+                      titleEn: 'Hydroponics Lab',
+                      subBn: 'pH/EC ও প্রতি গাছে লাভ',
+                      subEn: 'NFT/DWC & unit profit',
+                    },
+                    {
+                      id: 'market' as WorkspacePage,
+                      icon: TrendingDown,
+                      iconCls: 'bg-rose-50 text-rose-700',
+                      titleBn: 'দাম কমার ঝুঁকি',
+                      titleEn: 'Market Risk',
+                      subBn: 'হুজুগে চাষ আগেই জানুন',
+                      subEn: 'Spot crop oversupply',
+                    },
+                  ].map((tile) => {
+                    const TileIcon = tile.icon;
+                    return (
+                      <button
+                        key={tile.id}
+                        type="button"
+                        onClick={() => setPage(tile.id)}
+                        className="group rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md active:scale-[0.99] cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tile.iconCls}`}>
+                            <TileIcon className="h-4 w-4" />
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-700" />
+                        </div>
+                        <div className="mt-3 text-sm font-extrabold text-slate-900">
+                          {lang === 'bn' ? tile.titleBn : tile.titleEn}
+                        </div>
+                        <div className="mt-0.5 text-[11px] font-medium text-slate-500 leading-snug">
+                          {lang === 'bn' ? tile.subBn : tile.subEn}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* 4 Clean KPI Cards (Zero Overflow, High Scannability) */}
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-500">
+              {/* 3. Four Glanceable Key Numbers (2x2 on Mobile, 4-across on Desktop) */}
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">
                       {weatherData?.soil_moisture_source === 'sensor'
-                        ? lang === 'bn' ? 'লাইভ সেন্সর আর্দ্রতা' : 'Live Sensor Moisture'
-                        : lang === 'bn' ? 'মাটির রস সূচক' : 'Soil Moisture Index'}
+                        ? lang === 'bn' ? 'সেন্সর আর্দ্রতা' : 'Sensor Moisture'
+                        : lang === 'bn' ? 'মাটির রস' : 'Soil Moisture'}
                     </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
-                      <Droplets className="h-4 w-4" />
+                    <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600 shrink-0">
+                      <Droplets className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </span>
                   </div>
-                  <div className="mt-3 flex items-baseline justify-between gap-2">
-                    <span className="font-mono-num text-2xl font-extrabold text-slate-900">
+                  <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-1.5">
+                    <span className="font-mono-num text-xl sm:text-2xl font-extrabold text-slate-900">
                       {weatherData ? `${weatherData.current_soil_moisture_pct}%` : '—'}
                     </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                      {weatherData ? `${weatherData.rain_next_24h_mm} mm / 24h` : 'Syncing'}
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                      {weatherData ? `${weatherData.rain_next_24h_mm} mm` : '—'}
                     </span>
                   </div>
-                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
                     <div
                       className="h-full rounded-full bg-sky-500 transition-all"
                       style={{ width: `${Math.min(100, weatherData?.current_soil_moisture_pct ?? 0)}%` }}
@@ -1240,24 +1367,24 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-500">
-                      {lang === 'bn' ? 'সেরা ফসল স্কোর' : 'Top Crop Score'}
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">
+                      {lang === 'bn' ? 'সেরা ফসল' : 'Top Crop'}
                     </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                      <Sprout className="h-4 w-4" />
+                    <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 shrink-0">
+                      <Sprout className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </span>
                   </div>
-                  <div className="mt-3 flex items-baseline justify-between gap-2">
-                    <span className="font-mono-num text-2xl font-extrabold text-slate-900">
+                  <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-1.5">
+                    <span className="font-mono-num text-xl sm:text-2xl font-extrabold text-slate-900">
                       {advisorData ? `${Math.round(advisorData.top_recommendation.decision_score)}/100` : '—'}
                     </span>
-                    <span className="max-w-28 truncate rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
-                      {advisorData ? tText(advisorData.top_recommendation.name, lang) : 'Syncing'}
+                    <span className="max-w-24 truncate rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                      {advisorData ? tText(advisorData.top_recommendation.name, lang) : '—'}
                     </span>
                   </div>
-                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-emerald-50">
+                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-emerald-50">
                     <div
                       className="h-full rounded-full bg-emerald-600 transition-all"
                       style={{ width: `${Math.min(100, advisorData?.top_recommendation.decision_score ?? 0)}%` }}
@@ -1265,16 +1392,16 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-500">
-                      {lang === 'bn' ? 'সম্ভাব্য নিট লাভ' : 'Projected Net Profit'}
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">
+                      {lang === 'bn' ? 'সম্ভাব্য লাভ' : 'Projected Profit'}
                     </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
-                      <Wallet className="h-4 w-4" />
+                    <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700 shrink-0">
+                      <Wallet className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </span>
                   </div>
-                  <div className="mt-3 font-mono-num text-2xl font-extrabold text-slate-900">
+                  <div className="mt-2.5 font-mono-num text-xl sm:text-2xl font-extrabold text-slate-900 truncate">
                     {economicsData
                       ? formatBDT(
                           economicsData.strategies.find((strategy) => strategy.recommended)?.net_profit_bdt
@@ -1286,26 +1413,26 @@ export default function App() {
                         )
                       : '—'}
                   </div>
-                  <div className="mt-2 truncate text-xs font-medium text-slate-500">
+                  <div className="mt-1.5 truncate text-[11px] font-medium text-slate-500">
                     {economicsData
                       ? `${tText(economicsData.crop_name, lang)} · ${economicsData.best_strategy.toUpperCase()}`
                       : lang === 'bn' ? 'হিসাব হচ্ছে...' : 'Calculating...'}
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-500">
-                      {lang === 'bn' ? 'মোট সঞ্চিত ব্যয়' : 'Estimated Savings'}
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">
+                      {lang === 'bn' ? 'মোট সাশ্রয়' : 'Saved So Far'}
                     </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
-                      <ShieldCheck className="h-4 w-4" />
+                    <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300 shrink-0">
+                      <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </span>
                   </div>
-                  <div className="mt-3 font-mono-num text-2xl font-extrabold text-slate-900">
+                  <div className="mt-2.5 font-mono-num text-xl sm:text-2xl font-extrabold text-slate-900 truncate">
                     {formatBDT(totalSavedBdt, lang, activeCurrency.code, activeCurrency.per_bdt)}
                   </div>
-                  <div className="mt-2 text-xs font-medium text-slate-500">
+                  <div className="mt-1.5 text-[11px] font-medium text-slate-500">
                     {lang === 'bn'
                       ? `${decisionLogs.length}টি সংরক্ষিত সিদ্ধান্ত`
                       : `${decisionLogs.length} logged decisions`}
@@ -1313,14 +1440,14 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 2 Actionable Priority Cards */}
-              <div className="grid gap-5 lg:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between gap-4">
+              {/* 4. Active Crop Care + Budget & Market Advice */}
+              <div className="grid gap-4 lg:grid-cols-3">
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-4 lg:col-span-2">
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
                         <Sprout className="h-3.5 w-3.5" />
-                        {lang === 'bn' ? 'চলমান ফসল ফলো-আপ' : 'Active Crop Follow-Up'}
+                        {lang === 'bn' ? 'চলমান ফসলের পরিচর্যা' : 'Active Crop Care'}
                       </span>
                       {activeFollowup && (
                         <span className="font-mono-num text-xs font-bold text-slate-500">
@@ -1339,85 +1466,42 @@ export default function App() {
                         </p>
                       </>
                     ) : (
-                      <p className="text-sm text-slate-600">
-                        {lang === 'bn'
-                          ? 'এখনো কোনো মাটির ফসল চালু নেই। ফসল পরামর্শ থেকে নতুন ফসল শুরু করুন।'
-                          : 'No active soil crop tracked yet. Start one from Crop Advisor.'}
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    onClick={() => setPage(activeFollowup ? 'followup' : 'advisor')}
-                    className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition cursor-pointer"
-                  >
-                    {activeFollowup
-                      ? lang === 'bn' ? 'পরিচর্যা চেকলিস্ট খুলুন' : 'Open Care Checklist'
-                      : lang === 'bn' ? 'ফসল নির্বাচন করুন' : 'Choose a Crop'}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between gap-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
-                        <CloudRain className="h-3.5 w-3.5" />
-                        {lang === 'bn' ? 'আজকের সেচ সিদ্ধান্ত (>৮০% নীতি)' : 'Irrigation Verdict (>80% Rule)'}
-                      </span>
-                      {weatherData && (
-                        <span className="font-mono-num text-xs font-semibold text-slate-500">
-                          {weatherData.current_temp_c}°C · {weatherData.current_soil_moisture_pct}%
-                        </span>
-                      )}
-                    </div>
-                    {weatherData && (
-                      <>
-                        <h3 className="text-lg font-bold text-slate-900">
-                          {tText(weatherData.irrigation.headline, lang)}
+                      <div className="space-y-1">
+                        <h3 className="text-base font-bold text-slate-900">
+                          {lang === 'bn' ? 'এখনো কোনো মাটির ফসল চালু করা হয়নি' : 'No active soil crop tracked yet'}
                         </h3>
-                        <p className="text-sm text-slate-600 leading-relaxed">
-                          {tText(weatherData.irrigation.explanation, lang)}
+                        <p className="text-xs sm:text-sm text-slate-600">
+                          {lang === 'bn'
+                            ? '“কোন ফসল ভালো হবে?” থেকে একটি ফসল বেছে চাষ শুরু করলেই প্রতিদিন ধাপে ধাপে পরিচর্যার চেকলিস্ট পাবেন।'
+                            : 'Start a crop from Crop Advisor to unlock daily stage-by-stage care checklists and sensor-linked advice.'}
                         </p>
-                      </>
+                      </div>
                     )}
                   </div>
-                  <button
-                    onClick={() => setPage('weather')}
-                    className="inline-flex w-fit items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer"
-                  >
-                    {lang === 'bn' ? '৭২ ঘণ্টার পূর্বাভাস ও স্প্রে উইন্ডো' : 'Inspect 72h Forecast & Spray Window'}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      onClick={() => setPage(activeFollowup ? 'followup' : 'advisor')}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition cursor-pointer"
+                    >
+                      {activeFollowup
+                        ? lang === 'bn' ? 'পরিচর্যা চেকলিস্ট খুলুন' : 'Open Care Checklist'
+                        : lang === 'bn' ? 'নতুন ফসল শুরু করুন' : 'Start a Crop'}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      onClick={() => setPage('economics')}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                    >
+                      <BarChart3 className="h-3.5 w-3.5 text-emerald-700" />
+                      {lang === 'bn' ? 'খরচ ও লাভ হিসাব' : 'Cost & Profit Lab'}
+                    </button>
+                  </div>
                 </div>
-              </div>
-
-              {/* Quick Access Row: Hydroponics + Budget + Storage */}
-              <div className="grid gap-4 md:grid-cols-3">
-                <button
-                  type="button"
-                  onClick={() => setPage('hydroponics')}
-                  className="rounded-2xl border border-teal-200/90 bg-gradient-to-br from-teal-50 to-white p-5 text-left transition hover:border-teal-300 hover:shadow-sm cursor-pointer"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white">
-                      <Beaker className="h-4 w-4" />
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-teal-700" />
-                  </div>
-                  <div className="mt-3 text-sm font-extrabold text-slate-900">
-                    {lang === 'bn' ? 'হাইড্রোপনিক ও পানির মান' : 'Hydroponics & Water Quality'}
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                    {lang === 'bn'
-                      ? 'NFT/DWC ট্যাংক, pH/EC/DO সেন্সর, নিউট্রিয়েন্ট রেসিপি ও প্রতি গাছে লাভ পরিচালনা করুন।'
-                      : 'Manage NFT/DWC tanks, pH/EC/DO sensors, nutrient recipes, and profit per plant.'}
-                  </p>
-                </button>
 
                 {insight && (
-                  <>
+                  <div className="space-y-4">
                     <div
-                      className={`rounded-2xl border p-5 text-xs space-y-2.5 ${
+                      className={`rounded-2xl border p-5 text-xs space-y-2 ${
                         insight.budget_status === 'WITHIN_BUDGET'
                           ? 'border-slate-200/90 bg-white text-slate-800'
                           : 'border-rose-200 bg-rose-50/70 text-rose-950'
@@ -1429,14 +1513,14 @@ export default function App() {
                         ) : (
                           <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
                         )}
-                        {lang === 'bn' ? 'বাজেট সামঞ্জস্য' : 'Seasonal Budget'}
+                        {lang === 'bn' ? 'বাজেট অবস্থা' : 'Seasonal Budget'}
                       </div>
                       <p className="leading-relaxed text-slate-600">
                         {tText(insight.budget_message, lang)}
                       </p>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 text-xs space-y-2.5 text-slate-800">
+                    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 text-xs space-y-2 text-slate-800">
                       <div className="flex items-center gap-2 font-bold text-sm">
                         <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
                         {lang === 'bn' ? 'সংরক্ষণ ও বাজার কৌশল' : 'Storage & Market Tip'}
@@ -1445,7 +1529,7 @@ export default function App() {
                         {tText(insight.storage_advice, lang)}
                       </p>
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
@@ -1610,6 +1694,46 @@ export default function App() {
             />
           )}
         </main>
+
+        {/* Native-App-Style Mobile Bottom Navigation Bar (<1024px) */}
+        <nav
+          aria-label={lang === 'bn' ? 'মোবাইল নেভিগেশন' : 'Mobile workspace navigation'}
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200/90 bg-white/95 px-1.5 py-1.5 backdrop-blur-md shadow-[0_-8px_24px_rgba(15,23,42,0.06)] lg:hidden dark:border-slate-800 dark:bg-slate-900/95"
+          style={{ paddingBottom: 'max(0.4rem, env(safe-area-inset-bottom))' }}
+        >
+          {[
+            { id: 'overview' as WorkspacePage, icon: LayoutDashboard, bn: 'আজকের কাজ', en: 'Today' },
+            { id: 'followup' as WorkspacePage, icon: Sprout, bn: 'ফসল', en: 'Crops' },
+            { id: 'weather' as WorkspacePage, icon: CloudRain, bn: 'সেচ', en: 'Water' },
+            { id: 'hydroponics' as WorkspacePage, icon: Beaker, bn: 'হাইড্রো', en: 'Hydro' },
+          ].map((tab) => {
+            const TabIcon = tab.icon;
+            const active = page === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setPage(tab.id)}
+                className={`flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-bold transition cursor-pointer ${
+                  active
+                    ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                }`}
+              >
+                <TabIcon className="h-4 w-4" />
+                <span className="truncate max-w-full">{lang === 'bn' ? tab.bn : tab.en}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-bold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition cursor-pointer"
+          >
+            <Menu className="h-4 w-4" />
+            <span>{lang === 'bn' ? 'আরও' : 'More'}</span>
+          </button>
+        </nav>
       </div>
 
       {/* Modals */}
