@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, Calculator, Leaf, Scale, ShieldCheck, Users } from 'lucide-react';
+import { Award, Calculator, Leaf, Scale, ShieldCheck, Users } from './Icons';
 import {
   Bar,
   BarChart,

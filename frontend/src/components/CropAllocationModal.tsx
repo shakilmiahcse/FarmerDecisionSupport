@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, Search, Settings2, X } from 'lucide-react';
+import { CheckCircle2, Search, Settings2, X } from './Icons';
 import { SOIL_LABELS, tText } from '../i18n/translations';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { showErrorAlert } from '../utils/sweetAlert';

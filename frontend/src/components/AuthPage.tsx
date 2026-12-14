@@ -13,7 +13,7 @@ import {
   Sprout,
   Sun,
   User,
-} from 'lucide-react';
+} from './Icons';
 import { api } from '../services/api';
 import { tText } from '../i18n/translations';
 import type { AuthResponse, AutoSeasonInfo, Lang } from '../types/api';

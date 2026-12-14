@@ -28,7 +28,7 @@ import {
   UserPlus,
   Wallet,
   X,
-} from 'lucide-react';
+} from './components/Icons';
 import { api, getStoredToken, setStoredToken } from './services/api';
 import { formatBDT, tText } from './i18n/translations';
 import { CurrencyProvider } from './i18n/CurrencyContext';

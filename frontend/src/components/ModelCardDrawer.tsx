@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { BrainCircuit, CheckCircle2, Database, ExternalLink, Globe, X } from 'lucide-react';
+import { BrainCircuit, CheckCircle2, Database, ExternalLink, Globe, X } from './Icons';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import type { Lang, ModelCardResponse } from '../types/api';
 

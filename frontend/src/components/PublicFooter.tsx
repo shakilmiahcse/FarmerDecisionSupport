@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Beaker, CloudRain, Globe, ShieldCheck, Sprout } from 'lucide-react';
+import { ArrowRight, Beaker, CloudRain, Globe, ShieldCheck, Sprout } from './Icons';
 import type { Lang } from '../types/api';
 
 interface Props {

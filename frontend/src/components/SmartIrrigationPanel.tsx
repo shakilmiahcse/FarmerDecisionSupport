@@ -7,7 +7,7 @@ import {
   ShieldAlert,
   Thermometer,
   Wind,
-} from 'lucide-react';
+} from './Icons';
 import {
   Area,
   Bar,

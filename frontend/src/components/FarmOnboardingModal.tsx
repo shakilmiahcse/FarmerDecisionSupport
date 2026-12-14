@@ -12,7 +12,7 @@ import {
   Trash2,
   Wallet,
   X,
-} from 'lucide-react';
+} from './Icons';
 import { SOIL_LABELS, tText, UNIT_LABELS } from '../i18n/translations';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { api } from '../services/api';

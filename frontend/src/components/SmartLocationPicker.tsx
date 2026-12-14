@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Crosshair, Loader2, MapPin, Search } from 'lucide-react';
+import { Crosshair, Loader2, MapPin, Search } from './Icons';
 import { api } from '../services/api';
 import type { Lang, LocationSearchResult } from '../types/api';
 

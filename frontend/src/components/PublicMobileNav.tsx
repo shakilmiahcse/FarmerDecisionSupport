@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, BrainCircuit, Home, LogIn, UserPlus } from 'lucide-react';
+import { BookOpen, BrainCircuit, Home, LogIn, UserPlus } from './Icons';
 import type { Lang } from '../types/api';
 
 interface Props {

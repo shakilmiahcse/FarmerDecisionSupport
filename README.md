@@ -102,7 +102,7 @@ AgriPulse DSS treats SQLite as a strict relational store rather than an unstruct
 | **Backend** | Python 3.12, FastAPI 0.115, Pydantic v2, Uvicorn, HTTPX, PBKDF2-HMAC-SHA256 |
 | **Database** | SQLite 3 (WAL mode, Foreign Keys, Triggers, Versioned Migrations `v1`–`v4`, Online Backup API) |
 | **Machine Learning** | scikit-learn, NumPy, Pandas, Joblib (seeded deterministic training & local inference) |
-| **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, Lucide Icons, Recharts, SweetAlert2 |
+| **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, Font Awesome 6, Recharts, SweetAlert2 |
 | **External Data** | Open-Meteo Forecast API (with location-keyed cache & offline climatology fallback) |
 | **Testing & DevOps** | Pytest (24 automated tests), FastAPI TestClient, Docker & Docker Compose, Nginx |
 

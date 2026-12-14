@@ -15,7 +15,7 @@ import {
   Trash2,
   Waves,
   X,
-} from 'lucide-react';
+} from './Icons';
 import { api, getApiBaseUrl } from '../services/api';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { showConfirmDialog, showErrorAlert, showSuccessToast } from '../utils/sweetAlert';

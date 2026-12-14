@@ -13,7 +13,7 @@ import {
   Trash2,
   Wallet,
   X,
-} from 'lucide-react';
+} from './Icons';
 import { formatBDT, SOIL_LABELS, tText, UNIT_LABELS } from '../i18n/translations';
 import { useCurrency } from '../i18n/CurrencyContext';
 import { PaginationControls } from './PaginationControls';

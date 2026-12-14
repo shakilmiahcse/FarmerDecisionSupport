@@ -8,13 +8,13 @@ import {
   CloudRain,
   Coins,
   Layers,
+  Lightbulb,
   MapPin,
   ShieldCheck,
-  Sparkles,
   Sprout,
   TrendingDown,
   XCircle,
-} from 'lucide-react';
+} from './Icons';
 import type { Lang } from '../types/api';
 
 interface Props {
@@ -149,7 +149,7 @@ const CHAPTERS: StoryChapter[] = [
     metricValueBn: 'অযথা সেচ + হুজুগে চাষ',
     metricValueEn: 'Wasted Irrigation + Gluts',
     accent: 'amber',
-    icon: Sparkles,
+    icon: Lightbulb,
   },
   {
     id: 'chapter-2',

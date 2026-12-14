@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Search, ShieldCheck, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Search, ShieldCheck, TrendingDown, TrendingUp } from './Icons';
 import {
   Bar,
   BarChart,

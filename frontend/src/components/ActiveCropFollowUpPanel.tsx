@@ -9,7 +9,7 @@ import {
   Pencil,
   Sprout,
   Archive,
-} from 'lucide-react';
+} from './Icons';
 import { tText } from '../i18n/translations';
 import type { ActiveCropFollowUp, CareTaskItem, Lang } from '../types/api';
 

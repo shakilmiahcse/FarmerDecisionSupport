@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Compass, Home, MapPin, Navigation, X } from 'lucide-react';
+import { Compass, Home, MapPin, Navigation, X } from './Icons';
 import { SOIL_LABELS, tText } from '../i18n/translations';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SmartLocationPicker, type SelectedLocation } from './SmartLocationPicker';

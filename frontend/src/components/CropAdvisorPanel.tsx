@@ -14,7 +14,7 @@ import {
   TrendingDown,
   TrendingUp,
   X,
-} from 'lucide-react';
+} from './Icons';
 import {
   formatBDT,
   formatWeight,

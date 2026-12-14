@@ -12,12 +12,11 @@ import {
   Layers,
   Plus,
   RefreshCw,
-  Sparkles,
   Sprout,
   Thermometer,
   Waves,
   X,
-} from 'lucide-react';
+} from './Icons';
 import { api } from '../services/api';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { showErrorAlert, showSuccessToast } from '../utils/sweetAlert';
@@ -610,7 +609,7 @@ export const HydroponicsPanel: React.FC<Props> = ({ lang, crops }) => {
       {!loading && systems.length === 0 && (
         <div className="rounded-2xl border border-dashed border-emerald-300 bg-white p-8 text-center space-y-5">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
-            <Sparkles className="h-6 w-6" />
+            <FlaskConical className="h-6 w-6" />
           </div>
           <div className="mx-auto max-w-lg space-y-1.5">
             <h3 className="text-lg font-extrabold text-slate-900">
@@ -629,7 +628,7 @@ export const HydroponicsPanel: React.FC<Props> = ({ lang, crops }) => {
               onClick={handleQuickStarterSetup}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sprout className="h-4 w-4" />
               {lang === 'bn' ? '১-ক্লিক স্যাম্পল NFT লেটুস সেটআপ' : '1-Click Starter NFT Lettuce Setup'}
             </button>
             <button
