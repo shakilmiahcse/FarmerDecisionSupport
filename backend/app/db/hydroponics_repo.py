@@ -14,6 +14,7 @@ from app.services.hydroponics_service import (
     compute_cycle_profitability,
     evaluate_water_quality_alerts,
 )
+from app.services.notification_hub import notification_hub
 from app.services.time_utils import (
     evaluate_reading_freshness,
     normalize_iso_timestamp,
@@ -21,6 +22,30 @@ from app.services.time_utils import (
     utc_now,
     utc_now_iso,
 )
+
+
+def _push_hydro_alert_live(user_id: int, alert: Dict[str, Any]) -> None:
+    sev = str(alert.get("severity") or "medium").lower()
+    mapped = "critical" if sev == "critical" else "high" if sev in ("high", "warning") else "medium"
+    now_iso = utc_now_iso()
+    notification_hub.publish_to_user_sync(
+        user_id,
+        {
+            "type": "urgent_alert",
+            "alert": {
+                "id": f"hydro-{alert['id']}-open",
+                "severity": mapped,
+                "category": "hydroponics",
+                "titleBn": f"হাইড্রোপনিক সতর্কতা: {alert['title']}",
+                "titleEn": f"Hydroponic Alert: {alert['title']}",
+                "bodyBn": alert.get("details") or "পানির মান বা সিস্টেম দ্রুত পরীক্ষা করুন।",
+                "bodyEn": alert.get("details") or "Inspect reservoir parameters or pump immediately.",
+                "targetPage": "hydroponics",
+                "createdAt": now_iso,
+            },
+            "ts": now_iso,
+        },
+    )
 
 
 # ---------- Systems & Reservoirs ----------
@@ -887,7 +912,9 @@ def record_hydro_reading_authenticated(user_id: int, data: Dict[str, Any]) -> Di
             data=data,
         )
         conn.commit()
-        return out
+    for alert in out.get("triggered_alerts", []):
+        _push_hydro_alert_live(user_id, alert)
+    return out
 
 
 def record_hydro_reading_iot(
@@ -920,7 +947,10 @@ def record_hydro_reading_iot(
             data=payload,
         )
         conn.commit()
-        return out
+        owner_id = int(sensor["user_id"])
+    for alert in out.get("triggered_alerts", []):
+        _push_hydro_alert_live(owner_id, alert)
+    return out
 
 
 def list_hydro_readings(
@@ -1103,7 +1133,9 @@ def create_hydro_alert(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
         )
         conn.commit()
         aid = int(cur.lastrowid)
-    return next(a for a in list_hydro_alerts(user_id, limit=100) if a["id"] == aid)
+    created = next(a for a in list_hydro_alerts(user_id, limit=100) if a["id"] == aid)
+    _push_hydro_alert_live(user_id, created)
+    return created
 
 
 def list_hydro_alerts(

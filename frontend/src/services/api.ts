@@ -157,6 +157,13 @@ export const api = {
 
   getMe: () => requestJson<MeResponse>('/api/v1/auth/me', undefined, true),
 
+  triggerTestLiveNotification: () =>
+    requestJson<{ delivered_connections: number; alert: Record<string, unknown> }>(
+      '/api/v1/notifications/test-push',
+      { method: 'POST' },
+      true,
+    ),
+
   getFarmPlots: () => requestJson<FarmPlot[]>('/api/v1/plots', undefined, true),
 
   createFarmPlot: (body: {

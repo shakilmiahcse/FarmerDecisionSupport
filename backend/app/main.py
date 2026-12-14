@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,17 +14,20 @@ from app.api.routes import (
     hydroponics,
     location,
     market_and_meta,
+    notifications,
     profile,
     soil_sensors,
     weather,
 )
 from app.db.database import init_db
 from app.ml.inference import ml_engine
+from app.services.notification_hub import notification_hub
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     # Initialize SQLite database (with demo farmer profiles) & preload local ML models
+    notification_hub.bind_loop(asyncio.get_running_loop())
     init_db()
     ml_engine.ensure_loaded()
     yield
@@ -58,6 +62,7 @@ app.include_router(soil_sensors.management_router)
 app.include_router(soil_sensors.iot_router)
 app.include_router(hydroponics.router)
 app.include_router(hydroponics.iot_router)
+app.include_router(notifications.router)
 app.include_router(decisions.router)
 app.include_router(market_and_meta.router)
 

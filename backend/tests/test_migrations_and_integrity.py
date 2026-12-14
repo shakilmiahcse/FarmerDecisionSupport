@@ -398,3 +398,37 @@ def test_update_plot_sections_and_auto_inherit_terrain():
     assert alloc.status_code == 200
     assert alloc.json()["terrain_type"] == "low"
 
+
+def test_websocket_live_notifications_and_test_push():
+    user = _register("wslive")
+    token = user["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Unauthenticated/invalid token WebSocket is rejected cleanly with code 1008
+    import pytest
+    from starlette.websockets import WebSocketDisconnect
+
+    with pytest.raises(WebSocketDisconnect) as exc_info:
+        with client.websocket_connect("/api/v1/ws/notifications?token=invalid.token.value"):
+            pass
+    assert exc_info.value.code == 1008
+
+    # Valid authenticated WebSocket receives connected event + ping/pong + real-time test-push
+    with client.websocket_connect(f"/api/v1/ws/notifications?token={token}") as ws:
+        connected = ws.receive_json()
+        assert connected["type"] == "connected"
+        assert connected["user_id"] == user["user"]["id"]
+
+        ws.send_text("ping")
+        pong = ws.receive_json()
+        assert pong["type"] == "pong"
+
+        res = client.post("/api/v1/notifications/test-push", headers=headers)
+        assert res.status_code == 200
+        assert res.json()["delivered_connections"] >= 1
+
+        pushed = ws.receive_json()
+        assert pushed["type"] == "urgent_alert"
+        assert pushed["alert"]["id"].startswith("ws-test-")
+
+

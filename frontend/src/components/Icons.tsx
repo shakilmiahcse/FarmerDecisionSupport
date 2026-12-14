@@ -10,6 +10,7 @@ import {
   faArrowUpRightFromSquare,
   faAward,
   faBars,
+  faBell,
   faBookmark,
   faBookOpen,
   faBoxArchive,
@@ -35,6 +36,7 @@ import {
   faCopy,
   faCrosshairs,
   faDatabase,
+  faDownload,
   faDroplet,
   faEnvelope,
   faEye,
@@ -53,6 +55,7 @@ import {
   faLock,
   faMagnifyingGlass,
   faMicrochip,
+  faMobileScreenButton,
   faMoon,
   faPenToSquare,
   faPlay,
@@ -63,6 +66,7 @@ import {
   faScaleBalanced,
   faSeedling,
   faShieldHalved,
+  faShareNodes,
   faSliders,
   faSpinner,
   faStar,
@@ -109,6 +113,7 @@ export const ArrowUpRight = makeFaIcon(faArrowUpRightFromSquare);
 export const Award = makeFaIcon(faAward);
 export const BarChart3 = makeFaIcon(faChartColumn);
 export const Beaker = makeFaIcon(faFlask);
+export const Bell = makeFaIcon(faBell);
 export const BookmarkCheck = makeFaIcon(faBookmark);
 export const BookOpen = makeFaIcon(faBookOpen);
 export const BrainCircuit = makeFaIcon(faBrain);
@@ -131,6 +136,7 @@ export const Cpu = makeFaIcon(faMicrochip);
 export const Crosshair = makeFaIcon(faCrosshairs);
 export const Database = makeFaIcon(faDatabase);
 export const DollarSign = makeFaIcon(faSackDollar);
+export const Download = makeFaIcon(faDownload);
 export const Droplets = makeFaIcon(faDroplet);
 export const ExternalLink = makeFaIcon(faArrowUpRightFromSquare);
 export const Eye = makeFaIcon(faEye);
@@ -160,9 +166,11 @@ export const RefreshCw = makeFaIcon(faArrowsRotate);
 export const Scale = makeFaIcon(faScaleBalanced);
 export const Search = makeFaIcon(faMagnifyingGlass);
 export const Settings2 = makeFaIcon(faSliders);
+export const Share2 = makeFaIcon(faShareNodes);
 export const ShieldAlert = makeFaIcon(faCircleExclamation);
 export const ShieldCheck = makeFaIcon(faShieldHalved);
 export const SlidersHorizontal = makeFaIcon(faSliders);
+export const Smartphone = makeFaIcon(faMobileScreenButton);
 export const Sprout = makeFaIcon(faSeedling);
 export const Star = makeFaIcon(faStar);
 export const Sun = makeFaIcon(faSun);

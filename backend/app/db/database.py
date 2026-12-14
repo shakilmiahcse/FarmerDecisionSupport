@@ -1595,7 +1595,7 @@ def record_soil_sensor_reading(
         conn.execute("BEGIN IMMEDIATE")
         sensor = conn.execute(
             """
-            SELECT id, api_key_hash, dry_reference_pct, wet_reference_pct
+            SELECT id, user_id, name, zone_name, api_key_hash, dry_reference_pct, wet_reference_pct
             FROM soil_sensors
             WHERE device_uid = ? AND is_active = 1
             """,
@@ -1656,6 +1656,31 @@ def record_soil_sensor_reading(
             (sensor["id"], sensor["id"]),
         )
         conn.commit()
+        sensor_user_id = int(sensor["user_id"])
+        sensor_name = str(sensor["name"])
+        sensor_zone = str(sensor["zone_name"])
+    eff_moisture = calibrated if calibrated is not None else float(moisture_pct)
+    if eff_moisture <= 25.0:
+        from app.services.notification_hub import notification_hub
+
+        notification_hub.publish_to_user_sync(
+            sensor_user_id,
+            {
+                "type": "urgent_alert",
+                "alert": {
+                    "id": f"soil-dry-{int(cur.lastrowid)}",
+                    "severity": "critical" if eff_moisture <= 15.0 else "high",
+                    "category": "weather",
+                    "titleBn": f"মাটি শুষ্ক সতর্কতা ({sensor_name})",
+                    "titleEn": f"Dry Soil Alert ({sensor_name})",
+                    "bodyBn": f"{sensor_zone} অংশে মাটির আর্দ্রতা কমে {eff_moisture:.1f}% হয়েছে—সেচ যাচাই করুন।",
+                    "bodyEn": f"Soil moisture in {sensor_zone} dropped to {eff_moisture:.1f}%—check irrigation.",
+                    "targetPage": "sensors",
+                    "createdAt": received_at,
+                },
+                "ts": received_at,
+            },
+        )
     return {
         "reading_id": int(cur.lastrowid),
         "received_at": received_at,

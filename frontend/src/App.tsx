@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,6 +12,7 @@ import {
   ClipboardList,
   CloudRain,
   Compass,
+  Download,
   Droplets,
   Globe,
   Home,
@@ -33,7 +34,17 @@ import { api, getStoredToken, setStoredToken } from './services/api';
 import { formatBDT, tText } from './i18n/translations';
 import { CurrencyProvider } from './i18n/CurrencyContext';
 import { useBodyScrollLock } from './hooks/useBodyScrollLock';
-import { showConfirmDialog, showErrorAlert, showSuccessToast } from './utils/sweetAlert';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { useLiveNotifications } from './hooks/useLiveNotifications';
+import {
+  buildUrgentFarmAlerts,
+  dispatchNewUrgentAlerts,
+  getNotificationPermission,
+  sendDeviceNotification,
+  type NotificationPermissionState,
+  type UrgentFarmAlert,
+} from './services/notifications';
+import { showConfirmDialog, showErrorAlert, showInfoToast, showSuccessToast } from './utils/sweetAlert';
 import { PublicHomePage } from './components/PublicHomePage';
 import { FarmerStoryPage } from './components/FarmerStoryPage';
 import { DocsGuidePage } from './components/DocsGuidePage';
@@ -52,6 +63,8 @@ import { CostProfitSimulator } from './components/CostProfitSimulator';
 import { ModelCardDrawer } from './components/ModelCardDrawer';
 import { SoilSensorPanel } from './components/SoilSensorPanel';
 import { HydroponicsPanel } from './components/HydroponicsPanel';
+import { PwaInstallNoticeModal } from './components/PwaInstallNoticeModal';
+import { NotificationDropdown } from './components/NotificationDropdown';
 import type { SelectedLocation } from './components/SmartLocationPicker';
 import type {
   ActiveCropFollowUp,
@@ -65,6 +78,7 @@ import type {
   EconomicsResponse,
   FarmProfileResponse,
   FertilizerStrategy,
+  HydroObservationAlertView,
   Lang,
   MarketRadarResponse,
   ModelCardResponse,
@@ -148,6 +162,12 @@ export default function App() {
   const [cropAllocationOpen, setCropAllocationOpen] = useState(false);
   const [allocationCropId, setAllocationCropId] = useState<string | null>(null);
   const [allocationEditing, setAllocationEditing] = useState<ActiveCropFollowUp | null>(null);
+  const { canPromptNative, isInstalled, isIos, promptInstall } = usePwaInstall();
+  const [pwaModalOpen, setPwaModalOpen] = useState(false);
+  const [notifPermission, setNotifPermission] = useState<NotificationPermissionState>(getNotificationPermission);
+  const [hydroAlerts, setHydroAlerts] = useState<HydroObservationAlertView[]>([]);
+  const [livePushAlerts, setLivePushAlerts] = useState<UrgentFarmAlert[]>([]);
+  const [seenAlertIds, setSeenAlertIds] = useState<Set<string>>(() => new Set());
 
   // Auth & Persistent User State
   const [authChecking, setAuthChecking] = useState(true);
@@ -400,6 +420,151 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [user, autoSeason, selectedCropId, regionId, soilType, soilN, soilP, soilK, soilPh, landArea, areaUnit, laborWage, customPrice, irrigationsSaved]);
 
+  // Listen for Service Worker notification clicks & ?tab=... deep links
+  useEffect(() => {
+    const validPages: WorkspacePage[] = [
+      'overview', 'followup', 'advisor', 'weather', 'sensors', 'hydroponics', 'market', 'economics', 'farm',
+    ];
+    const tabParam = new URLSearchParams(window.location.search).get('tab') as WorkspacePage | null;
+    if (tabParam && validPages.includes(tabParam)) {
+      setPage(tabParam);
+    }
+    if (!('serviceWorker' in navigator)) return;
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'AGRIPULSE_NAVIGATE' && validPages.includes(event.data.page)) {
+        setShowPublicSite(false);
+        setPage(event.data.page as WorkspacePage);
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onSwMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onSwMessage);
+  }, []);
+
+  // Poll open hydroponic alerts while signed in for real-time urgent notifications
+  useEffect(() => {
+    if (!user) {
+      setHydroAlerts([]);
+      return;
+    }
+    let active = true;
+    const fetchOpenHydroAlerts = () => {
+      api
+        .getHydroAlerts({ status: 'open', limit: 25 })
+        .then((items) => {
+          if (active) setHydroAlerts(items);
+        })
+        .catch(() => {});
+    };
+    fetchOpenHydroAlerts();
+    const interval = window.setInterval(fetchOpenHydroAlerts, 60000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [user, page]);
+
+  // Load & persist seen notification IDs per logged-in user so seen count stays accurate
+  useEffect(() => {
+    if (!user) {
+      setSeenAlertIds(new Set());
+      setLivePushAlerts([]);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`agripulse_seen_alerts_u${user.id}`);
+      setSeenAlertIds(raw ? new Set(JSON.parse(raw) as string[]) : new Set());
+    } catch {
+      setSeenAlertIds(new Set());
+    }
+  }, [user?.id]);
+
+  const persistSeenSet = useCallback(
+    (next: Set<string>) => {
+      if (!user) return;
+      try {
+        localStorage.setItem(`agripulse_seen_alerts_u${user.id}`, JSON.stringify([...next].slice(-120)));
+      } catch {
+        // ignore storage errors
+      }
+    },
+    [user],
+  );
+
+  const handleMarkAlertSeen = useCallback(
+    (alertId: string) => {
+      setSeenAlertIds((prev) => {
+        if (prev.has(alertId)) return prev;
+        const next = new Set(prev);
+        next.add(alertId);
+        persistSeenSet(next);
+        return next;
+      });
+    },
+    [persistSeenSet],
+  );
+
+  // Live WebSocket connection to FastAPI VPS NotificationHub
+  const handleIncomingLiveAlert = useCallback(
+    (incoming: UrgentFarmAlert) => {
+      setLivePushAlerts((prev) => [incoming, ...prev.filter((item) => item.id !== incoming.id)].slice(0, 20));
+      const title = lang === 'bn' ? incoming.titleBn : incoming.titleEn;
+      const body = lang === 'bn' ? incoming.bodyBn : incoming.bodyEn;
+      showInfoToast(title, body);
+      void sendDeviceNotification({
+        title,
+        body,
+        tag: incoming.id,
+        targetPage: incoming.targetPage,
+      });
+    },
+    [lang],
+  );
+
+  const { socketStatus } = useLiveNotifications({
+    enabled: Boolean(user),
+    onAlert: handleIncomingLiveAlert,
+  });
+
+  const urgentAlerts = useMemo(() => {
+    const derived = buildUrgentFarmAlerts({
+      weatherData,
+      hydroAlerts,
+      marketData,
+      activeFollowups,
+    });
+    const merged: UrgentFarmAlert[] = [];
+    const ids = new Set<string>();
+    for (const item of [...livePushAlerts, ...derived]) {
+      if (ids.has(item.id)) continue;
+      ids.add(item.id);
+      merged.push(item);
+    }
+    return merged;
+  }, [livePushAlerts, weatherData, hydroAlerts, marketData, activeFollowups]);
+
+  const unreadAlertCount = useMemo(
+    () => urgentAlerts.filter((a) => !seenAlertIds.has(a.id)).length,
+    [urgentAlerts, seenAlertIds],
+  );
+
+  const handleMarkAllAlertsSeen = useCallback(() => {
+    setSeenAlertIds((prev) => {
+      const next = new Set(prev);
+      for (const a of urgentAlerts) next.add(a.id);
+      persistSeenSet(next);
+      return next;
+    });
+  }, [urgentAlerts, persistSeenSet]);
+
+  // Dispatch new unseen critical/high urgent farm alerts as real device notifications
+  useEffect(() => {
+    if (!user || notifPermission !== 'granted' || urgentAlerts.length === 0) return;
+    const unseen = urgentAlerts.filter((a) => !seenAlertIds.has(a.id));
+    if (unseen.length > 0) {
+      void dispatchNewUrgentAlerts(unseen, lang);
+    }
+  }, [user, notifPermission, urgentAlerts, seenAlertIds, lang]);
+
   const handleAuthSuccess = async (auth: AuthResponse) => {
     setStoredToken(auth.access_token);
     setAuthView('none');
@@ -412,6 +577,8 @@ export default function App() {
     syncProfileIntoWorkspace(auth.farm_profile, null);
     if (!auth.farm_profile.onboarding_completed) {
       setOnboardingOpen(true);
+    } else if (!isInstalled) {
+      setPwaModalOpen(true);
     }
     await loadPersonalizedDashboard(simulateRain, null);
   };
@@ -445,11 +612,15 @@ export default function App() {
   };
 
   const handleProfileSaved = async (updated: FarmProfileResponse) => {
+    const wasFirstOnboarding = !farmProfile?.onboarding_completed;
     setOnboardingOpen(false);
     setTravelOverride(null);
     syncProfileIntoWorkspace(updated, null);
     await loadPersonalizedDashboard(simulateRain, null);
     showToast(lang === 'bn' ? 'আমার খামার প্রোফাইল সেভ হয়েছে!' : 'Farm profile saved to SQLite!');
+    if (wasFirstOnboarding && !isInstalled) {
+      setPwaModalOpen(true);
+    }
   };
 
   const handleApplyTravelMode = async (override: TravelOverrideInputs) => {
@@ -1012,6 +1183,16 @@ export default function App() {
               {lang === 'bn' ? 'সেটিংস' : 'Edit'}
             </button>
           </div>
+          {!isInstalled && (
+            <button
+              type="button"
+              onClick={() => setPwaModalOpen(true)}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 py-2 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {lang === 'bn' ? 'ফোনে অ্যাপ ইনস্টল (PWA)' : 'Install App (PWA)'}
+            </button>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => setModelCardOpen(true)}
@@ -1088,6 +1269,19 @@ export default function App() {
               </nav>
             </div>
             <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+              {!isInstalled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setPwaModalOpen(true);
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-xs font-bold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {lang === 'bn' ? 'ফোনে অ্যাপ ইনস্টল (PWA)' : 'Install App (PWA)'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1134,6 +1328,20 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <NotificationDropdown
+              lang={lang}
+              alerts={urgentAlerts}
+              seenIds={seenAlertIds}
+              unreadCount={unreadAlertCount}
+              permission={notifPermission}
+              socketStatus={socketStatus}
+              isInstalled={isInstalled}
+              onMarkSeen={handleMarkAlertSeen}
+              onMarkAllSeen={handleMarkAllAlertsSeen}
+              onPermissionChange={setNotifPermission}
+              onNavigate={(target) => setPage(target)}
+              onOpenInstallModal={() => setPwaModalOpen(true)}
+            />
             <button
               type="button"
               onClick={toggleTheme}
@@ -1795,6 +2003,17 @@ export default function App() {
         onClose={() => setModelCardOpen(false)}
         modelCard={modelCard}
         lang={lang}
+      />
+
+      <PwaInstallNoticeModal
+        open={pwaModalOpen}
+        lang={lang}
+        canPromptNative={canPromptNative}
+        isInstalled={isInstalled}
+        isIos={isIos}
+        onPromptInstall={promptInstall}
+        onClose={() => setPwaModalOpen(false)}
+        onNotificationStateChange={setNotifPermission}
       />
     </div>
     </CurrencyProvider>
